@@ -39,6 +39,8 @@ import type {
   GetOauthAuthorizationRequestResponses,
   GetOnboardingData,
   GetOnboardingResponses,
+  GetSsoProvidersData,
+  GetSsoProvidersResponses,
   GetWebSessionData,
   GetWebSessionResponses,
   GetWebTwoFactorStatusData,
@@ -825,3 +827,14 @@ export const revokeOauthGrant = <ThrowOnError extends boolean = false>(
     RevokeOauthGrantErrors,
     ThrowOnError
   >({ url: "/web/v1/me/oauth-grants/{id}", ...options });
+
+/**
+ * List the single sign-on entry points the login page may offer
+ */
+export const getSsoProviders = <ThrowOnError extends boolean = false>(
+  options?: Options<GetSsoProvidersData, ThrowOnError>,
+): RequestResult<GetSsoProvidersResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetSsoProvidersResponses, unknown, ThrowOnError>({
+    url: "/web/v1/auth/sso-providers",
+    ...options,
+  });

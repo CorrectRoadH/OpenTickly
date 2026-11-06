@@ -255,6 +255,7 @@ func newHTTPRouteRegistrar(cfg Config, platform *platform.Handles, pinger *telem
 		newSAML2Routes(assembledHandlers),
 		newMCPRoutes(assembledHandlers),
 		newOAuthRoutes(assembledHandlers),
+		newOIDCRoutes(assembledHandlers),
 	), assembledHandlers, nil
 }
 
