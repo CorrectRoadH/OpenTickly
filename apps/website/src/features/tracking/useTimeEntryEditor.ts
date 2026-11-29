@@ -214,14 +214,16 @@ export function useTimeEntryEditor(
   const save = async () => {
     if (isNewEntry) {
       try {
-        const durationSeconds = entry.duration ?? 1800;
+        const start = entry.start ?? toTrackIso(new Date());
+        const stop = entry.stop ?? toTrackIso(new Date());
+        const duration = Math.floor(Date.parse(stop) / 1000) - Math.floor(Date.parse(start) / 1000);
         await createTimeEntryMutation.mutateAsync({
           billable: entry.billable,
           description: description.trim(),
-          duration: durationSeconds > 0 ? durationSeconds : 1800,
+          duration,
           projectId,
-          start: entry.start ?? toTrackIso(new Date()),
-          stop: entry.stop ?? toTrackIso(new Date()),
+          start,
+          stop,
           tagIds,
           taskId,
         });
