@@ -72,7 +72,7 @@ export function getTimeZoneParts(
   };
 }
 
-function buildDateInTimeZone(
+export function buildDateInTimeZone(
   parts: {
     day: number;
     hours: number;

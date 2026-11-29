@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import { DatePickerButton } from "../../shared/ui/DatePickerButton.tsx";
 import { formatClockDuration } from "./overview-data.ts";
+import { buildDateInTimeZone, toTimeInputValue } from "./time-entry-editor-utils.ts";
 import { PlusIcon } from "../../shared/ui/icons.tsx";
 
 interface ManualModeComposerProps {
@@ -22,8 +23,8 @@ export function ManualModeComposer({
   const { t } = useTranslation("tracking");
   const now = new Date();
 
-  const [startTime, setStartTime] = useState(() => formatTimeHHMM(now, timezone));
-  const [stopTime, setStopTime] = useState(() => formatTimeHHMM(now, timezone));
+  const [startTime, setStartTime] = useState(() => toTimeInputValue(now, timezone));
+  const [stopTime, setStopTime] = useState(() => toTimeInputValue(now, timezone));
   const [startDate, setStartDate] = useState(() => formatDateISO(now, timezone));
   const [stopDate, setStopDate] = useState(() => formatDateISO(now, timezone));
 
@@ -33,34 +34,21 @@ export function ManualModeComposer({
    */
   const effectiveStopDate = (() => {
     if (startDate !== stopDate) return stopDate;
-    const startMs = parseLocalDateTime(startDate, startTime, timezone);
-    const stopMs = parseLocalDateTime(stopDate, stopTime, timezone);
-    if (startMs == null || stopMs == null) return stopDate;
-    if (stopMs <= startMs) {
-      const nextDay = new Date(startMs);
-      nextDay.setDate(nextDay.getDate() + 1);
-      return formatDateISO(nextDay, timezone);
+    if (startTime && stopTime && stopTime <= startTime) {
+      const nextDay = new Date(startDate + "T00:00:00Z");
+      nextDay.setUTCDate(nextDay.getUTCDate() + 1);
+      return nextDay.toISOString().slice(0, 10);
     }
     return stopDate;
   })();
 
-  const durationDisplay = (() => {
-    const startMs = parseLocalDateTime(startDate, startTime, timezone);
-    const stopMs = parseLocalDateTime(effectiveStopDate, stopTime, timezone);
-    if (startMs == null || stopMs == null || stopMs <= startMs) {
-      return "0:00:00";
-    }
-    const totalSeconds = Math.floor((stopMs - startMs) / 1000);
-    return formatClockDuration(totalSeconds);
-  })();
+  const start = parseLocalDateTime(startDate, startTime, timezone);
+  const stop = parseLocalDateTime(effectiveStopDate, stopTime, timezone);
+  const durationSeconds = start && stop ? (stop.getTime() - start.getTime()) / 1000 : 0;
+  const durationDisplay = formatClockDuration(Math.max(0, durationSeconds));
 
   const handleAdd = () => {
-    const startMs = parseLocalDateTime(startDate, startTime, timezone);
-    const stopMs = parseLocalDateTime(effectiveStopDate, stopTime, timezone);
-    if (startMs == null || stopMs == null || stopMs <= startMs) {
-      return;
-    }
-    onAddTimeEntry(new Date(startMs), new Date(stopMs));
+    if (start && stop && durationSeconds > 0) onAddTimeEntry(start, stop);
   };
 
   return (
@@ -123,6 +111,7 @@ export function ManualModeComposer({
         aria-label={t("addTimeEntry")}
         className="flex size-[42px] items-center justify-center rounded-full bg-[var(--track-accent)] text-white shadow-[inset_0_0_0_1px_var(--track-border-soft)] transition hover:brightness-110"
         data-testid="manual-add-button"
+        disabled={durationSeconds <= 0}
         onClick={handleAdd}
         type="button"
       >
@@ -130,16 +119,6 @@ export function ManualModeComposer({
       </button>
     </div>
   );
-}
-
-function formatTimeHHMM(date: Date, timezone: string): string {
-  const formatter = new Intl.DateTimeFormat("en-GB", {
-    hour: "2-digit",
-    hour12: false,
-    minute: "2-digit",
-    timeZone: timezone,
-  });
-  return formatter.format(date);
 }
 
 function formatDateISO(date: Date, timezone: string): string {
@@ -152,13 +131,13 @@ function formatDateISO(date: Date, timezone: string): string {
   return formatter.format(date);
 }
 
-function parseLocalDateTime(dateStr: string, timeStr: string, _timezone: string): number | null {
-  const isoString = `${dateStr}T${timeStr}:00`;
-  const date = new Date(isoString);
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
-  /* Approximate timezone offset correction: parse in local then adjust.
-     For simplicity, we use the browser's timezone handling through Date. */
-  return date.getTime();
+function parseLocalDateTime(date: string, time: string, timezone: string): Date | null {
+  if (!date || !time) return null;
+  const [year, month, day] = date.split("-").map(Number);
+  const [hours, minutes] = time.split(":").map(Number);
+  const instant = buildDateInTimeZone({ year, month, day, hours, minutes }, timezone);
+  // A clock change can skip the requested local time.
+  return toTimeInputValue(instant, timezone) === time && formatDateISO(instant, timezone) === date
+    ? instant
+    : null;
 }
