@@ -101,6 +101,7 @@
   "addASpecificProject": "Dodaj projekt{{projectName}}",
   "untitledProjectFallback": "Projekt bez tytułu",
   "splitTimeEntry": "Podziel wpis czasu",
+  "tooShortToSplit": "Aby podzielić wpis, musi on trwać ponad 5 minut.",
   "chooseSplitTime": "Wybierz czas podziału",
   "close": "Zamknij",
   "pickStartDate": "Wybierz datę rozpoczęcia",

@@ -101,6 +101,7 @@
   "addASpecificProject": "Add a project{{projectName}}",
   "untitledProjectFallback": "Untitled project",
   "splitTimeEntry": "Split Time Entry",
+  "tooShortToSplit": "An entry must be longer than 5 minutes to split.",
   "chooseSplitTime": "Choose the split time",
   "close": "Close",
   "pickStartDate": "Pick start date",

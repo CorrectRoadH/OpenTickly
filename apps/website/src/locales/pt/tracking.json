@@ -101,6 +101,7 @@
   "addASpecificProject": "Adicionar um projeto{{projectName}}",
   "untitledProjectFallback": "Projeto sem título",
   "splitTimeEntry": "Dividir Registro de Tempo",
+  "tooShortToSplit": "A entrada precisa durar mais de 5 minutos para ser dividida.",
   "chooseSplitTime": "Escolha o horário de divisão",
   "close": "Fechar",
   "pickStartDate": "Selecionar data de início",

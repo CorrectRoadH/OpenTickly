@@ -100,6 +100,7 @@
   "addASpecificProject": "프로젝트 추가{{projectName}}",
   "untitledProjectFallback": "제목 없는 프로젝트",
   "splitTimeEntry": "시간 항목 분할",
+  "tooShortToSplit": "항목을 분할하려면 길이가 5분을 초과해야 합니다.",
   "chooseSplitTime": "분할 시간 선택",
   "close": "닫기",
   "pickStartDate": "시작일 선택",

@@ -100,6 +100,7 @@
   "addASpecificProject": "プロジェクトを追加{{projectName}}",
   "untitledProjectFallback": "無題のプロジェクト",
   "splitTimeEntry": "タイムエントリを分割",
+  "tooShortToSplit": "分割するには、記録が5分を超えている必要があります。",
   "chooseSplitTime": "分割時刻を選択",
   "close": "閉じる",
   "pickStartDate": "開始日を選択",

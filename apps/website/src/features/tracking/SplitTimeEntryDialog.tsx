@@ -30,6 +30,7 @@ export function SplitTimeEntryDialog({
   const stopMs = new Date(stop).getTime();
   const totalSeconds = Math.round((stopMs - startMs) / 1000);
 
+  const canSplit = totalSeconds > STEP_SECONDS;
   const midpointSeconds = Math.round(totalSeconds / 2 / STEP_SECONDS) * STEP_SECONDS;
   const [splitSeconds, setSplitSeconds] = useState(
     Math.max(STEP_SECONDS, Math.min(totalSeconds - STEP_SECONDS, midpointSeconds)),
@@ -88,7 +89,7 @@ export function SplitTimeEntryDialog({
           <div>
             <h2 className="text-[14px] font-semibold text-white">{t("splitTimeEntry")}</h2>
             <p className="mt-1 text-[12px] text-[var(--track-control-placeholder)]">
-              {t("chooseSplitTime")}
+              {t(canSplit ? "chooseSplitTime" : "tooShortToSplit")}
             </p>
           </div>
           <button
@@ -101,41 +102,42 @@ export function SplitTimeEntryDialog({
           </button>
         </div>
 
-        {/* Split visualization */}
-        <div
-          ref={containerRef}
-          className="relative mx-6 mt-4 flex h-[260px] flex-col overflow-hidden rounded-[8px]"
-        >
-          {/* Top block */}
+        {canSplit && (
           <div
-            className="flex flex-col justify-end bg-[var(--track-overlay-border)] p-3"
-            style={{ flexBasis: `${firstPercent}%`, minHeight: 36 }}
+            ref={containerRef}
+            className="relative mx-6 mt-4 flex h-[260px] flex-col overflow-hidden rounded-[8px]"
           >
-            <span className="text-[12px] leading-tight text-[var(--track-overlay-text-muted)]">
-              {formatClockDuration(firstDuration)} ({formatTime(startMs)} – {formatTime(splitMs)})
-            </span>
-          </div>
-          {/* Bottom block */}
-          <div
-            className="flex flex-col justify-end bg-[var(--track-tooltip-surface)] p-3"
-            style={{ flexBasis: `${100 - firstPercent}%`, minHeight: 36 }}
-          >
-            <span className="text-[12px] leading-tight text-[var(--track-overlay-text-muted)]">
-              {formatClockDuration(secondDuration)} ({formatTime(splitMs)} – {formatTime(stopMs)})
-            </span>
-          </div>
+            {/* Top block */}
+            <div
+              className="flex flex-col justify-end bg-[var(--track-overlay-border)] p-3"
+              style={{ flexBasis: `${firstPercent}%`, minHeight: 36 }}
+            >
+              <span className="text-[12px] leading-tight text-[var(--track-overlay-text-muted)]">
+                {formatClockDuration(firstDuration)} ({formatTime(startMs)} – {formatTime(splitMs)})
+              </span>
+            </div>
+            {/* Bottom block */}
+            <div
+              className="flex flex-col justify-end bg-[var(--track-tooltip-surface)] p-3"
+              style={{ flexBasis: `${100 - firstPercent}%`, minHeight: 36 }}
+            >
+              <span className="text-[12px] leading-tight text-[var(--track-overlay-text-muted)]">
+                {formatClockDuration(secondDuration)} ({formatTime(splitMs)} – {formatTime(stopMs)})
+              </span>
+            </div>
 
-          {/* Draggable divider with handles */}
-          <div
-            className="absolute left-0 right-0 flex cursor-ns-resize items-center"
-            onPointerDown={handlePointerDown}
-            style={{ top: `calc(${firstPercent}% - 10px)` }}
-          >
-            <DragHandle />
-            <div className="h-[2px] flex-1 bg-[var(--track-text-disabled)] shadow-[0_0_0_2px_var(--track-surface)]" />
-            <DragHandle />
+            {/* Draggable divider with handles */}
+            <div
+              className="absolute left-0 right-0 flex cursor-ns-resize items-center"
+              onPointerDown={handlePointerDown}
+              style={{ top: `calc(${firstPercent}% - 10px)` }}
+            >
+              <DragHandle />
+              <div className="h-[2px] flex-1 bg-[var(--track-text-disabled)] shadow-[0_0_0_2px_var(--track-surface)]" />
+              <DragHandle />
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Action buttons */}
         <div className="flex justify-end gap-3 px-6 py-5">
@@ -149,6 +151,7 @@ export function SplitTimeEntryDialog({
           <button
             className="rounded-[8px] bg-[var(--track-accent)] px-5 py-2.5 text-[14px] font-medium text-white transition hover:bg-[var(--track-accent-fill-hover)]"
             data-testid="split-confirm-button"
+            disabled={!canSplit}
             onClick={handleConfirm}
             type="button"
           >
