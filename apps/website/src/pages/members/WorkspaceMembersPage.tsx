@@ -22,6 +22,7 @@ import {
 } from "../../shared/query/web-shell.ts";
 import { useSession } from "../../shared/session/session-context.tsx";
 import { copyToClipboard } from "../../shared/lib/clipboard.ts";
+import { MemberStatusBadge } from "../../shared/ui/MemberStatusBadge.tsx";
 import { InviteMemberDialog } from "./InviteMemberDialog.tsx";
 import { resolveInvitationError } from "./invitation-error.ts";
 import { MemberRowActions } from "./MemberRowActions.tsx";
@@ -116,17 +117,17 @@ export function WorkspaceMembersPage(): ReactElement {
           {member.role}
         </div>
         <div className="flex h-[54px] items-center">
-          <span
-            className={`inline-flex h-5 items-center rounded-[4px] px-1.5 text-[10px] font-medium uppercase tracking-[0.04em] ${
+          <MemberStatusBadge
+            tone={
               isActiveMember(member.status)
-                ? "bg-emerald-900/40 text-emerald-400"
+                ? "success"
                 : member.status === "disabled"
-                  ? "bg-rose-900/40 text-rose-400"
-                  : "bg-amber-900/40 text-amber-400"
-            }`}
+                  ? "danger"
+                  : "warning"
+            }
           >
             {resolveMemberStatusLabel(member.status, t)}
-          </span>
+          </MemberStatusBadge>
         </div>
         <div className="flex h-[54px] items-center justify-end">
           <MemberRowActions
