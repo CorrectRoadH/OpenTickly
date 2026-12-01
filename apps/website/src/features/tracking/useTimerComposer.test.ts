@@ -1,17 +1,25 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vite-plus/test";
+import { WebApiError } from "../../shared/api/web-client.ts";
 import { useTimerComposer } from "./useTimerComposer.ts";
 import { useTimerViewStore } from "./store/timer-view-store.ts";
 
-const { start } = vi.hoisted(() => ({ start: vi.fn() }));
+const { current, start, stop, toastError } = vi.hoisted(() => ({
+  current: vi.fn(),
+  start: vi.fn(),
+  stop: vi.fn(),
+  toastError: vi.fn(),
+}));
+vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock("sonner", () => ({ toast: { error: toastError } }));
 vi.mock("./useWorkspaceData.ts", () => ({
   useWorkspaceData: () => ({ workspaceId: 1, setCurrentWorkspaceId: vi.fn() }),
 }));
 vi.mock("../../shared/query/web-shell.ts", () => ({
-  useCurrentTimeEntryQuery: () => ({ data: null }),
+  useCurrentTimeEntryQuery: () => ({ data: current() }),
   useSearchTimeEntriesQuery: () => ({ data: undefined }),
   useStartTimeEntryMutation: () => ({ mutateAsync: start, isPending: false }),
-  useStopTimeEntryMutation: () => ({}),
+  useStopTimeEntryMutation: () => ({ mutateAsync: stop, isPending: false }),
   useUpdateTimeEntryMutation: () => ({}),
   useUpdateWebSessionMutation: () => ({}),
 }));
@@ -24,9 +32,44 @@ const entry = {
   billable: true,
 };
 beforeEach(() => {
+  current.mockReset().mockReturnValue(null);
   start.mockReset().mockResolvedValue({});
+  stop.mockReset().mockResolvedValue({});
+  toastError.mockClear();
   useTimerViewStore.getState().clearDraft();
   useTimerViewStore.getState().setTimerInputMode("automatic");
+});
+
+it("reports a failed stop without rejecting the desktop action and lets the user retry", async () => {
+  current.mockReturnValue({ ...entry, workspace_id: 3 });
+  stop.mockRejectedValueOnce(new WebApiError("Stop request failed", 500, undefined));
+  const { result } = renderHook(() => useTimerComposer());
+
+  await act(async () => {
+    await expect(result.current.handleTimerAction()).resolves.toBeUndefined();
+  });
+  expect(stop).toHaveBeenCalledExactlyOnceWith({ workspaceId: 3, timeEntryId: 5 });
+  expect(toastError).toHaveBeenCalledExactlyOnceWith("failedToSaveTimeEntry");
+
+  await act(() => result.current.handleTimerAction());
+  expect(stop).toHaveBeenCalledTimes(2);
+  expect(toastError).toHaveBeenCalledTimes(1);
+});
+
+it("reports a failed start and keeps the desktop draft available for retry", async () => {
+  useTimerViewStore.getState().setDraftDescription("Review");
+  start.mockRejectedValueOnce(new WebApiError("Start request failed", 500, undefined));
+  const { result } = renderHook(() => useTimerComposer());
+
+  await act(async () => {
+    await expect(result.current.handleTimerAction()).resolves.toBeUndefined();
+  });
+  expect(toastError).toHaveBeenCalledExactlyOnceWith("failedToSaveTimeEntry");
+  expect(useTimerViewStore.getState().draftDescription).toBe("Review");
+
+  await act(() => result.current.handleTimerAction());
+  expect(start).toHaveBeenCalledTimes(2);
+  expect(useTimerViewStore.getState().draftDescription).toBe("");
 });
 it("starts a fresh timer with all recent entry metadata", async () => {
   const { result } = renderHook(() => useTimerComposer());

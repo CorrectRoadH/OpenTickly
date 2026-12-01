@@ -1,4 +1,6 @@
 import { useEffect, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
 import { WebApiError } from "../../shared/api/web-client.ts";
 import {
@@ -16,6 +18,7 @@ import type { GithubComTogglTogglApiInternalModelsTimeEntry } from "../../shared
 
 export function useTimerComposer() {
   const { workspaceId, setCurrentWorkspaceId } = useWorkspaceData();
+  const { t: toastT } = useTranslation("toast");
 
   // Draft state from Zustand store
   const draftDescription = useTimerViewStore((s) => s.draftDescription);
@@ -110,27 +113,31 @@ export function useTimerComposer() {
   };
 
   const handleTimerAction = async () => {
-    if (runningEntry?.id != null) {
-      const runningWorkspaceId = runningEntry.workspace_id ?? runningEntry.wid;
-      if (typeof runningWorkspaceId === "number") {
-        await stopTimeEntryMutation.mutateAsync({
-          timeEntryId: runningEntry.id,
-          workspaceId: runningWorkspaceId,
-        });
+    try {
+      if (runningEntry?.id != null) {
+        const runningWorkspaceId = runningEntry.workspace_id ?? runningEntry.wid;
+        if (typeof runningWorkspaceId === "number") {
+          await stopTimeEntryMutation.mutateAsync({
+            timeEntryId: runningEntry.id,
+            workspaceId: runningWorkspaceId,
+          });
+        }
+        return;
       }
-      return;
+      const descriptionToStart = draftDescription.trim();
+      await startTimeEntryMutation.mutateAsync({
+        billable: draftBillable,
+        description: descriptionToStart,
+        projectId: draftProjectId,
+        start: new Date().toISOString(),
+        tagIds: draftTagIds,
+        taskId: draftTaskId,
+      });
+      setRunningDescription(descriptionToStart);
+      clearDraft();
+    } catch {
+      toast.error(toastT("failedToSaveTimeEntry"));
     }
-    const descriptionToStart = draftDescription.trim();
-    await startTimeEntryMutation.mutateAsync({
-      billable: draftBillable,
-      description: descriptionToStart,
-      projectId: draftProjectId,
-      start: new Date().toISOString(),
-      tagIds: draftTagIds,
-      taskId: draftTaskId,
-    });
-    setRunningDescription(descriptionToStart);
-    clearDraft();
   };
 
   const handleContinueEntry = async (entry: GithubComTogglTogglApiInternalModelsTimeEntry) => {

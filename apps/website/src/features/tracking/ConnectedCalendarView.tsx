@@ -1,4 +1,6 @@
 import { type ReactElement, useRef } from "react";
+import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 
 import type { GithubComTogglTogglApiInternalModelsTimeEntry } from "../../shared/api/generated/public-track/types.gen.ts";
 import {
@@ -43,6 +45,7 @@ export function ConnectedCalendarView({
   onDeleteWithUndo: (snapshot: DeletedEntrySnapshot) => void;
 }): ReactElement {
   const { workspaceId, timezone } = useWorkspaceData();
+  const { t: toastT } = useTranslation("toast");
   const { timeofdayFormat } = useUserPreferences();
   const { selectedWeekDate, setSelectedWeekDate, weekDays, beginningOfWeek } = useWeekNavigation();
   const views = useTimeEntryViews({ workspaceId, timezone, showAllEntries });
@@ -250,23 +253,28 @@ export function ConnectedCalendarView({
   runningEntryRef.current = runningEntry;
 
   const onStartEntry = () => {
+    const reportFailure = () => toast.error(toastT("failedToSaveTimeEntry"));
     const running = runningEntryRef.current;
     if (running?.id != null) {
       const wid = running.workspace_id ?? running.wid;
       if (typeof wid === "number") {
-        void mutRef.current.stop.mutateAsync({ timeEntryId: running.id, workspaceId: wid });
+        void mutRef.current.stop
+          .mutateAsync({ timeEntryId: running.id, workspaceId: wid })
+          .catch(reportFailure);
       }
       return;
     }
     // No running entry — start a new empty timer
-    void mutRef.current.start.mutateAsync({
-      billable: false,
-      description: "",
-      projectId: null,
-      start: new Date().toISOString(),
-      tagIds: [],
-      taskId: null,
-    });
+    void mutRef.current.start
+      .mutateAsync({
+        billable: false,
+        description: "",
+        projectId: null,
+        start: new Date().toISOString(),
+        tagIds: [],
+        taskId: null,
+      })
+      .catch(reportFailure);
   };
 
   if (views.timeEntriesQuery.isPending) {
