@@ -11,8 +11,9 @@ import type {
 } from "../../shared/api/generated/public-track/types.gen.ts";
 import { createRate, getRatesByLevel, putWorkspaces } from "../../shared/api/public/track/index.ts";
 import { unwrapWebApiResult, WebApiError } from "../../shared/api/web-client.ts";
-import { sessionQueryKey, useWorkspaceUsersQuery } from "../../shared/query/web-shell.ts";
+import { sessionQueryKey, useWorkspaceMembersQuery } from "../../shared/query/web-shell.ts";
 import { useSession } from "../../shared/session/session-context.tsx";
+import { resolveMemberRateTargets, type MemberRateTarget } from "./member-rate-targets.ts";
 
 const CURRENCIES = [
   "USD",
@@ -369,14 +370,8 @@ function CurrencyField(props: {
 }
 
 function WorkspaceMemberRatesSection({ workspaceId }: { workspaceId: number }): ReactElement {
-  const membersQuery = useWorkspaceUsersQuery(workspaceId);
-  const members = (membersQuery.data ?? [])
-    .filter((m) => m.id != null && m.inactive !== true)
-    .map((m) => ({
-      id: m.id as number,
-      name: m.fullname?.trim() || m.email?.trim() || `User ${m.id}`,
-      email: m.email ?? "",
-    }));
+  const membersQuery = useWorkspaceMembersQuery(workspaceId);
+  const members = resolveMemberRateTargets(membersQuery.data?.members);
 
   return (
     <SurfaceCard>
@@ -429,17 +424,11 @@ function WorkspaceMemberRatesSection({ workspaceId }: { workspaceId: number }): 
   );
 }
 
-type MemberInfo = {
-  email: string;
-  id: number;
-  name: string;
-};
-
 function MemberRateRow({
   member,
   workspaceId,
 }: {
-  member: MemberInfo;
+  member: MemberRateTarget;
   workspaceId: number;
 }): ReactElement {
   const rateQuery = useQuery({
@@ -487,6 +476,13 @@ function MemberRateRow({
       await queryClient.invalidateQueries({
         queryKey: ["member-labor", workspaceId, member.id],
       });
+    },
+    onError: (error) => {
+      toast.error(
+        error instanceof WebApiError
+          ? error.userMessage
+          : "Could not save the member rate or labor cost.",
+      );
     },
   });
 
