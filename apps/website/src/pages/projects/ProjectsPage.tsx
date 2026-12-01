@@ -49,9 +49,11 @@ import {
   normalizeProjects,
 } from "./projects-page-helpers.ts";
 import { ProjectEditorDialogHost } from "./ProjectEditorDialogHost.tsx";
+import { ProjectAddMemberDialogHost } from "./ProjectAddMemberDialogHost.tsx";
 import { type ProjectEditorMode } from "./ProjectEditorDialog.tsx";
 import { ProjectsBulkBar } from "./ProjectsBulkBar.tsx";
 import { openCreateProjectEditor, openEditProjectEditor } from "./project-editor-store.ts";
+import { openProjectMemberDialog } from "./project-member-dialog-store.ts";
 import { ProjectRowActionsMenu } from "./ProjectRowActionsMenu.tsx";
 import { useProjectFilters, type ProjectCategory } from "./useProjectFilters.ts";
 
@@ -530,7 +532,14 @@ export function ProjectsPage({ statusFilter }: ProjectsPageProps): ReactElement 
                 </div>
                 <div className="flex items-center justify-end">
                   <ProjectRowActionsMenu
-                    onAddMember={() => openEditProjectEditor(project)}
+                    onAddMember={() => {
+                      if (project.id != null) {
+                        openProjectMemberDialog({
+                          id: project.id,
+                          name: project.name ?? t("untitledProject"),
+                        });
+                      }
+                    }}
                     onArchiveToggle={() => {
                       void handleArchiveToggle(project);
                     }}
@@ -572,6 +581,7 @@ export function ProjectsPage({ statusFilter }: ProjectsPageProps): ReactElement 
       </PageLayout>
 
       <ProjectEditorDialogHost onSuccess={handleEditorSuccess} />
+      <ProjectAddMemberDialogHost workspaceId={workspaceId} />
     </>
   );
 }
