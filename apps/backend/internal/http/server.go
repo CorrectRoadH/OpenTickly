@@ -394,6 +394,9 @@ serveEmbeddedFile delegates file responses to Echo's fs.FS-aware static handler
 so embedded assets can be returned without relying on unsupported Context APIs.
 */
 func serveEmbeddedFile(context *echo.Context, staticFiles fs.FS, filePath string) error {
+	if filePath == "sw.js" {
+		context.Response().Header().Set("Cache-Control", "no-store")
+	}
 	if path.Ext(filePath) == ".html" {
 		policy := context.Response().Header().Get("Document-Policy")
 		if !strings.Contains(policy, "js-profiling") {
