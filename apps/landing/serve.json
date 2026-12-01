@@ -30,6 +30,15 @@
       ]
     },
     {
+      "source": "404.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    },
+    {
       "source": "**",
       "headers": [
         {

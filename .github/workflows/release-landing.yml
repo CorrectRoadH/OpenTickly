@@ -61,6 +61,54 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - name: Pin assets from the live Landing release
+        id: previous-landing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          image=ghcr.io/correctroadh/opentickly-landing
+          fixture=$(mktemp -d)
+          container=
+          cleanup() {
+            if [ -n "$container" ]; then docker rm "$container" >/dev/null; fi
+            rm -rf "$fixture"
+          }
+          trap cleanup EXIT
+
+          curl --fail --silent --show-error --retry 3 --max-time 30 --compressed \
+            --header 'Cache-Control: no-cache' --dump-header "$fixture/headers" \
+            --output "$fixture/live.html" https://opentoggl.com/
+          revision=$(awk 'tolower($1) == "x-release-revision:" { sub(/\r$/, "", $2); print $2 }' "$fixture/headers")
+          if [[ ! "$revision" =~ ^[0-9a-f]{40}$ ]]; then
+            echo '::error::The live Landing homepage did not identify its release revision'
+            exit 1
+          fi
+
+          runs=$(gh api --paginate --slurp \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/release-landing.yml/runs?branch=main&head_sha=$revision&per_page=100" \
+            | jq '[.[].workflow_runs[].run_number | tostring]')
+          digests=$(gh api --paginate --slurp '/users/CorrectRoadH/packages/container/opentickly-landing/versions?per_page=100' \
+            | jq -r --argjson runs "$runs" '.[][] | select(any(.metadata.container.tags[]?;
+                capture("^[0-9]{4}\\.[0-9]{1,2}\\.[0-9]{1,2}-(?<run>[0-9]+)\\.[0-9]+$").run as $run
+                | $runs | index($run))) | .name | select(test("^sha256:[0-9a-f]{64}$"))')
+
+          for digest in $digests; do
+            candidate="$image@$digest"
+            docker pull --platform linux/arm64 "$candidate"
+            container=$(docker create --platform linux/arm64 "$candidate")
+            docker cp "$container:/app/dist/index.html" "$fixture/image.html"
+            if cmp -s "$fixture/live.html" "$fixture/image.html"; then
+              echo "Retaining Landing assets from $candidate ($revision)"
+              echo "image=$candidate" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            docker rm "$container" >/dev/null
+            container=
+          done
+
+          echo "::error::No published Landing image matches the live homepage at $revision"
+          exit 1
       - id: release
         uses: CorrectRoadH/app-release-action@cd93be25b555447000877d481a14fc01989bb2a9
         with:
@@ -79,6 +127,7 @@ jobs:
               target: runtime
               build-args: |
                 SOURCE_SHA=${{ github.sha }}
+                PREVIOUS_LANDING_IMAGE=${{ steps.previous-landing.outputs.image }}
             - name: demo
               dockerfile: Dockerfile
               target: release

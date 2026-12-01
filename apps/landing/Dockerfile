@@ -1,4 +1,7 @@
 # syntax=docker/dockerfile:1
+ARG PREVIOUS_LANDING_IMAGE=scratch
+FROM ${PREVIOUS_LANDING_IMAGE} AS previous-landing
+
 # Static output and the locked serve dependency closure are architecture independent.
 FROM --platform=$BUILDPLATFORM ghcr.io/voidzero-dev/vite-plus:1.7.0 AS builder
 USER root
@@ -20,12 +23,14 @@ COPY --chown=vp:vp packages ./packages
 COPY --chown=vp:vp tools ./tools
 ENV NODE_OPTIONS="--dns-result-order=ipv4first"
 ARG SOURCE_SHA
+ARG PREVIOUS_LANDING_IMAGE
 RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN vp run @opentickly/landing#build
 # Copy only serve and its runtime dependencies, preserving dependency resolution.
 # Hoist a version once; conflicting versions remain local to their consumer.
-RUN vp exec node --input-type=module <<'JS'
+RUN --mount=from=previous-landing,source=/,target=/previous vp exec node --input-type=module <<'JS'
 import fs from 'node:fs';
 import path from 'node:path';
+import { retainPreviousLandingAssets } from './apps/landing/release-assets.mjs';
 const root = '/workspace/release';
 const modules = path.join(root, 'node_modules');
 const origins = new Map();
@@ -59,6 +64,10 @@ function copy(name, source, consumer) {
 }
 copy('serve', locate('serve', '/workspace/apps/landing'), root);
 fs.cpSync('/workspace/apps/landing/dist', path.join(root, 'dist'), { recursive: true, dereference: true });
+await retainPreviousLandingAssets({
+  current: root,
+  previous: process.env.PREVIOUS_LANDING_IMAGE === 'scratch' ? undefined : '/previous/app',
+});
 if (!/^[0-9a-f]{40}$/.test(process.env.SOURCE_SHA ?? '')) throw new Error('SOURCE_SHA must be a full SHA');
 const configPath = path.join(root, 'dist/serve.json');
 const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
