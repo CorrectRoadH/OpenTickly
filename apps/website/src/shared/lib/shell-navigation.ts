@@ -22,7 +22,7 @@ export function shellNavigationItems(
   session: SessionBootstrapViewModel,
   t: (key: string) => string,
 ): ShellNavigationSection[] {
-  return [
+  const sections: ShellNavigationSection[] = [
     {
       title: t("navigation:track"),
       items: [
@@ -134,4 +134,17 @@ export function shellNavigationItems(
       ],
     },
   ];
+
+  if (session.currentWorkspace.isAdmin) return sections;
+
+  const visibleForMember = new Set(["timer", "reports", "projects"]);
+  if (!session.currentWorkspace.onlyAdminsSeeTeamDashboard) visibleForMember.add("overview");
+  if (!session.currentWorkspace.onlyAdminsMayCreateTags) visibleForMember.add("tags");
+
+  return sections
+    .map((section) => ({
+      ...section,
+      items: section.items.filter((item) => visibleForMember.has(item.id)),
+    }))
+    .filter((section) => section.items.length > 0);
 }

@@ -231,6 +231,7 @@ func TestMeProjectsAggregatesAcrossAllUserWorkspaces(t *testing.T) {
 			"name":         "Bob Shared Project",
 			"workspace_id": bobWorkspaceID,
 			"active":       true,
+			"is_private":   false,
 		},
 		bobAuth,
 	)

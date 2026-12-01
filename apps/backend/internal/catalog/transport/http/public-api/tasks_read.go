@@ -67,18 +67,26 @@ func (handler *Handler) GetPublicTrackWorkspaceTasksData(ctx *echo.Context) erro
 	if !ok {
 		return ctx.JSON(http.StatusBadRequest, "Bad Request")
 	}
-	if _, err := handler.scope.RequirePublicTrackUser(ctx); err != nil {
+	user, err := handler.scope.RequirePublicTrackUser(ctx)
+	if err != nil {
 		return err
 	}
 	if err := handler.scope.RequirePublicTrackWorkspace(ctx, workspaceID); err != nil {
 		return err
 	}
-
-	pageView, err := handler.catalog.ListTasks(ctx.Request().Context(), workspaceID, catalogapplication.ListTasksFilter{
+	filter := catalogapplication.ListTasksFilter{
 		Page:    max(queryInt(ctx, "page", 1), 1),
 		PerPage: max(min(queryInt(ctx, "per_page", 50), 200), 1),
 		Search:  ctx.QueryParam("search"),
-	})
+	}
+	isAdmin, err := handler.catalog.IsWorkspaceAdmin(ctx.Request().Context(), workspaceID, user.ID)
+	if err != nil {
+		return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
+	}
+	if !isAdmin {
+		filter.VisibleToUserID = &user.ID
+	}
+	pageView, err := handler.catalog.ListTasks(ctx.Request().Context(), workspaceID, filter)
 	if err != nil {
 		return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
 	}
@@ -191,7 +199,8 @@ func (handler *Handler) listPublicTrackTasks(
 	ctx *echo.Context,
 	query publicTrackTaskListQuery,
 ) (catalogapplication.TaskPage, error) {
-	if _, err := handler.scope.RequirePublicTrackUser(ctx); err != nil {
+	user, err := handler.scope.RequirePublicTrackUser(ctx)
+	if err != nil {
 		return catalogapplication.TaskPage{}, err
 	}
 	workspaceIDs, err := handler.publicTrackWorkspaceIDs(ctx)
@@ -247,6 +256,15 @@ func (handler *Handler) listPublicTrackTasks(
 		SortOrder: filter.SortOrder,
 	}
 	for _, workspaceID := range workspaceIDs {
+		isAdmin, err := handler.catalog.IsWorkspaceAdmin(ctx.Request().Context(), workspaceID, user.ID)
+		if err != nil {
+			return catalogapplication.TaskPage{}, httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
+		}
+		if !isAdmin {
+			filter.VisibleToUserID = &user.ID
+		} else {
+			filter.VisibleToUserID = nil
+		}
 		pageView, err := handler.catalog.ListTasks(ctx.Request().Context(), workspaceID, filter)
 		if err != nil {
 			return catalogapplication.TaskPage{}, httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)

@@ -16,6 +16,9 @@ type Query struct {
 	TaskIDs     []int64
 	Timezone    string
 	WorkspaceID int64
+	// VisibleUserID restricts member reports to the caller's own entries.
+	VisibleUserID *int64
+	ViewerName    string
 	// NoProject filters for entries with no project assigned. When combined
 	// with ProjectIDs, semantics are OR: entries without a project OR whose
 	// project is in the list (Toggl "[null]" filter convention).

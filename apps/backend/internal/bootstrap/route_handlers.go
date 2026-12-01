@@ -51,7 +51,7 @@ import (
 const currentSessionHomeContextKey = "current_session_home"
 
 func newWebRoutes(handlers *routeHandlers) (httpapp.RouteRegistrar, error) {
-	return httpapp.NewGeneratedWebRouteRegistrar(newWebOpenAPIServer(handlers), newAuditLogMiddleware(handlers))
+	return httpapp.NewGeneratedWebRouteRegistrar(newWebOpenAPIServer(handlers), memberAccessPolicy(handlers), newAuditLogMiddleware(handlers))
 }
 
 type routeHandlers struct {

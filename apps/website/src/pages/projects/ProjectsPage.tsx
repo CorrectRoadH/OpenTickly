@@ -54,6 +54,7 @@ import { ProjectsBulkBar } from "./ProjectsBulkBar.tsx";
 import { openCreateProjectEditor, openEditProjectEditor } from "./project-editor-store.ts";
 import { ProjectRowActionsMenu } from "./ProjectRowActionsMenu.tsx";
 import { useProjectFilters, type ProjectCategory } from "./useProjectFilters.ts";
+import { MemberProjectsPage } from "./MemberProjectsPage.tsx";
 
 const PROJECT_STATUS_OPTIONS = (
   t: (key: string) => string,
@@ -88,6 +89,15 @@ type ProjectsPageProps = {
 };
 
 export function ProjectsPage({ statusFilter }: ProjectsPageProps): ReactElement {
+  const session = useSession();
+  return session.currentWorkspace.isAdmin ? (
+    <AdminProjectsPage statusFilter={statusFilter} />
+  ) : (
+    <MemberProjectsPage statusFilter={statusFilter} />
+  );
+}
+
+function AdminProjectsPage({ statusFilter }: ProjectsPageProps): ReactElement {
   const { t } = useTranslation("projects");
   const navigate = useNavigate();
   const session = useSession();

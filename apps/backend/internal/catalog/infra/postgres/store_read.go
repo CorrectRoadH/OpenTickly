@@ -370,6 +370,19 @@ func (store *Store) ListProjects(
 ) ([]catalogapplication.ProjectView, error) {
 	where := []string{"p.workspace_id = $1"}
 	args := []any{workspaceID}
+	if filter.ProjectID != nil {
+		args = append(args, *filter.ProjectID)
+		where = append(where, fmt.Sprintf("p.id = $%d", len(args)))
+	}
+	if filter.VisibleToUserID != nil {
+		args = append(args, *filter.VisibleToUserID)
+		userArg := len(args)
+		where = append(where, fmt.Sprintf(`(not p.is_private
+			or exists (select 1 from catalog_project_users pu where pu.project_id = p.id and pu.user_id = $%d)
+			or exists (select 1 from catalog_project_groups pg
+				join catalog_group_members gm on gm.group_id = pg.group_id
+				where pg.project_id = p.id and gm.user_id = $%d))`, userArg, userArg))
+	}
 	if filter.Active != nil {
 		args = append(args, *filter.Active)
 		where = append(where, fmt.Sprintf("p.active = $%d", len(args)))
@@ -562,6 +575,15 @@ func (store *Store) ListTasks(
 	if filter.ProjectID != nil {
 		args = append(args, *filter.ProjectID)
 		where = append(where, fmt.Sprintf("t.project_id = $%d", len(args)))
+	}
+	if filter.VisibleToUserID != nil {
+		args = append(args, *filter.VisibleToUserID)
+		userArg := len(args)
+		where = append(where, fmt.Sprintf(`(t.project_id is null or exists (
+			select 1 from catalog_projects p where p.id = t.project_id and
+			(not p.is_private or exists (select 1 from catalog_project_users pu where pu.project_id = p.id and pu.user_id = $%d)
+			or exists (select 1 from catalog_project_groups pg join catalog_group_members gm on gm.group_id = pg.group_id
+			where pg.project_id = p.id and gm.user_id = $%d))))`, userArg, userArg))
 	}
 	if filter.Search != "" {
 		args = append(args, "%"+strings.ToLower(filter.Search)+"%")

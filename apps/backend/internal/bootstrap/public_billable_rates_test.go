@@ -236,11 +236,8 @@ func TestPublicBillableRatesFeedProjectAndReports(t *testing.T) {
 	readerAuth := basicAuthorization(readerEmail, "secret1")
 	visible := performAuthorizedJSONRequest(t, app, http.MethodGet,
 		memberPath+"?project_ids="+intToString(int64(newProjectID)), nil, readerAuth)
-	var visibleMembers []trackapi.ModelsProjectUser
-	mustDecodeJSON(t, visible.Body.Bytes(), &visibleMembers)
-	if visible.Code != http.StatusOK || len(visibleMembers) != 1 ||
-		lo.FromPtr(visibleMembers[0].Rate) != 9400 || visibleMembers[0].LaborCost != nil {
-		t.Errorf("workspace member should see the billable rate without labor cost: %d %s", visible.Code, visible.Body.String())
+	if visible.Code != http.StatusForbidden {
+		t.Errorf("workspace member could read project rates: %d %s", visible.Code, visible.Body.String())
 	}
 	denied := performAuthorizedJSONRequest(t, app, http.MethodPut, memberIDPath,
 		trackapi.UserPutPayload{LaborCost: lo.ToPtr(float32(1))}, readerAuth)

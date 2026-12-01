@@ -10,7 +10,6 @@ import {
   useProjectsQuery,
   useTagsQuery,
   useWorkspaceWeeklyReportQuery,
-  useWorkspaceSettingsQuery,
 } from "../../shared/query/web-shell.ts";
 import { useSession } from "../../shared/session/session-context.tsx";
 import { ReportsBreakdownPanel } from "./ReportsBreakdownPanel.tsx";
@@ -61,9 +60,8 @@ export function WorkspaceReportsPage({
   const timezone = session.user.timezone ?? "UTC";
   const weekStartsOn = beginningOfWeek;
   const workspaceId = session.currentWorkspace.id;
-  const settingsQuery = useWorkspaceSettingsQuery(workspaceId);
-  const rounding = settingsQuery.data?.workspace.rounding ?? 0;
-  const roundingMinutes = settingsQuery.data?.workspace.rounding_minutes ?? 0;
+  const rounding = session.currentWorkspace.rounding ?? 0;
+  const roundingMinutes = session.currentWorkspace.roundingMinutes ?? 0;
 
   const initialProjectIds = initialProjectId != null ? [initialProjectId] : undefined;
   const state = useReportsPageState(timezone, weekStartsOn, initialProjectIds);
@@ -160,7 +158,12 @@ export function WorkspaceReportsPage({
         />
       }
       data-tabs-testid="reports-tabs"
-      tabs={REPORTS_TABS.map((tabItem) => (
+      tabs={REPORTS_TABS.filter(
+        (tabItem) =>
+          session.currentWorkspace.isAdmin ||
+          tabItem.slug === "summary" ||
+          tabItem.slug === "detailed",
+      ).map((tabItem) => (
         <Link
           className={pageLayoutTabClass(tabItem.slug === tab)}
           key={tabItem.slug}
