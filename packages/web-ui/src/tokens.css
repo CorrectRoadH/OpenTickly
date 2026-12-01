@@ -57,6 +57,7 @@
   --track-warning-fill: #e07000;
   --track-warning-text: #c8a961;
   --track-warning-text-strong: #f0c05d;
+  --track-warning-surface-strong: #3a2a12;
   --track-success-surface-strong: #1f3d2b;
   --track-success-text-strong: #8fe0ac;
   --track-accent-tint-subtle: rgba(229, 123, 217, 0.04);
@@ -214,6 +215,7 @@
   --track-warning-fill: #c75b00;
   --track-warning-text: #8a4b00;
   --track-warning-text-strong: #713b00;
+  --track-warning-surface-strong: #fff1d6;
   --track-success-surface-strong: #dff6e7;
   --track-success-text-strong: #176b38;
   --track-accent-tint-subtle: rgba(168, 61, 153, 0.05);

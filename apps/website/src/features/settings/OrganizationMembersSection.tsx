@@ -11,6 +11,7 @@ import {
 } from "@opentickly/web-ui";
 
 import { MembersIcon, SearchIcon } from "../../shared/ui/icons.tsx";
+import { MemberStatusBadge } from "../../shared/ui/MemberStatusBadge.tsx";
 import {
   useOrganizationMembersQuery,
   useUpdateOrganizationUserMutation,
@@ -153,17 +154,11 @@ export function OrganizationMembersSection({
           {member.workspace_count ?? 0}
         </div>
         <div className="flex h-[54px] items-center">
-          <span
-            className={`inline-flex h-5 items-center rounded-[4px] px-1.5 text-[10px] font-medium uppercase tracking-[0.04em] ${
-              status === "active"
-                ? "bg-emerald-900/40 text-emerald-400"
-                : status === "inactive"
-                  ? "bg-rose-900/40 text-rose-400"
-                  : "bg-amber-900/40 text-amber-400"
-            }`}
+          <MemberStatusBadge
+            tone={status === "active" ? "success" : status === "inactive" ? "danger" : "warning"}
           >
             {resolveOrgMemberStatusLabel(status, t)}
-          </span>
+          </MemberStatusBadge>
         </div>
       </>
     );
