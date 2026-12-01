@@ -106,14 +106,14 @@ Auto: push to `main` with changes under `apps/update-worker/**` → GHA workflow
 
 From the repository root:
 
-| Command | Purpose |
-| --- | --- |
-| `vp run update-worker#dev` | Run locally with Vite and Cloudflare's local Worker runtime |
-| `vp run update-worker#build` | Generate announcements and build into `apps/update-worker/.cloudflare/output/v1/` |
-| `vp run update-worker#deploy --dry-run` | Validate the production deployment locally |
-| `vp run update-worker#deploy:staging --dry-run` | Validate the staging deployment locally |
-| `vp run update-worker#deploy` | Deploy to production |
-| `vp run update-worker#deploy:staging` | Deploy to staging |
+| Command                                         | Purpose                                                                           |
+| ----------------------------------------------- | --------------------------------------------------------------------------------- |
+| `vp run update-worker#dev`                      | Run locally with Vite and Cloudflare's local Worker runtime                       |
+| `vp run update-worker#build`                    | Generate announcements and build into `apps/update-worker/.cloudflare/output/v1/` |
+| `vp run update-worker#deploy --dry-run`         | Validate the production deployment locally                                        |
+| `vp run update-worker#deploy:staging --dry-run` | Validate the staging deployment locally                                           |
+| `vp run update-worker#deploy`                   | Deploy to production                                                              |
+| `vp run update-worker#deploy:staging`           | Deploy to staging                                                                 |
 
 Dry runs require no Cloudflare credentials. CI authenticates deployments with
 `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and requires
