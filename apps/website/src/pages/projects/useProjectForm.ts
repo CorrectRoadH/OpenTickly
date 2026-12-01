@@ -22,7 +22,7 @@ export type ProjectFormState = {
 };
 
 export type ProjectFormAction =
-  | { type: "OPEN_CREATE" }
+  | { type: "OPEN_CREATE"; defaults: Pick<ProjectFormState, "billable" | "isPrivate"> }
   | { type: "OPEN_EDIT"; project: GithubComTogglTogglApiInternalModelsProject }
   | { type: "CLOSE" }
   | { type: "SET_NAME"; value: string }
@@ -56,7 +56,7 @@ const DEFAULT_STATE: ProjectFormState = {
 function reducer(state: ProjectFormState, action: ProjectFormAction): ProjectFormState {
   switch (action.type) {
     case "OPEN_CREATE":
-      return { ...DEFAULT_STATE, editorMode: "create" };
+      return { ...DEFAULT_STATE, ...action.defaults, editorMode: "create" };
     case "OPEN_EDIT":
       return {
         ...state,
