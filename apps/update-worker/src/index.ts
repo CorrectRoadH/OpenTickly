@@ -58,9 +58,7 @@ export default monitorWorker({
 
     const response = traceOperation("update.response", () =>
       json(manifest, 200, {
-        // Edge-cache the composed manifest for a minute so a stampede doesn't
-        // translate 1:1 into GH fetches. GH itself is cached for 5min in github.ts.
-        "Cache-Control": "public, max-age=60",
+        "Cache-Control": upstreamFailure ? "no-store" : "public, max-age=60",
       }),
     );
     if (upstreamFailure) captureUpdateError(upstreamFailure.error, response.status);

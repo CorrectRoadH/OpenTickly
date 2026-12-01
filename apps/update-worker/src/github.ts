@@ -1,8 +1,6 @@
 /**
- * Fetches the releases list for a GitHub repo, cached on Cloudflare's edge
- * cache for 5 minutes. The Worker is the single upstream client, so GH's
- * 60/hr unauthenticated rate limit / IP is plenty — one live fetch every
- * 5min = 12/hr from any given colo.
+ * Fetches the releases list for a GitHub repo. Cloudflare caches successful
+ * responses for 5 minutes. GitHub HTTP errors are not cached.
  */
 
 export interface GithubRelease {
@@ -30,12 +28,12 @@ export async function fetchReleases(repo: string, token?: string): Promise<Githu
   };
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  // `cf.cacheTtl` + `cacheEverything` makes CF's HTTP cache keep this response
-  // for CACHE_TTL_SECONDS regardless of GH's own cache headers. The cache key
-  // is the URL, so every colo shares the same entry.
   const resp = await fetch(url, {
     headers,
-    cf: { cacheTtl: CACHE_TTL_SECONDS, cacheEverything: true },
+    cf: {
+      cacheEverything: true,
+      cacheTtlByStatus: { "200-299": CACHE_TTL_SECONDS, "400-599": -1 },
+    },
   });
   if (!resp.ok) {
     throw new Error(`github: ${resp.status} ${resp.statusText}`);

@@ -192,9 +192,10 @@ the existing client behavior while removing telemetry headers.
 The update Worker reuses its SDK HTTP root as `update.request`, counts the
 operation once, and classifies real 4xx responses as rejected and 5xx as errors.
 Upstream waits use `http.client`, response/analytics work uses `task`. The existing
-Cloudflare `cacheTtl` remains unchanged; the upstream span measures the whole
-fetch and does not claim cache-hit timing. Valid two-part trace headers may omit
-a sampling decision; explicit sampled=0 is preserved.
+Cloudflare TTL is five minutes for successful upstream responses. GitHub HTTP
+errors and fallback manifests bypass caching. The upstream span measures the
+whole fetch and does not claim cache-hit timing. Valid two-part trace headers may
+omit a sampling decision; explicit sampled=0 is preserved.
 
 The directed Chromium fixture builds the real website HTML and main entry,
 substituting only the app bootstrap with an isolated read harness. Go injects

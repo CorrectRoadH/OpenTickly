@@ -65,6 +65,7 @@ describe("worker.fetch", () => {
   it("returns manifest on GET / with no params", async () => {
     const res = await worker.fetch(new Request("https://update.test/"), makeEnv(), makeCtx());
     expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("public, max-age=60");
     const body = (await res.json()) as Record<string, unknown>;
     expect(body).toMatchObject({
       latestTag: "v0.1.0",
@@ -130,6 +131,13 @@ describe("worker.fetch", () => {
     mockGithubFailure();
     const res = await worker.fetch(new Request("https://update.test/"), makeEnv(), makeCtx());
     expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/^https:\/\/api\.github\.com\/repos\//),
+      expect.objectContaining({
+        cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 300, "400-599": -1 } },
+      }),
+    );
     const body = (await res.json()) as Record<string, unknown>;
     expect(body.latestVersion).toBe("");
     expect(body.latestTag).toBe("");

@@ -42,7 +42,7 @@ Every param is optional. A bare `curl https://update.opentoggl.com/` returns the
 
 `updateAvailable` is only `true` when the caller passed `?version=...` and it doesn't match `latestVersion` — callers without a version always see `false`.
 
-Cache: the Worker edge-caches the composed response for 60s; the inner GitHub fetch is cached for 5min across all colos. One origin hit to GitHub every ~5min per colo.
+Successful GitHub responses have a five-minute edge TTL, and a manifest built from a successful fetch has a 60-second TTL. GitHub HTTP errors bypass caching. The fallback still returns HTTP 200 with announcements and an unknown latest version, with `Cache-Control: no-store` so the next request can recover as soon as GitHub is available.
 
 ## Publishing a new release
 
