@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import type { SessionBootstrapViewModel } from "../../entities/session/session-bootstrap.ts";
-import { shellNavigationItems } from "./shell-navigation.ts";
+import { shellNavigationItems, splitShellNavigationSections } from "./shell-navigation.ts";
 
 function session(
   isAdmin: boolean,
@@ -30,6 +30,18 @@ describe("workspace navigation permissions", () => {
     expect(ids).toEqual(["timer", "reports", "projects"]);
   });
 
+  it("keeps the member Manage section in the primary navigation", () => {
+    const sections = shellNavigationItems(session(false), (key) => key);
+    const { adminSection, primarySections } = splitShellNavigationSections(sections);
+
+    expect(adminSection).toBeUndefined();
+    expect(primarySections.map((section) => section.title)).toEqual([
+      "navigation:track",
+      "navigation:analyze",
+      "navigation:manage",
+    ]);
+  });
+
   it("respects workspace settings for team activity and tag creation", () => {
     const ids = shellNavigationItems(
       session(false, { onlyAdminsSeeTeamDashboard: false, onlyAdminsMayCreateTags: false }),
@@ -42,12 +54,17 @@ describe("workspace navigation permissions", () => {
   });
 
   it("keeps the administrative sections for workspace admins", () => {
-    const ids = shellNavigationItems(session(true), (key) => key).flatMap((section) =>
-      section.items.map((item) => item.id),
-    );
+    const sections = shellNavigationItems(session(true), (key) => key);
+    const ids = sections.flatMap((section) => section.items.map((item) => item.id));
+
+    const { adminSection, primarySections } = splitShellNavigationSections(sections);
 
     expect(ids).toContain("members");
     expect(ids).toContain("integrations");
     expect(ids).toContain("auditLog");
+    expect(adminSection?.items.some((item) => item.id === "settings")).toBe(true);
+    expect(
+      primarySections.flatMap((section) => section.items.map((item) => item.id)),
+    ).not.toContain("settings");
   });
 });

@@ -16,6 +16,7 @@ project and client creation, or tag creation. The Tags page appears for members
 only when tag creation is allowed. Timer tag reads remain available so existing
 tags can still be selected on time entries.
 
-The member project page lists accessible projects without management controls.
+The member project page uses the project directory table and local filters for
+accessible projects. It omits management controls and team-wide tracked time.
 The member report page offers summary and detailed views. Admins retain the
 full project and report controls.
