@@ -90,6 +90,9 @@ func (handler *Handler) PostReportsApiV3WorkspaceWorkspaceIdSummaryTimeEntriesEx
 	if err != nil {
 		return err
 	}
+	if err := handler.restrictQueryToMember(ctx, &query, user); err != nil {
+		return err
+	}
 	_ = startDate
 	_ = endDate
 	applyNullableIDFilters(&query, filters)
@@ -150,6 +153,9 @@ func (handler *Handler) PostReportsApiV3WorkspaceWorkspaceIdWeeklyTimeEntriesCsv
 
 	query, err := buildQuery(int64(workspaceID), user, request.StartDate, request.EndDate)
 	if err != nil {
+		return err
+	}
+	if err := handler.restrictQueryToMember(ctx, &query, user); err != nil {
 		return err
 	}
 	applyNullableIDFilters(&query, filters)

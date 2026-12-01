@@ -32,6 +32,7 @@ func newPublicWebhooksRoutes(handlers *routeHandlers) (httpapp.RouteRegistrar, e
 	return func(server *echo.Echo) {
 		group := server.Group("/webhooks/api/v1")
 		group.Use(validator)
+		group.Use(memberAccessPolicy(handlers))
 		publicwebhooksapi.RegisterHandlers(group, newPublicWebhooksOpenAPIServer(handlers))
 	}, nil
 }

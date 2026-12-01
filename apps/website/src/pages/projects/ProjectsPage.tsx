@@ -47,22 +47,16 @@ import {
   emptyProjectsStateTitle,
   formatProjectHours,
   normalizeProjects,
+  categorizeProject,
+  projectStatusOptions,
 } from "./projects-page-helpers.ts";
 import { ProjectEditorDialogHost } from "./ProjectEditorDialogHost.tsx";
 import { type ProjectEditorMode } from "./ProjectEditorDialog.tsx";
 import { ProjectsBulkBar } from "./ProjectsBulkBar.tsx";
 import { openCreateProjectEditor, openEditProjectEditor } from "./project-editor-store.ts";
 import { ProjectRowActionsMenu } from "./ProjectRowActionsMenu.tsx";
-import { useProjectFilters, type ProjectCategory } from "./useProjectFilters.ts";
-
-const PROJECT_STATUS_OPTIONS = (
-  t: (key: string) => string,
-): { label: string; value: ProjectCategory }[] => [
-  { label: t("upcoming"), value: "upcoming" },
-  { label: t("active"), value: "active" },
-  { label: t("archived"), value: "archived" },
-  { label: t("ended"), value: "ended" },
-];
+import { useProjectFilters } from "./useProjectFilters.ts";
+import { MemberProjectsPage } from "./MemberProjectsPage.tsx";
 
 const PROJECT_COLUMNS = (t: (key: string) => string): DirectoryTableColumn[] => [
   { key: "project", label: t("project"), width: "minmax(160px,1fr)" },
@@ -75,19 +69,20 @@ const PROJECT_COLUMNS = (t: (key: string) => string): DirectoryTableColumn[] => 
   { key: "actions", label: "", width: "42px", align: "end" },
 ];
 
-function categorizeProject(project: GithubComTogglTogglApiInternalModelsProject): ProjectCategory {
-  if (project.active === false) return "archived";
-  const now = new Date().toISOString().slice(0, 10);
-  if (project.start_date && project.start_date > now) return "upcoming";
-  if (project.end_date && project.end_date < now) return "ended";
-  return "active";
-}
-
 type ProjectsPageProps = {
   statusFilter: ProjectStatusFilter;
 };
 
 export function ProjectsPage({ statusFilter }: ProjectsPageProps): ReactElement {
+  const session = useSession();
+  return session.currentWorkspace.isAdmin ? (
+    <AdminProjectsPage statusFilter={statusFilter} />
+  ) : (
+    <MemberProjectsPage statusFilter={statusFilter} />
+  );
+}
+
+function AdminProjectsPage({ statusFilter }: ProjectsPageProps): ReactElement {
   const { t } = useTranslation("projects");
   const navigate = useNavigate();
   const session = useSession();
@@ -303,7 +298,7 @@ export function ProjectsPage({ statusFilter }: ProjectsPageProps): ReactElement 
     <div className="flex flex-wrap items-center gap-4" data-testid="projects-filter-bar">
       <DirectoryStatusFilter
         onChange={(statuses) => filterDispatch({ type: "SET_STATUSES", statuses })}
-        options={PROJECT_STATUS_OPTIONS(t)}
+        options={projectStatusOptions(t)}
         selected={selectedStatuses}
       />
       <div className="flex flex-wrap items-center gap-3 text-[11px] uppercase tracking-[0.04em] text-[var(--track-text-muted)]">

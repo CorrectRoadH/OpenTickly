@@ -33,6 +33,7 @@ export function WorkspaceOverviewPage(): ReactElement {
   const { t } = useTranslation("reports");
   const { beginningOfWeek, durationFormat } = useUserPreferences();
   const session = useSession();
+  const isAdmin = session.currentWorkspace.isAdmin;
   const workspaceId = session.currentWorkspace.id;
   const memberCount = session.currentOrganization?.userCount ?? 1;
   const weekDays = getCurrentWeekDays(beginningOfWeek);
@@ -42,7 +43,7 @@ export function WorkspaceOverviewPage(): ReactElement {
   const allActivitiesQuery = useWorkspaceAllActivitiesQuery(workspaceId);
   const topActivityQuery = useWorkspaceTopActivityQuery(workspaceId, weekStartSeconds);
   const mostActiveQuery = useWorkspaceMostActiveQuery(workspaceId, weekStartSeconds);
-  const membersQuery = useWorkspaceMembersQuery(workspaceId);
+  const membersQuery = useWorkspaceMembersQuery(workspaceId, isAdmin);
   const memberNameById = (() => {
     const lookup = new Map<number, string>();
     const members = membersQuery.data?.members ?? [];
@@ -81,7 +82,7 @@ export function WorkspaceOverviewPage(): ReactElement {
             {t("refreshData")}
           </AppButton>
         }
-        title={t("adminOverview")}
+        title={isAdmin ? t("adminOverview") : t("navigation:overview")}
       >
         <div className="px-5 py-5" data-testid="workspace-overview-content">
           <div
@@ -170,14 +171,20 @@ export function WorkspaceOverviewPage(): ReactElement {
                         </p>
                       </div>
                     </div>
-                    <div className="space-y-2 pt-4">
-                      <p className="text-[12px] leading-4 text-[var(--track-text-muted)]">
-                        {t("bringYourTeamIn")}
-                      </p>
-                      <AppButton onClick={() => setInviteDialogOpen(true)} size="sm" type="button">
-                        {t("inviteTeammates")}
-                      </AppButton>
-                    </div>
+                    {isAdmin ? (
+                      <div className="space-y-2 pt-4">
+                        <p className="text-[12px] leading-4 text-[var(--track-text-muted)]">
+                          {t("bringYourTeamIn")}
+                        </p>
+                        <AppButton
+                          onClick={() => setInviteDialogOpen(true)}
+                          size="sm"
+                          type="button"
+                        >
+                          {t("inviteTeammates")}
+                        </AppButton>
+                      </div>
+                    ) : null}
                   </div>
                 </div>
               </OverviewSurface>
@@ -197,13 +204,15 @@ export function WorkspaceOverviewPage(): ReactElement {
                       {t("insightsImprove")}
                     </p>
                   </div>
-                  <AppButton
-                    onClick={() => void navigate({ to: `/workspaces/${workspaceId}/members` })}
-                    type="button"
-                    variant="secondary"
-                  >
-                    {t("viewMembers")}
-                  </AppButton>
+                  {isAdmin ? (
+                    <AppButton
+                      onClick={() => void navigate({ to: `/workspaces/${workspaceId}/members` })}
+                      type="button"
+                      variant="secondary"
+                    >
+                      {t("viewMembers")}
+                    </AppButton>
+                  ) : null}
                 </div>
               </OverviewSurface>
 
