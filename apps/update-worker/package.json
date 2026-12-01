@@ -5,12 +5,12 @@
   "type": "module",
   "scripts": {
     "build:content": "vp exec node scripts/build-content.mjs",
-    "dev": "SENTRY_BUILD_MODE=development vp exec wrangler dev",
-    "deploy": "vp run build:content && vp exec wrangler deploy --env production",
-    "deploy:staging": "vp run build:content && vp exec wrangler deploy --env staging",
+    "dev": "vp run build:content && vp exec cf dev",
+    "deploy": "vp run build:content && vp exec cf deploy --mode worker-production",
+    "deploy:staging": "vp run build:content && vp exec cf deploy --mode staging",
     "check": "vp run build:content && vp exec tsc --noEmit",
     "test": "vp run build:content && vp test run",
-    "build": "vp run build:content && vp build"
+    "build": "vp run build:content && vp exec cf build"
   },
   "dependencies": {
     "@opentickly/monitoring": "workspace:*",
@@ -18,11 +18,12 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.0-rc.7",
     "@cloudflare/workers-types": "^5.20261118.1",
     "@types/node": "catalog:",
+    "cf": "1.0.0-rc.6",
     "gray-matter": "^4.0.3",
     "typescript": "catalog:",
-    "vite-plus": "catalog:",
-    "wrangler": "^4.162.0"
+    "vite-plus": "catalog:"
   }
 }

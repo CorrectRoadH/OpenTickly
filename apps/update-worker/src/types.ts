@@ -47,7 +47,7 @@ export interface UpdateResponse {
 }
 
 /**
- * Worker env bindings. Keep in sync with wrangler.toml.
+ * Worker env bindings. Keep in sync with cloudflare.config.ts.
  *
  * `UPDATE_REQUESTS` is the Analytics Engine dataset that records one data
  * point per client call with a valid `instanceId` + `version`. It's declared
@@ -55,7 +55,7 @@ export interface UpdateResponse {
  * `recordUpdateRequest` guards on undefined.
  *
  * `GITHUB_TOKEN` is optional — only needed if the public 60/hr/IP anonymous
- * rate limit isn't enough. Set via `wrangler secret put GITHUB_TOKEN`.
+ * rate limit isn't enough. Configure it in the Worker dashboard.
  */
 export interface WorkerEnv {
   SENTRY_ENVIRONMENT?: string;

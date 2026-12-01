@@ -2,22 +2,14 @@
 import { expect, it } from "vite-plus/test";
 import { build } from "vite";
 import { createServer } from "node:http";
-import { realpathSync } from "node:fs";
-import { createRequire, SourceMap } from "node:module";
+import { SourceMap } from "node:module";
+import { Miniflare, convertV4MiniflareOptions, Response as LocalResponse } from "miniflare";
 import { mkdtemp, rm, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { ErrorEvent, SerializedStreamedSpanContainer } from "@sentry/core";
 
 it("runs the actual update Worker in workerd with local HTTP upstream and ingestion", async () => {
-  const require = createRequire(
-    realpathSync(resolve("apps/update-worker/node_modules/wrangler/package.json")),
-  );
-  const {
-    Miniflare,
-    convertV4MiniflareOptions,
-    Response: LocalResponse,
-  } = await import(require.resolve("miniflare"));
   const directory = await mkdtemp(join(tmpdir(), "ot-worker-trace-"));
   const debugId = "12345678-1234-4321-9876-123456789abc";
   const bodies: string[] = [];
@@ -44,12 +36,7 @@ it("runs the actual update Worker in workerd with local HTTP upstream and ingest
   const address = receiver.address();
   if (!address || typeof address === "string") throw Error("missing receiver");
   const origin = `http://127.0.0.1:${address.port}`;
-  let runtime:
-    | {
-        dispatchFetch: (url: string, init?: RequestInit) => Promise<Response>;
-        dispose: () => Promise<void>;
-      }
-    | undefined;
+  let runtime: Miniflare | undefined;
   try {
     await build({
       configFile: false,
@@ -83,13 +70,13 @@ it("runs the actual update Worker in workerd with local HTTP upstream and ingest
           SENTRY_ENVIRONMENT: "production",
         },
         cf: false,
-        outboundService: async (request: Request) => {
+        outboundService: async (request) => {
           const target = new URL(request.url);
           const response = await fetch(
             origin + (target.hostname === "api.github.com" ? "/github" : "/ingest"),
             {
               method: request.method,
-              headers: request.headers,
+              headers: [...request.headers],
               body:
                 request.method === "GET" || request.method === "HEAD"
                   ? undefined
@@ -99,7 +86,7 @@ it("runs the actual update Worker in workerd with local HTTP upstream and ingest
           return new LocalResponse(await response.text(), {
             status: response.status,
             statusText: response.statusText,
-            headers: response.headers,
+            headers: [...response.headers],
           });
         },
       }),
@@ -108,31 +95,31 @@ it("runs the actual update Worker in workerd with local HTTP upstream and ingest
     const unsampled = "cccccccccccccccccccccccccccccccc";
     const noDecision = "dddddddddddddddddddddddddddddddd";
     const outcomes = await Promise.all([
-      runtime!.dispatchFetch("https://update.example/", {
+      runtime.dispatchFetch("https://update.example/", {
         headers: {
           "sentry-trace": sampled + "-bbbbbbbbbbbbbbbb-1",
           baggage: "sentry-transaction=SENSITIVE,other=SENSITIVE",
         },
       }),
-      runtime!.dispatchFetch("https://update.example/missing", {
+      runtime.dispatchFetch("https://update.example/missing", {
         headers: { "sentry-trace": noDecision + "-bbbbbbbbbbbbbbbb" },
       }),
-      runtime!.dispatchFetch("https://update.example/", {
+      runtime.dispatchFetch("https://update.example/", {
         method: "POST",
         headers: { "sentry-trace": sampled + "-eeeeeeeeeeeeeeee-1" },
         body: "SENSITIVE",
       }),
-      runtime!.dispatchFetch("https://update.example/fixture/failure", {
+      runtime.dispatchFetch("https://update.example/fixture/failure", {
         headers: { "sentry-trace": sampled + "-ffffffffffffffff-1" },
       }),
-      runtime!.dispatchFetch("https://update.example/", {
+      runtime.dispatchFetch("https://update.example/", {
         headers: { "sentry-trace": unsampled + "-bbbbbbbbbbbbbbbb-0" },
       }),
-      runtime!.dispatchFetch("https://update.example/", {
+      runtime.dispatchFetch("https://update.example/", {
         method: "HEAD",
         headers: { "sentry-trace": sampled + "-1111111111111111-1" },
       }),
-      runtime!.dispatchFetch("https://update.example/", {
+      runtime.dispatchFetch("https://update.example/", {
         method: "OPTIONS",
         headers: { "sentry-trace": sampled + "-2222222222222222-1" },
       }),
@@ -203,7 +190,7 @@ it("runs the actual update Worker in workerd with local HTTP upstream and ingest
     expect(bodies.join(" ")).not.toContain("SENSITIVE");
 
     githubStatus = 503;
-    const fallback = await runtime!.dispatchFetch("https://update.example/");
+    const fallback = await runtime.dispatchFetch("https://update.example/");
     expect(fallback.status).toBe(200);
     expect(await fallback.json()).toMatchObject({ latestVersion: "", updateAvailable: false });
     const updateError = (route: string): ErrorEvent | undefined =>
@@ -230,7 +217,7 @@ it("runs the actual update Worker in workerd with local HTTP upstream and ingest
       "/apps/update-worker/src/github.ts",
     );
 
-    const chained = await runtime!.dispatchFetch("https://update.example/fixture/error-chain");
+    const chained = await runtime.dispatchFetch("https://update.example/fixture/error-chain");
     expect(await chained.text()).toBe("fallback");
     await expect.poll(() => updateError("unmatched")).toBeDefined();
     expect(updateError("unmatched")?.exception?.values).toMatchObject([

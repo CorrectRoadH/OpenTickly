@@ -18,6 +18,8 @@ Run commands from the repository root:
 
 `generate:checks` makes a clean checkout ready for static analysis. React Router route types and Worker announcement content must exist before type checking. Generated files stay owned by their generators. Vitest v5 uses `@testing-library/jest-dom/vitest` type augmentation. The migrated `clearMocks: false` settings preserve previous mock-history behavior.
 
+The update Worker uses its pinned Cloudflare CLI and Cloudflare Vite plugin via the [Worker scripts](../../apps/update-worker/README.md#deploying). Its deploy workflow validates production and staging with credential-free dry runs before publishing production.
+
 Database, browser and CLI acceptance remain uncached. `vp run check` and `vp run test:unit` do not prove that these runtime flows passed. For pull requests targeting `main` and pushes to `main`, CI runs `vp run check` and `vp run build`. Version-tag releases and manually dispatched release or deploy workflows run the full suite before publishing. The suite covers backend tests with PostgreSQL and Redis, root Vitest with Chromium, website E2E, CLI and Python SDK integration, and schema verification. Automatic deployments triggered by pushes to `main` keep their local checks and configuration validation.
 
 Nightly runs on the default branch daily at 03:18 UTC and supports manual dispatch. It skips when the previous Nightly tag already points to the run's commit. Otherwise, it increments the patch of the highest stable version tag reachable from that commit and adds `-nightly.<run_number>`. Nightly dispatches the Docker release workflow on the new tag. The Docker release workflow runs the full suite before publishing the versioned and `nightly` Docker tags and a GitHub prerelease.

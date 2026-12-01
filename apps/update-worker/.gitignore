@@ -1,5 +1,7 @@
 node_modules/
+.cloudflare/
 .wrangler/
 .dev.vars
+.dev.vars.*
 dist/
 src/content.generated.ts

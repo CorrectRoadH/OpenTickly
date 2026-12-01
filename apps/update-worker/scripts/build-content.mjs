@@ -1,6 +1,6 @@
 // Reads content/announcements/*.md, parses YAML frontmatter, and emits
 // src/content.generated.ts — a typed module the worker imports at build time.
-// Run this before `tsc` / `wrangler dev` / `wrangler deploy`.
+// Run this before `tsc` / `cf dev` / `cf deploy`.
 //
 // Localization: a base file `<name>.md` carries the default (English) copy.
 // Sibling files `<name>.<locale>.md` (e.g. `welcome.zh.md`) supply per-locale

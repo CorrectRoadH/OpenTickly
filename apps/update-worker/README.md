@@ -73,7 +73,7 @@ Announcements aren't in GitHub Releases — they're baked into the Worker at dep
 ## Env / bindings
 
 - `GITHUB_REPO` — `owner/repo` the Worker proxies releases from. Default `CorrectRoadH/OpenTickly`.
-- `GITHUB_TOKEN` (optional secret) — only needed if the 60/hr unauthenticated rate limit becomes an issue. `wrangler secret put GITHUB_TOKEN --env production`.
+- `GITHUB_TOKEN` (optional secret) — only needed if the 60/hr unauthenticated rate limit becomes an issue. Set it as a secret on `opentoggl-update-worker` in the Cloudflare dashboard.
 - `UPDATE_REQUESTS` — Analytics Engine dataset binding for DAU. `recordUpdateRequest` is a no-op if the binding is ever removed.
 
 ## Analytics (when enabled)
@@ -104,7 +104,26 @@ ORDER BY instances DESC
 
 Auto: push to `main` with changes under `apps/update-worker/**` → GHA workflow redeploys.
 
-Manual: `vp run update-worker#deploy` (requires `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID`).
+From the repository root:
+
+| Command | Purpose |
+| --- | --- |
+| `vp run update-worker#dev` | Run locally with Vite and Cloudflare's local Worker runtime |
+| `vp run update-worker#build` | Generate announcements and build into `apps/update-worker/.cloudflare/output/v1/` |
+| `vp run update-worker#deploy --dry-run` | Validate the production deployment locally |
+| `vp run update-worker#deploy:staging --dry-run` | Validate the staging deployment locally |
+| `vp run update-worker#deploy` | Deploy to production |
+| `vp run update-worker#deploy:staging` | Deploy to staging |
+
+Dry runs require no Cloudflare credentials. CI authenticates deployments with
+`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and requires
+`SENTRY_AUTH_TOKEN` to upload production source maps. The production custom
+domain is managed in the Cloudflare dashboard. CI checks the Worker name and
+version ID in the deployment result before testing the production URL.
+
+The production deploy selects the `worker-production` mode. The staging mode
+selects its own Worker and Analytics Engine dataset. Local development and the
+default build omit the analytics binding.
 
 ## Layout
 
@@ -122,5 +141,5 @@ apps/update-worker/
   content/announcements/ *.md — published at deploy
   scripts/build-content.mjs   bakes announcements → content.generated.ts
   test/                  vitest
-  wrangler.toml
+  cloudflare.config.ts
 ```

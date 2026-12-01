@@ -61,18 +61,33 @@ jobs:
         run: vp install --frozen-lockfile --filter opentoggl --filter @opentickly/update-worker...
 
       - name: Type-check + test
-        working-directory: apps/update-worker
         run: |
-          vp run check
-          vp run test
+          vp run update-worker#check
+          vp run update-worker#test
+
+      - name: Validate Cloudflare deployment
+        run: |
+          vp run update-worker#deploy --dry-run
+          vp run update-worker#deploy:staging --dry-run
 
       - name: Deploy to Cloudflare Workers
-        working-directory: apps/update-worker
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: vp run deploy
+        run: |
+          deploy_result="$(mktemp "$RUNNER_TEMP/update-worker-deploy.XXXXXX")"
+          WRANGLER_OUTPUT_FILE_PATH="$deploy_result" vp run update-worker#deploy
+          if ! version_id="$(jq -ers '
+            map(select(.type == "deploy" and .worker_name == "opentoggl-update-worker"))
+            | last
+            | .version_id
+            | select(type == "string" and length > 0)
+          ' "$deploy_result")"; then
+            echo "::error::Cloudflare did not confirm a deployment for opentoggl-update-worker"
+            exit 1
+          fi
+          echo "Deployed opentoggl-update-worker version $version_id"
 
       - name: Smoke test
         run: |
