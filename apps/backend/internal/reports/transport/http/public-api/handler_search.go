@@ -211,18 +211,36 @@ func (handler *Handler) PostReportsApiV3WorkspaceWorkspaceIdSearchTimeEntries(
 		entries = filtered
 	}
 
+	// Resolve member names so the detailed view can show and filter by member.
+	members, err := handler.membership.ListWorkspaceMembers(
+		ctx.Request().Context(), int64(workspaceID), user.ID,
+	)
+	if err != nil {
+		return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
+	}
+	userNames := make(map[int64]string, len(members))
+	for _, m := range members {
+		if m.UserID != nil {
+			userNames[*m.UserID] = m.FullName
+		}
+	}
+
 	// Build response rows.
 	type detailedRow struct {
-		ID          int    `json:"id"`
-		UserID      int    `json:"user_id"`
-		ProjectID   *int   `json:"project_id,omitempty"`
-		TaskID      *int   `json:"task_id,omitempty"`
-		Description string `json:"description"`
-		Billable    bool   `json:"billable"`
-		Start       string `json:"start"`
-		Stop        string `json:"stop,omitempty"`
-		Duration    int    `json:"dur"`
-		TagIDs      []int  `json:"tag_ids,omitempty"`
+		ID          int      `json:"id"`
+		UserID      int      `json:"user_id"`
+		UserName    string   `json:"username,omitempty"`
+		ProjectID   *int     `json:"project_id,omitempty"`
+		ProjectName string   `json:"project_name,omitempty"`
+		ClientName  string   `json:"client_name,omitempty"`
+		TaskID      *int     `json:"task_id,omitempty"`
+		Description string   `json:"description"`
+		Billable    bool     `json:"billable"`
+		Start       string   `json:"start"`
+		Stop        string   `json:"stop,omitempty"`
+		Duration    int      `json:"dur"`
+		TagIDs      []int    `json:"tag_ids,omitempty"`
+		TagNames    []string `json:"tag_names,omitempty"`
 	}
 
 	rows := make([]detailedRow, 0, len(entries))
@@ -230,10 +248,14 @@ func (handler *Handler) PostReportsApiV3WorkspaceWorkspaceIdSearchTimeEntries(
 		row := detailedRow{
 			ID:          int(e.ID),
 			UserID:      int(e.UserID),
+			UserName:    userNames[e.UserID],
+			ProjectName: lo.FromPtrOr(e.ProjectName, ""),
+			ClientName:  lo.FromPtrOr(e.ClientName, ""),
 			Description: e.Description,
 			Billable:    e.Billable,
 			Start:       e.Start.Format("2006-01-02T15:04:05+00:00"),
 			Duration:    e.Duration * 1000, // Toggl returns milliseconds.
+			TagNames:    e.TagNames,
 		}
 		if e.ProjectID != nil {
 			row.ProjectID = lo.ToPtr(int(*e.ProjectID))
