@@ -17,6 +17,7 @@ import { ReportsBreakdownPanel } from "./ReportsBreakdownPanel.tsx";
 import { DurationChart, DistributionPanel } from "./ReportsCharts.tsx";
 import { ReportsSurfaceMessage, SummaryMetrics } from "./ReportsSharedWidgets.tsx";
 import { ReportsDetailedView } from "./ReportsDetailedView.tsx";
+import type { DetailedReportParams } from "./reports-detailed-rows.ts";
 import { ReportsWorkloadView } from "./ReportsWorkloadView.tsx";
 import { ReportsProfitabilityView } from "./ReportsProfitabilityView.tsx";
 import { ReportsCustomView } from "./ReportsCustomView.tsx";
@@ -67,6 +68,18 @@ export function WorkspaceReportsPage({
 
   const initialProjectIds = initialProjectId != null ? [initialProjectId] : undefined;
   const state = useReportsPageState(timezone, weekStartsOn, initialProjectIds);
+
+  const detailedParams: DetailedReportParams = {
+    workspaceId,
+    query: {
+      ...state.dateRange,
+      ...state.filters,
+      rounding,
+      roundingMinutes: roundingEnabled ? roundingMinutes : 0,
+    },
+    clientFilter: state.clientFilter,
+    memberFilter: state.memberFilter,
+  };
 
   const projectsQuery = useProjectsQuery(workspaceId);
   const tagsQuery = useTagsQuery(workspaceId);
@@ -154,6 +167,7 @@ export function WorkspaceReportsPage({
           onToggleRounding={() => setRoundingEnabled((previous) => !previous)}
           displayModel={displayModel}
           displayBreakdownRows={displayBreakdownRows}
+          detailedParams={detailedParams}
           shareToast={shareToast}
           onShare={handleShareReport}
           isPending={weeklyReportQuery.isFetching || weeklyReportQuery.isError}
@@ -221,15 +235,7 @@ export function WorkspaceReportsPage({
             ) : null}
           </>
         ) : tab === "detailed" ? (
-          <ReportsDetailedView
-            rounding={rounding}
-            roundingMinutes={roundingEnabled ? roundingMinutes : 0}
-            clientFilter={state.clientFilter}
-            dateRange={state.dateRange}
-            filters={state.filters}
-            memberFilter={state.memberFilter}
-            workspaceId={workspaceId}
-          />
+          <ReportsDetailedView params={detailedParams} />
         ) : tab === "workload" ? (
           <ReportsWorkloadView
             isError={weeklyReportQuery.isError}
