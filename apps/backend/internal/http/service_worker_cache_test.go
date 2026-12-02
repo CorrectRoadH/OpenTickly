@@ -24,6 +24,9 @@ func TestServiceWorkerScriptCannotBeCachedAcrossReleases(t *testing.T) {
 			if got := response.Header().Get("Cache-Control"); got != "no-store" {
 				t.Fatalf("Cache-Control = %q, want no-store", got)
 			}
+			if got := response.Header().Get("ETag"); got != "" {
+				t.Fatalf("ETag = %q for a no-store response", got)
+			}
 			if method == http.MethodGet && response.Body.String() != script {
 				t.Fatalf("unexpected script %q", response.Body.String())
 			}
