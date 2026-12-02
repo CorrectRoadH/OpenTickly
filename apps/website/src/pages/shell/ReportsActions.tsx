@@ -3,7 +3,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { AppButton } from "@opentickly/web-ui";
 import { buildWorkspaceReportsPath, type ReportsTab } from "../../shared/lib/workspace-routing.ts";
 import { ToolbarButton } from "./ReportsSharedWidgets.tsx";
-import { exportReportCsv } from "./reports-export.ts";
+import { useDetailedReportRows, type DetailedReportParams } from "./reports-detailed-rows.ts";
+import { exportDetailedReportCsv, exportReportCsv } from "./reports-export.ts";
 import type { ReportsBreakdownRow, ReportsPageModel } from "./reports-page-data.ts";
 
 export function ReportsActions({
@@ -14,6 +15,7 @@ export function ReportsActions({
   onToggleRounding,
   displayModel,
   displayBreakdownRows,
+  detailedParams,
   shareToast,
   onShare,
   isPending,
@@ -25,12 +27,15 @@ export function ReportsActions({
   onToggleRounding: () => void;
   displayModel: ReportsPageModel;
   displayBreakdownRows: ReportsBreakdownRow[];
+  detailedParams: DetailedReportParams;
   shareToast: boolean;
   onShare: () => void;
   isPending: boolean;
 }) {
   const { t } = useTranslation("reports");
   const navigate = useNavigate();
+  const detailed = useDetailedReportRows(detailedParams, tab === "detailed");
+  const exportPending = tab === "detailed" ? detailed.query.isPending : isPending;
   return tab === "custom" ? (
     <ToolbarButton
       onClick={() =>
@@ -80,8 +85,12 @@ export function ReportsActions({
       ) : null}
       <AppButton
         data-testid="reports-export"
-        disabled={isPending}
-        onClick={() => exportReportCsv(displayBreakdownRows, displayModel.totalDuration)}
+        disabled={exportPending}
+        onClick={() =>
+          tab === "detailed"
+            ? exportDetailedReportCsv(detailed.rows)
+            : exportReportCsv(displayBreakdownRows, displayModel.totalDuration)
+        }
         size="sm"
         type="button"
         variant="secondary"

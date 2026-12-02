@@ -3,48 +3,10 @@ import { useTranslation } from "react-i18next";
 
 import { formatClockDuration } from "../../features/tracking/overview-data.ts";
 import { formatTimeHHMM } from "../../shared/lib/time-format.ts";
-import {
-  type ReportDetailedEntry,
-  useReportDetailedEntries,
-} from "../../shared/query/report-detailed-entries.ts";
+import type { ReportDetailedEntry } from "../../shared/query/report-detailed-entries.ts";
 import { useUserPreferences } from "../../shared/query/useUserPreferences.ts";
+import { type DetailedReportParams, useDetailedReportRows } from "./reports-detailed-rows.ts";
 import { ReportsSurfaceMessage } from "./ReportsSharedWidgets.tsx";
-
-type ReportsDetailedViewProps = {
-  rounding: number;
-  roundingMinutes: number;
-  workspaceId: number;
-  dateRange: {
-    endDate: string;
-    startDate: string;
-  };
-  filters: {
-    description?: string;
-    projectIds?: number[];
-    tagIds?: number[];
-  };
-  clientFilter: string[];
-  memberFilter: string[];
-};
-
-/*
- * Project, tag and description filters are applied by the reports endpoint.
- * Member and client filters are name-based in the reports page state, so they
- * are applied here against the names the endpoint returns.
- */
-function matchesNameFilters(
-  entry: ReportDetailedEntry,
-  clientFilter: string[],
-  memberFilter: string[],
-): boolean {
-  if (memberFilter.length > 0 && !memberFilter.includes(entry.userName.trim())) {
-    return false;
-  }
-  if (clientFilter.length > 0 && !clientFilter.includes(entry.clientName.trim())) {
-    return false;
-  }
-  return true;
-}
 
 function formatDate(isoString: string): string {
   const date = new Date(isoString);
@@ -52,23 +14,10 @@ function formatDate(isoString: string): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
-export function ReportsDetailedView({
-  rounding,
-  roundingMinutes,
-  clientFilter,
-  dateRange,
-  filters,
-  memberFilter,
-  workspaceId,
-}: ReportsDetailedViewProps): ReactElement {
+export function ReportsDetailedView({ params }: { params: DetailedReportParams }): ReactElement {
   const { t } = useTranslation("reports");
   const { durationFormat } = useUserPreferences();
-  const entriesQuery = useReportDetailedEntries(workspaceId, {
-    ...dateRange,
-    ...filters,
-    rounding,
-    roundingMinutes,
-  });
+  const { query: entriesQuery, rows: filteredEntries } = useDetailedReportRows(params);
 
   if (entriesQuery.isPending) {
     return <ReportsSurfaceMessage message={t("loadingDetailedEntries")} />;
@@ -77,11 +26,6 @@ export function ReportsDetailedView({
   if (entriesQuery.isError) {
     return <ReportsSurfaceMessage message={t("couldNotLoadTimeEntries")} tone="error" />;
   }
-
-  const filteredEntries = entriesQuery.data
-    .filter((entry) => entry.durationSeconds >= 0)
-    .filter((entry) => matchesNameFilters(entry, clientFilter, memberFilter))
-    .sort((a, b) => b.start.localeCompare(a.start));
 
   if (filteredEntries.length === 0) {
     return <ReportsSurfaceMessage message={t("noTimeEntriesFound")} />;

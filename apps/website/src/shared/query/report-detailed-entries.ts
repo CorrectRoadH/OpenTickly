@@ -41,8 +41,13 @@ export type ReportDetailedEntry = {
  * POST /reports/api/v3/workspace/{id}/search/time_entries. Durations already
  * have the report's rounding applied.
  */
-export function useReportDetailedEntries(workspaceId: number, options: WeeklyReportQueryOptions) {
+export function useReportDetailedEntries(
+  workspaceId: number,
+  options: WeeklyReportQueryOptions,
+  enabled = true,
+) {
   return useQuery({
+    enabled,
     queryKey: ["report-detailed-entries", workspaceId, options],
     queryFn: async (): Promise<ReportDetailedEntry[]> => {
       const payload = await unwrapWebApiResult(
