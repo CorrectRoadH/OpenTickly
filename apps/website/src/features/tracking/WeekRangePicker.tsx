@@ -11,6 +11,7 @@ import {
   isSameDay,
   isSameWeek,
   resolveIsoWeekNumber,
+  weekdayLabels,
 } from "./week-range.ts";
 
 export function WeekRangePicker({
@@ -275,7 +276,7 @@ export function WeekRangePicker({
 
               <div className="grid grid-cols-[20px_repeat(7,minmax(0,1fr))] items-center text-center text-[11px] font-semibold text-[var(--track-text-muted)]">
                 <span />
-                {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((dayLabel) => (
+                {weekdayLabels(weekStartsOn).map((dayLabel) => (
                   <span key={dayLabel}>{dayLabel}</span>
                 ))}
               </div>
