@@ -8,6 +8,8 @@ import { retainPreviousLandingAssets } from "./release-assets.mjs";
 const previousDist = process.env.LANDING_PREVIOUS_DIST;
 const nextDist = process.env.LANDING_NEXT_DIST;
 const origin = "https://landing-cutover.test";
+const gettingStarted = "/docs/getting-started";
+const aiIntegration = "/docs/ai-integration";
 
 it("carries only the preceding release's own hashed assets into each package", async () => {
   const temp = await mkdtemp(join(tmpdir(), "landing-assets-"));
@@ -57,6 +59,10 @@ describe.runIf(previousDist && nextDist)("published Landing cutover", () => {
         cp(previousDist, join(previous, "dist"), { recursive: true }),
         cp(nextDist, packagedDist, { recursive: true }),
       ]);
+      const previousIndex = join(previousDist, "../landing-assets.json");
+      if (await isFile(previousIndex)) {
+        await cp(previousIndex, join(previous, "landing-assets.json"));
+      }
       await retainPreviousLandingAssets({ current, previous });
     }
     browser = await chromium.launch();
@@ -74,9 +80,9 @@ describe.runIf(previousDist && nextDist)("published Landing cutover", () => {
     );
   }
 
-  async function openFixture({ documentDist, blockEntry = false }, check) {
+  async function openFixture({ documentDist, blockEntry = false, dataFailure }, check) {
     const page = await browser.newPage();
-    const visits = { homepage: 0, missingAssets: [] };
+    const visits = { homepage: 0, docs: [], dataRequests: 0, missingAssets: [] };
     try {
       await page.route("**/*", async (route) => {
         const url = new URL(route.request().url());
@@ -84,6 +90,25 @@ describe.runIf(previousDist && nextDist)("published Landing cutover", () => {
         if (url.pathname === "/") {
           visits.homepage += 1;
           return route.fulfill({ path: join(documentDist, "index.html") });
+        }
+        if (route.request().isNavigationRequest() && url.pathname.startsWith("/docs/")) {
+          visits.docs.push(url.pathname);
+          return route.fulfill({ path: join(documentDist, url.pathname, "index.html") });
+        }
+        if (
+          url.pathname === `${aiIntegration}.data` &&
+          route.request().resourceType() === "fetch"
+        ) {
+          visits.dataRequests += 1;
+          if (
+            dataFailure === "persistent" ||
+            (dataFailure === "once" && visits.dataRequests === 1)
+          ) {
+            return route.abort("connectionreset");
+          }
+          if (dataFailure === "http") {
+            return route.fulfill({ status: 503, body: "Unavailable" });
+          }
         }
         const file = join(packagedDist, url.pathname);
         const entryUnavailable = blockEntry && url.pathname.startsWith("/assets/entry.client-");
@@ -128,6 +153,48 @@ describe.runIf(previousDist && nextDist)("published Landing cutover", () => {
       await missingAsset;
       await expectBrowser(page.getByRole("heading", { level: 1 })).toBeVisible();
       expect(visits.homepage).toBe(1);
+    });
+  }, 15_000);
+
+  async function navigateToAIIntegration(page) {
+    await page.goto(`${origin}${gettingStarted}`);
+    await expectBrowser(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveText(
+      "Getting Started with OpenTickly",
+    );
+    await page.getByRole("link", { name: "AI Integration", exact: true }).first().click();
+  }
+
+  it("retries a transient docs data request and finishes navigation in the same document", async () => {
+    await openFixture({ documentDist: packagedDist, dataFailure: "once" }, async (page, visits) => {
+      await navigateToAIIntegration(page);
+      await expectBrowser(page).toHaveURL(`${origin}${aiIntegration}`);
+      await expectBrowser(page.getByRole("main").getByRole("heading", { level: 1 })).toHaveText(
+        "AI Integration",
+      );
+      expect(visits.dataRequests).toBe(2);
+      expect(visits.docs).toEqual([gettingStarted]);
+    });
+  }, 15_000);
+
+  it("shows the existing error when both docs data requests fail", async () => {
+    await openFixture(
+      { documentDist: packagedDist, dataFailure: "persistent" },
+      async (page, visits) => {
+        await navigateToAIIntegration(page);
+        await expectBrowser(page.getByRole("heading", { level: 1 })).toHaveText("Request failed");
+        expect(visits.dataRequests).toBe(2);
+        expect(visits.docs).toEqual([gettingStarted]);
+      },
+    );
+  }, 15_000);
+
+  it("keeps HTTP errors on the existing error path without retrying", async () => {
+    await openFixture({ documentDist: packagedDist, dataFailure: "http" }, async (page, visits) => {
+      await navigateToAIIntegration(page);
+      await expectBrowser(page).toHaveURL(`${origin}${aiIntegration}`);
+      await expectBrowser(page.getByRole("heading", { level: 1 })).toHaveText("Error");
+      expect(visits.dataRequests).toBe(1);
+      expect(visits.docs).toEqual([gettingStarted]);
     });
   }, 15_000);
 });
