@@ -87,7 +87,7 @@ export function stabilizeTimeEntryList(
   nextEntries: GithubComTogglTogglApiInternalModelsTimeEntry[],
 ): GithubComTogglTogglApiInternalModelsTimeEntry[] {
   if (previousEntries.length === 0) {
-    return nextEntries;
+    return nextEntries.length === 0 ? previousEntries : nextEntries;
   }
 
   const previousByKey = new Map(

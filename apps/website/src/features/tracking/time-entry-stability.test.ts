@@ -24,6 +24,15 @@ function makeEntry(
 }
 
 describe("stabilizeTimeEntryList", () => {
+  it("keeps an empty list stable across refetches and reflects the first addition and last removal", () => {
+    const empty: GithubComTogglTogglApiInternalModelsTimeEntry[] = [];
+    const populated = [makeEntry()];
+
+    expect(stabilizeTimeEntryList(empty, [])).toBe(empty);
+    expect(stabilizeTimeEntryList(empty, populated)).toEqual(populated);
+    expect(stabilizeTimeEntryList(populated, empty)).toEqual([]);
+  });
+
   it("reuses previous entry references when the list is semantically unchanged", () => {
     const previous = [makeEntry(), makeEntry({ description: "Review PR", id: 2 })];
     const next = previous.map((entry) => ({ ...entry, at: new Date().toISOString() }));
