@@ -174,8 +174,7 @@ test.describe("Story: filter dropdown components work across pages", () => {
       workspaceId,
     });
 
-    // Navigate to reports
-    await page.getByRole("link", { name: "Reports" }).click();
+    await page.goto(`/workspaces/${workspaceId}/reports`);
     await expect(page.getByTestId("reports-page")).toBeVisible();
     await expect(page.getByTestId("reports-filter-bar")).toBeVisible();
 
