@@ -258,7 +258,7 @@ jobs:
           title='Nightly release failing'
           run_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           issue=$(gh api --paginate --slurp "repos/${GH_REPO}/issues?state=open&per_page=100" \
-            --jq 'map(.[]) | map(select(.title == "Nightly release failing" and .pull_request == null)) | first | .number // empty')
+            | jq -r 'map(.[]) | map(select(.title == "Nightly release failing" and .pull_request == null)) | first | .number // empty')
 
           if [[ "$NIGHTLY_FAILED" == true ]]; then
             body="Nightly release failed: $run_url"
