@@ -32,7 +32,7 @@ W aplikacji webowej OpenTickly otwórz **Import** i znajdź sekcję przesyłania
 3. Wyślij je i poczekaj, aż każdy się zaimportuje.
 4. Zanim zaimportujesz dane do innego obszaru, upewnij się, że wybrany jest właściwy.
 
-W przypadku Toggl 2.0 OpenTickly przyjmuje daty w formacie `YYYY-MM-DD`. Przyjmuje też `MM/DD/YYYY` lub `DD/MM/YYYY`, jeśli daty w pliku pozwalają jednoznacznie ustalić kolejność miesiąca i dnia. Gdy kolejność jest niejednoznaczna lub formaty są wymieszane, wyeksportuj plik ponownie z ustawieniem formatu daty ISO (`YYYY-MM-DD`). Jeśli w wierszu brakuje godziny zakończenia, OpenTickly użyje wartości `Logged time`, np. `47m 6s`, `0:47:06` lub `0.79 h`.
+Możesz importować pliki CSV z dowolnym formatem daty, godziny i czasu trwania ustawionym w Toggl. Jeśli OpenTickly nie może ustalić kolejności dnia i miesiąca, ustaw w Toggl format `YYYY-MM-DD` i ponownie wyeksportuj plik. Jeśli w wierszu brakuje godziny zakończenia, OpenTickly użyje wartości `Duration` lub `Logged time`, np. `47:06 min`, `0:47:06` lub `0.79 h`.
 
 Gdy nazwiesz pliki według obszaru i zakresu dat, np. `consulting-2025-q4.csv`, łatwiej zauważysz luki i duplikaty.
 

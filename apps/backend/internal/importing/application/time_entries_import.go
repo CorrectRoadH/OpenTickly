@@ -101,7 +101,7 @@ func parseImportedTimeEntriesCSV(content []byte) (ImportedTimeEntries, error) {
 	if err != nil {
 		return ImportedTimeEntries{}, err
 	}
-	header.slashDateLayout, err = header.inferSlashDateLayout(rows[1:])
+	header.dateLayout, err = header.inferDateLayout(rows[1:])
 	if err != nil {
 		return ImportedTimeEntries{}, err
 	}
@@ -119,11 +119,11 @@ func parseImportedTimeEntriesCSV(content []byte) (ImportedTimeEntries, error) {
 }
 
 type importedTimeEntryCSVHeader struct {
-	columns         map[string]int
-	user            string
-	startDate       string
-	duration        string
-	slashDateLayout string
+	columns    map[string]int
+	user       string
+	startDate  string
+	duration   string
+	dateLayout string
 }
 
 func newImportedTimeEntryCSVHeader(row []string) (importedTimeEntryCSVHeader, error) {

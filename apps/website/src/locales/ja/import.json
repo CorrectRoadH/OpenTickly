@@ -16,7 +16,7 @@
   "enterOrgNameHint": "インポートを開始するには、上に組織名を入力してください。",
   "importTimeEntriesCsv": "タイムエントリCSVを現在のワークスペースにインポート",
   "csvUploadDescription": "Toggl 2.0 の Detailed レポート、または Toggl Track の Settings → Data Export → Time Entries から CSV をエクスポートしてください。CSV のインポート先",
-  "csvHint": "Email、Description、Start time に加え、Toggl Track では User、Start date、Duration、Toggl 2.0 では Member、Date、Logged time が必要です。Task は任意です。OpenTickly が月と日の順序を判定できない場合は、YYYY-MM-DD 形式を使ってください。",
+  "csvHint": "Email、Description、Start time に加え、Toggl Track では User、Start date、Duration、Toggl 2.0 では Member、Date、Logged time が必要です。Task は任意です。Toggl の日付、時刻、所要時間の設定にかかわらず、CSV を取り込めます。OpenTickly が月と日の順序を判定できない場合は、Toggl の日付形式を YYYY-MM-DD に変更して再エクスポートしてください。",
   "chooseCsv": "CSVを選択",
   "filesSelected": "ファイルが選択されました",
   "organization": "組織",

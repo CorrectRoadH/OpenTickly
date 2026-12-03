@@ -2,6 +2,7 @@ package application
 
 import (
 	"errors"
+	"math"
 	"math/big"
 	"regexp"
 	"strconv"
@@ -10,6 +11,18 @@ import (
 
 var importedDecimalHours = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?$`)
 var importedCompactDuration = regexp.MustCompile(`^(?:([0-9]+)h(?: |$))?(?:([0-9]+)m(?: |$))?(?:([0-9]+)s)?$`)
+
+func matchesImportedDuration(value string, seconds int, elapsed float64) bool {
+	hours, hasUnit := strings.CutSuffix(value, " h")
+	if hasUnit || strings.Contains(hours, ".") {
+		if decimalHours, err := strconv.ParseFloat(hours, 64); err == nil {
+			_, digits, _ := strings.Cut(hours, ".")
+			tolerance := 3600 / math.Pow10(len(digits))
+			return math.Abs(elapsed-decimalHours*3600) <= tolerance+1e-9
+		}
+	}
+	return math.Abs(elapsed-float64(seconds)) <= 1
+}
 
 func parseImportedDuration(value string) (int, error) {
 	value = strings.TrimSpace(value)
