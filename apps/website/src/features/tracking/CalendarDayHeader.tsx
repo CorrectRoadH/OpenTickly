@@ -1,27 +1,63 @@
-import { memo } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useRenderCount } from "@uidotdev/usehooks";
 
 import i18n from "../../app/i18n.ts";
-import { formatDayTotal } from "./calendar-types.ts";
+import { formatDateIso, formatDayTotal } from "./calendar-types.ts";
 
-// Component-boundary memo: CalendarView owns the `nowMinuteMs` ticker for
-// running-entry live updates, so it re-renders every minute. Without this
-// memo boundary, every day header re-renders with it, which is also what
-// made RBC's TimeGridHeader flash on minute rollovers (see
-// e2e/calendar-header-rerender.spec.ts). React Compiler owns most
-// memoization in this repo, but it cannot skip a child render across a
-// third-party-component boundary (RBC's internal TimeGridHeader) — that's
-// why a memo wrapper is the right tool here.
-export const CalendarDayHeader = memo(CalendarDayHeaderImpl);
+const CalendarDayHeadersContext = createContext<ReadonlyMap<string, ReactNode> | null>(null);
 
-function CalendarDayHeaderImpl({
+export function useCalendarToday() {
+  const [todayStart, setTodayStart] = useState(() => new Date().setHours(0, 0, 0, 0));
+  useEffect(() => {
+    const id = setInterval(() => setTodayStart(new Date().setHours(0, 0, 0, 0)), 5_000);
+    return () => clearInterval(id);
+  }, []);
+  return new Date(todayStart);
+}
+
+export function CalendarHeaders({
+  children,
+  dates,
+  dailyTotals,
+  timezone,
+  today,
+}: {
+  children: ReactNode;
+  dates: readonly Date[];
+  dailyTotals: ReadonlyMap<string, number>;
+  timezone: string;
+  today: Date;
+}) {
+  const headers = new Map(
+    dates.map((date) => [
+      formatDateIso(date),
+      <CalendarDayHeaderContent
+        date={date}
+        dailyTotals={dailyTotals}
+        timezone={timezone}
+        today={today}
+      />,
+    ]),
+  );
+  return (
+    <CalendarDayHeadersContext.Provider value={headers}>
+      {children}
+    </CalendarDayHeadersContext.Provider>
+  );
+}
+
+export function CalendarDayHeader({ date }: { date: Date }) {
+  return useContext(CalendarDayHeadersContext)?.get(formatDateIso(date)) ?? null;
+}
+
+function CalendarDayHeaderContent({
   date,
   dailyTotals,
   timezone,
   today,
 }: {
   date: Date;
-  dailyTotals: Map<string, number>;
+  dailyTotals: ReadonlyMap<string, number>;
   timezone: string;
   today: Date;
 }) {

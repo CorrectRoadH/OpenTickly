@@ -1,5 +1,6 @@
-import { fireEvent, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { StrictMode } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { CalendarView } from "./CalendarView.tsx";
@@ -37,4 +38,46 @@ describe("calendar slot selection lifecycle", () => {
     expect(oldStart).not.toHaveBeenCalled();
     expect(newStart).toHaveBeenCalledOnce();
   });
+});
+
+it("updates the running card across minute ticks without rerendering today's header", async () => {
+  vi.useFakeTimers();
+  const now = new Date(2026, 3, 14, 10, 0, 30);
+  vi.setSystemTime(now);
+  const runningEntry = { id: 42, start: now.toISOString(), duration: -1 };
+  const client = new QueryClient();
+  client.setQueryData(["web-preferences"], {});
+  const view = render(
+    <StrictMode>
+      <QueryClientProvider client={client}>
+        <CalendarView entries={[]} weekDays={[now]} timezone="UTC" runningEntry={runningEntry} />
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+
+  try {
+    const header = view.getByTestId("calendar-day-header-rendercount-tue");
+    const baseline = header.textContent;
+    const cardHeight = () => {
+      const card = view.getByTestId("calendar-entry-42").closest<HTMLElement>(".rbc-event");
+      return card?.style.height;
+    };
+    await act(async () => {
+      vi.advanceTimersByTime(60_000);
+    });
+    const firstHeight = cardHeight();
+    expect(firstHeight).toBeTruthy();
+    await act(async () => {
+      vi.advanceTimersByTime(60_000);
+    });
+
+    const nextHeight = cardHeight();
+    expect(nextHeight).toBeTruthy();
+    expect(nextHeight).not.toBe(firstHeight);
+    expect(view.getByTestId("calendar-day-header-rendercount-tue")).toBe(header);
+    expect(header.textContent).toBe(baseline);
+  } finally {
+    view.unmount();
+    vi.useRealTimers();
+  }
 });

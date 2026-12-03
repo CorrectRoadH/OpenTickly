@@ -1,4 +1,5 @@
 import { type ReactElement, useEffect, useState } from "react";
+import { startOfDay } from "date-fns/startOfDay";
 import { Calendar, Views } from "react-big-calendar";
 import withDragAndDropModule from "react-big-calendar/lib/addons/dragAndDrop";
 import type { EventProps, SlotInfo } from "react-big-calendar";
@@ -15,10 +16,11 @@ import {
   CalendarDayColumnWrapper,
   CalendarStartEntryContext,
 } from "./CalendarDayColumnWrapper.tsx";
-import { CalendarDayHeader } from "./CalendarDayHeader.tsx";
+import { CalendarDayHeader, CalendarHeaders, useCalendarToday } from "./CalendarDayHeader.tsx";
 import { CalendarEventCard } from "./CalendarEventCard.tsx";
 import { buildDailyTotals, buildEvents } from "./calendar-events-builder.ts";
 import { formatClockTime } from "./overview-data.ts";
+import { getWeekDaysForDate } from "./week-range.ts";
 
 const withDragAndDrop =
   typeof withDragAndDropModule === "function"
@@ -35,7 +37,32 @@ if (!withDragAndDrop) {
 
 const DnDCalendar = withDragAndDrop<CalendarEvent>(Calendar);
 
-export function CalendarView({
+export function CalendarView(props: CalendarViewProps): ReactElement {
+  const today = useCalendarToday();
+  const isDayView = props.subview === "day";
+  const calendarDate =
+    isDayView && props.selectedSubviewDateIso
+      ? new Date(`${props.selectedSubviewDateIso}T00:00:00`)
+      : (props.weekDays[0] ?? today);
+  const visibleDays = isDayView ? [calendarDate] : props.weekDays;
+  const headerDates = isDayView
+    ? [startOfDay(calendarDate)]
+    : getWeekDaysForDate(calendarDate, props.weekStartsOn);
+
+  return (
+    <CalendarHeaders
+      dates={headerDates}
+      dailyTotals={buildDailyTotals(props.entries, props.weekDays, props.timezone)}
+      timezone={props.timezone}
+      today={today}
+    >
+      <CalendarGrid {...props} calendarDate={calendarDate} visibleDays={visibleDays} />
+    </CalendarHeaders>
+  );
+}
+
+function CalendarGrid({
+  calendarDate,
   calendarHours = "all",
   draftEntry,
   entries,
@@ -49,50 +76,22 @@ export function CalendarView({
   onSelectSubviewDate,
   onStartEntry,
   runningEntry,
-  selectedSubviewDateIso,
   subview = "week",
   timeFormat = "h:mm A",
   timezone,
-  weekDays,
+  visibleDays,
   weekStartsOn = 1,
-}: CalendarViewProps): ReactElement {
-  // Keep the daily header date stable across minute updates.
+}: CalendarViewProps & { calendarDate: Date; visibleDays: readonly Date[] }): ReactElement {
   const [nowMinuteMs, setNowMinuteMs] = useState(() => Math.floor(Date.now() / 60_000) * 60_000);
-  const [todayDayStartMs, setTodayDayStartMs] = useState(() => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    return d.getTime();
-  });
   useEffect(() => {
     const id = setInterval(() => {
-      const nextMinute = Math.floor(Date.now() / 60_000) * 60_000;
-      setNowMinuteMs((prev) => (prev === nextMinute ? prev : nextMinute));
-      const d = new Date();
-      d.setHours(0, 0, 0, 0);
-      const nextDay = d.getTime();
-      setTodayDayStartMs((prev) => (prev === nextDay ? prev : nextDay));
+      setNowMinuteMs(Math.floor(Date.now() / 60_000) * 60_000);
     }, 5_000);
     return () => clearInterval(id);
   }, []);
 
-  const now = new Date(nowMinuteMs);
   const calendarLocalizer = buildCalendarLocalizer(weekStartsOn);
-  const calendarDate = (() => {
-    if (subview === "day" && selectedSubviewDateIso) {
-      return new Date(`${selectedSubviewDateIso}T00:00:00`);
-    }
-    return weekDays[0] ?? now;
-  })();
-
-  const events = buildEvents(
-    entries,
-    draftEntry,
-    runningEntry,
-    nowMinuteMs,
-    subview === "day" ? [calendarDate] : weekDays,
-  );
-  const dailyTotals = buildDailyTotals(entries, weekDays, timezone);
-  const today = new Date(todayDayStartMs);
+  const events = buildEvents(entries, draftEntry, runningEntry, nowMinuteMs, visibleDays);
 
   const currentView =
     subview === "day" ? Views.DAY : subview === "five-day" ? Views.WORK_WEEK : Views.WEEK;
@@ -142,9 +141,7 @@ export function CalendarView({
         onEditEntry={onEditEntry}
       />
     ),
-    header: ({ date }: { date: Date }) => (
-      <CalendarDayHeader date={date} dailyTotals={dailyTotals} timezone={timezone} today={today} />
-    ),
+    header: CalendarDayHeader,
     dayColumnWrapper: CalendarDayColumnWrapper,
   };
 
