@@ -5,8 +5,11 @@ import (
 	"context"
 	"encoding/csv"
 	"fmt"
-	"opentoggl/backend/apps/backend/internal/monitoring"
+	"math"
 	"strings"
+	"time"
+
+	"opentoggl/backend/apps/backend/internal/monitoring"
 )
 
 func (service *Service) StartWorkspaceTimeEntriesImport(
@@ -112,130 +115,135 @@ func parseImportedTimeEntriesCSV(content []byte) (ImportedTimeEntries, error) {
 }
 
 type importedTimeEntryCSVHeader struct {
-	Billable    int
-	Client      int
-	Description int
-	Duration    int
-	Email       int
-	EndDate     int
-	EndTime     int
-	Project     int
-	StartDate   int
-	StartTime   int
-	Tags        int
-	Task        int
-	User        int
+	columns   map[string]int
+	user      string
+	startDate string
+	duration  string
 }
 
 func newImportedTimeEntryCSVHeader(row []string) (importedTimeEntryCSVHeader, error) {
 	header := importedTimeEntryCSVHeader{
-		User:        -1,
-		Email:       -1,
-		Client:      -1,
-		Project:     -1,
-		Task:        -1,
-		Description: -1,
-		Billable:    -1,
-		StartDate:   -1,
-		StartTime:   -1,
-		EndDate:     -1,
-		EndTime:     -1,
-		Duration:    -1,
-		Tags:        -1,
+		columns:   make(map[string]int, len(row)),
+		user:      "User",
+		startDate: "Start date",
+		duration:  "Duration",
 	}
 	for index, value := range row {
-		switch strings.TrimSpace(value) {
-		case "User":
-			header.User = index
-		case "Email":
-			header.Email = index
-		case "Client":
-			header.Client = index
-		case "Project":
-			header.Project = index
-		case "Task":
-			header.Task = index
-		case "Description":
-			header.Description = index
-		case "Billable":
-			header.Billable = index
-		case "Start date":
-			header.StartDate = index
-		case "Start time":
-			header.StartTime = index
-		case "End date":
-			header.EndDate = index
-		case "End time":
-			header.EndTime = index
-		case "Duration":
-			header.Duration = index
-		case "Tags":
-			header.Tags = index
-		}
+		header.columns[strings.TrimSpace(value)] = index
 	}
-	if header.User < 0 || header.Email < 0 || header.Description < 0 || header.StartDate < 0 || header.StartTime < 0 || header.Duration < 0 {
+	if !header.hasColumns(header.user, header.startDate, header.duration) {
+		header.user, header.startDate, header.duration = "Member", "Date", "Logged time"
+	}
+	if !header.hasColumns(header.user, "Email", "Description", header.startDate, "Start time", header.duration) {
 		return importedTimeEntryCSVHeader{}, fmt.Errorf("%w: missing required time entry csv headers", ErrImportArchiveInvalid)
 	}
 	return header, nil
 }
 
+func (header importedTimeEntryCSVHeader) hasColumns(columns ...string) bool {
+	for _, column := range columns {
+		if _, present := header.columns[column]; !present {
+			return false
+		}
+	}
+	return true
+}
+
 func parseImportedTimeEntryRow(row []string, header importedTimeEntryCSVHeader) (ImportedTimeEntry, error) {
-	durationValue := csvValue(row, header.Duration)
-	duration, err := parseImportedDuration(durationValue)
-	if err != nil {
-		return ImportedTimeEntry{}, fmt.Errorf("%w: invalid duration %q", ErrImportArchiveInvalid, durationValue)
-	}
-	start, err := parseImportedDateTime(csvValue(row, header.StartDate), csvValue(row, header.StartTime), true)
+	start, err := header.parseDateTime(row, header.startDate, "Start time")
 	if err != nil {
 		return ImportedTimeEntry{}, err
 	}
-	end, err := parseImportedDateTime(csvValue(row, header.EndDate), csvValue(row, header.EndTime), false)
+	end, err := header.parseEnd(row, start)
 	if err != nil {
 		return ImportedTimeEntry{}, err
+	}
+	var fallbackDuration int
+	if end == nil {
+		value := header.rawValue(row, header.duration)
+		fallbackDuration, err = parseImportedDuration(value)
+		if err != nil || fallbackDuration > math.MaxInt32 {
+			return ImportedTimeEntry{}, fmt.Errorf("%w: invalid duration in %s %q", ErrImportArchiveInvalid, header.duration, value)
+		}
 	}
 
 	return ImportedTimeEntry{
-		Billable:    parseImportedBillable(csvValue(row, header.Billable)),
-		ClientName:  csvValue(row, header.Client),
-		Description: csvValue(row, header.Description),
-		Duration:    duration,
-		Email:       csvValue(row, header.Email),
-		End:         end,
-		ProjectName: csvValue(row, header.Project),
-		Start:       *start,
-		TagNames:    parseImportedTags(csvValue(row, header.Tags)),
-		TaskName:    csvValue(row, header.Task),
-		UserName:    csvValue(row, header.User),
+		Billable:         parseImportedBillable(header.value(row, "Billable")),
+		ClientName:       header.value(row, "Client"),
+		Description:      header.value(row, "Description"),
+		Email:            header.value(row, "Email"),
+		ProjectName:      header.value(row, "Project"),
+		TagNames:         parseImportedTags(header.value(row, "Tags")),
+		TaskName:         header.value(row, "Task"),
+		UserName:         header.value(row, header.user),
+		start:            start,
+		end:              end,
+		fallbackDuration: fallbackDuration,
 	}, nil
 }
 
-func csvValue(row []string, index int) string {
-	if index < 0 || index >= len(row) {
+func (header importedTimeEntryCSVHeader) rawValue(row []string, column string) string {
+	index, present := header.columns[column]
+	if !present || index >= len(row) {
 		return ""
 	}
-	return strings.TrimSpace(row[index])
+	return row[index]
+}
+
+func (header importedTimeEntryCSVHeader) value(row []string, column string) string {
+	return strings.TrimSpace(header.rawValue(row, column))
 }
 
 func parseImportedBillable(value string) bool {
-	return strings.EqualFold(strings.TrimSpace(value), "yes") || strings.EqualFold(strings.TrimSpace(value), "true")
+	return strings.EqualFold(value, "yes") || strings.EqualFold(value, "true")
 }
 
-func parseImportedDateTime(dateValue string, timeValue string, required bool) (*ImportedTime, error) {
-	dateValue = strings.TrimSpace(dateValue)
-	timeValue = strings.TrimSpace(timeValue)
-	switch {
-	case dateValue == "" && timeValue == "":
-		if required {
-			return nil, fmt.Errorf("%w: missing start date/time", ErrImportArchiveInvalid)
-		}
-		return nil, nil
-	case dateValue == "" || timeValue == "":
-		return nil, fmt.Errorf("%w: invalid date/time pair", ErrImportArchiveInvalid)
-	default:
-		return &ImportedTime{
-			Value: dateValue + " " + timeValue,
-		}, nil
+func (header importedTimeEntryCSVHeader) parseDateTime(row []string, dateColumn string, timeColumn string) (time.Time, error) {
+	dateValue := header.rawValue(row, dateColumn)
+	timeValue := header.rawValue(row, timeColumn)
+	parsed, err := time.Parse("2006-01-02 15:04:05", strings.TrimSpace(dateValue)+" "+strings.TrimSpace(timeValue))
+	if err != nil {
+		return time.Time{}, fmt.Errorf("%w: invalid date/time in %s %q, %s %q", ErrImportArchiveInvalid, dateColumn, dateValue, timeColumn, timeValue)
 	}
+	return parsed, nil
+}
+
+func (header importedTimeEntryCSVHeader) parseEnd(row []string, start time.Time) (*time.Time, error) {
+	if header.value(row, "End time") == "" {
+		return nil, nil
+	}
+	dateColumn := "End date"
+	if header.startDate == "Date" && !header.hasColumns(dateColumn) {
+		dateColumn = header.startDate
+	}
+	end, err := header.parseDateTime(row, dateColumn, "End time")
+	if err != nil {
+		return nil, err
+	}
+	if dateColumn == header.startDate && end.Before(start) {
+		end = end.AddDate(0, 0, 1)
+	}
+	return &end, nil
+}
+
+func (entry ImportedTimeEntry) Timing(timezone string) (time.Time, time.Time, int) {
+	timezone = strings.TrimSpace(timezone)
+	location, err := time.LoadLocation(timezone)
+	if err != nil {
+		location = time.UTC
+	}
+	start := importedClockTimeInLocation(entry.start, location)
+	if entry.end == nil {
+		return start, start.Add(time.Duration(entry.fallbackDuration) * time.Second), entry.fallbackDuration
+	}
+	end := importedClockTimeInLocation(*entry.end, location)
+	return start, end, int(end.Sub(start) / time.Second)
+}
+
+func importedClockTimeInLocation(clock time.Time, location *time.Location) time.Time {
+	year, month, day := clock.Date()
+	hour, minute, second := clock.Clock()
+	return time.Date(year, month, day, hour, minute, second, clock.Nanosecond(), location).UTC()
 }
 
 func parseImportedTags(value string) []string {

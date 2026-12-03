@@ -1,9 +1,9 @@
 ---
 title: 从 Toggl 迁移到 OpenTickly
-description: 把 Toggl Track 的数据搬到 OpenTickly：导入账号导出的 ZIP 和时间记录 CSV，再核对数据是否完整。
+description: 将 Toggl 的时间记录导出为 CSV，导入 OpenTickly 后核对总时长。
 ---
 
-Toggl Track 的数据可以直接导入，不用手动重建。分两步：先导入账号导出的 ZIP，拿到工作区、项目、客户、标签和成员；再导入时间记录 CSV，拿到具体的时间记录。
+你可以用 CSV 将 Toggl 的时间记录迁移到 OpenTickly。
 
 <Callout type="info">
   核对完总时长之前，先别删原始导出文件。导入不等于给 Toggl 账号做了备份。
@@ -14,24 +14,17 @@ Toggl Track 的数据可以直接导入，不用手动重建。分两步：先�
 1. 创建或登录目标 OpenTickly 账号。
 2. 如果是自托管，确认服务器磁盘空间够用。
 3. 定一个切换时间，之后就别在 Toggl 里记了，免得两边都有新记录。
-4. 记下每个 CSV 对应的工作区和日期范围。
+4. 创建或选择目标工作区。先把需要导入记录的成员加入工作区，邮箱须与 CSV 中的一致。
 
-## 第一步：导出 Toggl 账号数据
+## 第一步：将时间记录导出为 CSV
 
-打开 [Toggl Track 设置](https://track.toggl.com/settings)，申请导出账号数据。下载 ZIP，里面的文件不要动。
+Toggl Track 的工作区管理员可从 **Settings → Data Export → Time Entries** 按年导出时间记录。参见 [Toggl Track 的导出说明](https://support.toggl.com/en-us/article/moving-data-between-workspaces-rlu1aa/)。
 
-导入后会在 OpenTickly 里新建一个组织：
-
-1. 在 OpenTickly 打开 **导入**。
-2. 输入新组织名称。
-3. 选择 Toggl 导出 ZIP。
-4. 开始导入，等它提示成功或失败。
-
-导入在后台进行。还没导完的时候，不要重复上传同一个 ZIP。
+在 Toggl 2.0 中打开 **Analyze → Reports → Detailed**。选择工作区和日期范围，再选 **Export → CSV**。参见 [Toggl 2.0 指南](https://docs.toggl.com/time-logs-report-in-toggl-2-0)。
 
 ## 第二步：导入详细时间记录
 
-在 Toggl 里按需要的日期范围，把详细时间记录导出成 CSV。然后回到 OpenTickly 的 **导入** 页面：
+在 OpenTickly 网页端打开 **导入**，找到上传 CSV 的区域。
 
 1. 选择要导入到哪个组织和工作区。
 2. 选择一个或多个 CSV 文件。
@@ -47,7 +40,7 @@ Toggl Track 的数据可以直接导入，不用手动重建。分两步：先�
 - 对比组织和工作区名称。
 - 抽查几个客户、项目、标签和成员。
 - 在 **报表** 里挑一天、一周、一个月，和 Toggl 对比总时长。
-- 检查正在计时的记录和跨过午夜的记录。
+- 检查跨过午夜的记录。
 - 抽几条记录，核对是否计费、时长、描述、项目、成员和标签。
 - 如果导入失败，先把报错信息复制下来，再重试或提 Issue。
 

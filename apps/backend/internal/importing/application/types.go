@@ -1,6 +1,9 @@
 package application
 
-import "context"
+import (
+	"context"
+	"time"
+)
 
 type ExportScope string
 
@@ -77,22 +80,19 @@ type ImportedTimeEntry struct {
 	Billable    bool
 	ClientName  string
 	Description string
-	Duration    int
 	Email       string
-	End         *ImportedTime
 	ProjectName string
-	Start       ImportedTime
 	TagNames    []string
 	TaskName    string
 	UserName    string
+
+	start            time.Time
+	end              *time.Time
+	fallbackDuration int
 }
 
 type ImportedTimeEntries struct {
 	Items []ImportedTimeEntry
-}
-
-type ImportedTime struct {
-	Value string
 }
 
 type ImportTimeEntriesCommand struct {

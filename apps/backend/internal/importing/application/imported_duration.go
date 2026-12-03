@@ -20,6 +20,8 @@ func parseImportedDuration(value string) (int, error) {
 		value, partCount = minutes, 2
 	} else if seconds, ok := strings.CutSuffix(value, " sec"); ok {
 		value, partCount = seconds, 1
+	} else if strings.Contains(value, ".") && !strings.Contains(value, ":") {
+		return parseImportedDecimalHours(value)
 	}
 	parts := strings.Split(value, ":")
 	if len(parts) != partCount {

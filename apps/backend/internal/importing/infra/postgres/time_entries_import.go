@@ -19,7 +19,7 @@ type importedTimeEntryRecord struct {
 	Duration    int
 	ProjectID   *int64
 	Start       time.Time
-	Stop        *time.Time
+	Stop        time.Time
 	TagIDs      []int64
 	TaskID      *int64
 	UserID      int64
@@ -72,14 +72,7 @@ func (importer *timeEntryImporter) resolveTimeEntry(
 	if err != nil {
 		return importedTimeEntryRecord{}, err
 	}
-	start, err := parseImportedClockTime(entry.Start.Value, timezone)
-	if err != nil {
-		return importedTimeEntryRecord{}, err
-	}
-	stop, err := parseOptionalImportedClockTime(entry.End, timezone)
-	if err != nil {
-		return importedTimeEntryRecord{}, err
-	}
+	start, stop, duration := entry.Timing(timezone)
 
 	clientID, err := importer.resolveClient(ctx, entry.ClientName)
 	if err != nil {
@@ -102,7 +95,7 @@ func (importer *timeEntryImporter) resolveTimeEntry(
 		Billable:    entry.Billable,
 		ClientID:    clientID,
 		Description: strings.TrimSpace(entry.Description),
-		Duration:    entry.Duration,
+		Duration:    duration,
 		ProjectID:   projectID,
 		Start:       start,
 		Stop:        stop,
@@ -289,27 +282,4 @@ func (importer *timeEntryImporter) insertTimeEntry(ctx context.Context, record i
 		return fmt.Errorf("insert time entry %q: %w", record.Description, err)
 	}
 	return nil
-}
-
-func parseImportedClockTime(value string, timezone string) (time.Time, error) {
-	location, err := time.LoadLocation(strings.TrimSpace(timezone))
-	if err != nil || strings.TrimSpace(timezone) == "" {
-		location = time.UTC
-	}
-	parsed, err := time.ParseInLocation("2006-01-02 15:04:05", strings.TrimSpace(value), location)
-	if err != nil {
-		return time.Time{}, fmt.Errorf("parse imported time %q: %w", value, err)
-	}
-	return parsed.UTC(), nil
-}
-
-func parseOptionalImportedClockTime(value *importingapplication.ImportedTime, timezone string) (*time.Time, error) {
-	if value == nil {
-		return nil, nil
-	}
-	parsed, err := parseImportedClockTime(value.Value, timezone)
-	if err != nil {
-		return nil, err
-	}
-	return &parsed, nil
 }

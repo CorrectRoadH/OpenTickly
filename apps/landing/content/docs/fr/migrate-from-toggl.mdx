@@ -1,9 +1,9 @@
 ---
 title: Migrer de Toggl vers OpenTickly
-description: Transférez vos données Toggl Track vers OpenTickly. Importez l'archive ZIP du compte et les CSV d'entrées de temps, puis vérifiez que tout est bien arrivé.
+description: Exportez vos entrées de temps Toggl en CSV, importez-les dans OpenTickly, puis vérifiez les totaux.
 ---
 
-Vous pouvez récupérer votre compte Toggl Track sans rien recréer à la main. Ça se fait en deux étapes : importer l'archive ZIP du compte pour récupérer vos espaces de travail, projets, clients, tags et membres, puis importer les CSV d'entrées de temps pour récupérer le temps enregistré lui-même.
+Vous pouvez transférer vos entrées de temps de Toggl vers OpenTickly à l'aide de fichiers CSV.
 
 <Callout type="info">
   Gardez les fichiers d'export d'origine tant que vous n'avez pas vérifié que les totaux
@@ -15,24 +15,17 @@ Vous pouvez récupérer votre compte Toggl Track sans rien recréer à la main. 
 1. Créez le compte OpenTickly de destination, ou connectez-vous-y.
 2. Si vous êtes en auto-hébergement, vérifiez qu'il reste assez d'espace disque sur le serveur.
 3. Choisissez un moment pour basculer et arrêtez d'enregistrer dans Toggl, pour ne pas vous retrouver avec des entrées des deux côtés.
-4. Notez l'espace de travail et la période couverts par chaque CSV.
+4. Créez ou choisissez l'espace de travail de destination. Ajoutez chaque membre dont vous souhaitez importer les entrées avec l'adresse e-mail indiquée dans le CSV.
 
-## Étape 1 : exporter l'archive de votre compte Toggl
+## Étape 1 : exporter les entrées de temps en CSV
 
-Ouvrez les [paramètres de Toggl Track](https://track.toggl.com/settings) et demandez un export des données. Téléchargez le ZIP sans rien modifier à l'intérieur.
+Dans Toggl Track, un administrateur de l'espace de travail peut exporter les entrées année par année depuis **Settings → Data Export → Time Entries**. Consultez les [instructions d'export de Toggl Track](https://support.toggl.com/en-us/article/moving-data-between-workspaces-rlu1aa/).
 
-L'import crée une nouvelle organisation dans OpenTickly. Dans l'application web d'OpenTickly :
-
-1. Ouvrez **Importer**.
-2. Donnez un nom à l'organisation importée.
-3. Choisissez le ZIP exporté depuis Toggl.
-4. Lancez l'import et attendez qu'il indique s'il a réussi ou échoué.
-
-L'import tourne en arrière-plan. Ne renvoyez pas le même ZIP tant qu'il n'est pas terminé.
+Dans Toggl 2.0, ouvrez **Analyze → Reports → Detailed**. Sélectionnez l'espace de travail et la période, puis choisissez **Export → CSV**. Consultez le [guide Toggl 2.0](https://docs.toggl.com/time-logs-report-in-toggl-2-0).
 
 ## Étape 2 : importer le détail des entrées de temps
 
-Dans Toggl, exportez le rapport détaillé des entrées de temps en CSV pour les périodes dont vous avez besoin. Puis, de retour dans **Importer** :
+Dans l'application web OpenTickly, ouvrez **Importer** et repérez la section d'ajout de fichiers CSV.
 
 1. Choisissez l'organisation et l'espace de travail dans lesquels importer.
 2. Sélectionnez un ou plusieurs fichiers CSV.
@@ -48,7 +41,7 @@ Avant de vous mettre à enregistrer pour de bon dans OpenTickly :
 - Comparez les noms des organisations et des espaces de travail.
 - Vérifiez au hasard quelques clients, projets, tags et membres.
 - Comparez dans **Rapports** les totaux d'un jour, d'une semaine et d'un mois avec ceux de Toggl.
-- Vérifiez les entrées en cours et celles qui passent minuit.
+- Vérifiez les entrées qui passent minuit.
 - Sur quelques entrées, vérifiez le statut facturable, la durée, la description, le projet, l'utilisateur et les tags.
 - Si un import échoue, copiez le message d'erreur avant de réessayer ou d'ouvrir une issue.
 
