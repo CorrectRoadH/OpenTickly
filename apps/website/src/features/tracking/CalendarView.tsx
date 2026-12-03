@@ -84,7 +84,13 @@ export function CalendarView({
     return weekDays[0] ?? now;
   })();
 
-  const events = buildEvents(entries, draftEntry, runningEntry, nowMinuteMs);
+  const events = buildEvents(
+    entries,
+    draftEntry,
+    runningEntry,
+    nowMinuteMs,
+    subview === "day" ? [calendarDate] : weekDays,
+  );
   const dailyTotals = buildDailyTotals(entries, weekDays, timezone);
   const today = new Date(todayDayStartMs);
 
@@ -200,7 +206,7 @@ export function CalendarView({
             // the stale pre-move snapshot, and last-write-wins would reset
             // `start` back to the original.
             if (minutesDelta !== 0) {
-              void onMoveEntry?.(event.id, minutesDelta);
+              onMoveEntry?.(event.id, minutesDelta);
             }
             (window as Window & { __calendarDragResult?: unknown }).__calendarDragResult = {
               eventId: event.id,
@@ -215,9 +221,9 @@ export function CalendarView({
             const startDelta = Math.round((nextStart.getTime() - event.start.getTime()) / 60_000);
             const endDelta = Math.round((nextEnd.getTime() - event.end.getTime()) / 60_000);
             if (startDelta !== 0) {
-              void onResizeEntry?.(event.id, "start", startDelta);
+              onResizeEntry?.(event.id, "start", startDelta);
             } else if (endDelta !== 0) {
-              void onResizeEntry?.(event.id, "end", endDelta);
+              onResizeEntry?.(event.id, "end", endDelta);
             }
           }}
           onNavigate={() => undefined}

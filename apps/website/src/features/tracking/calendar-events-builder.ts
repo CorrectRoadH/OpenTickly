@@ -1,5 +1,5 @@
 import type { GithubComTogglTogglApiInternalModelsTimeEntry } from "../../shared/api/generated/public-track/types.gen.ts";
-import { resolveEntryColor, sumForDate } from "./overview-data.ts";
+import { resolveEntryColor, resolveEntryDurationSeconds, sumForDate } from "./overview-data.ts";
 import type { CalendarEvent } from "./calendar-types.ts";
 import { isRunningTimeEntry, splitAtMidnight } from "./calendar-types.ts";
 
@@ -27,6 +27,7 @@ export function buildEvents(
   draftEntry: GithubComTogglTogglApiInternalModelsTimeEntry | null | undefined,
   runningEntry: GithubComTogglTogglApiInternalModelsTimeEntry | null | undefined,
   nowMinuteMs: number,
+  visibleDays: readonly Date[],
 ): CalendarEvent[] {
   const DRAFT_ENTRY_ID = -1;
 
@@ -39,7 +40,12 @@ export function buildEvents(
     )
     .flatMap((entry) => {
       const start = new Date(entry.start ?? entry.at ?? Date.now());
-      const end = displayEndForCalendar(start, new Date(entry.stop!));
+      if (!entry.stop && typeof entry.duration !== "number") return [];
+      const stop = entry.stop
+        ? new Date(entry.stop)
+        : new Date(start.getTime() + resolveEntryDurationSeconds(entry) * 1000);
+      if (!(start <= stop)) return [];
+      const end = displayEndForCalendar(start, stop);
       const resource = {
         color: resolveEntryColor(entry),
         isDraft: false,
@@ -47,7 +53,7 @@ export function buildEvents(
         isRunning: false,
       };
       const title = entry.description?.trim() || entry.project_name || "Entry";
-      return splitAtMidnight(start, end).map((segment) => ({
+      return splitAtMidnight(start, end, visibleDays).map((segment) => ({
         allDay: false as const,
         end: segment.end,
         entry,
@@ -106,7 +112,7 @@ export function buildEvents(
     )
     .flatMap((entry) => {
       const start = new Date(entry.start ?? entry.at ?? Date.now());
-      const end = new Date(nowMinuteMs);
+      const end = displayEndForCalendar(start, new Date(nowMinuteMs));
       const resource = {
         color: resolveEntryColor(entry),
         isDraft: false,
@@ -114,7 +120,7 @@ export function buildEvents(
         isRunning: true,
       };
       const title = entry.description?.trim() || entry.project_name || "Entry";
-      return splitAtMidnight(start, end).map((segment) => ({
+      return splitAtMidnight(start, end, visibleDays).map((segment) => ({
         allDay: false as const,
         end: segment.end,
         entry,

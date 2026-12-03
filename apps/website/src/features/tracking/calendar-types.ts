@@ -58,33 +58,18 @@ export type CalendarViewProps = {
   weekStartsOn?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
 };
 
-/**
- * Split a time range into segments at each midnight boundary.
- * E.g. 22:00 Day1 -> 02:00 Day2 becomes [{22:00->00:00}, {00:00->02:00}].
- * Returns a single-element array when start and end fall on the same calendar date.
- */
-export function splitAtMidnight(start: Date, end: Date): Array<{ end: Date; start: Date }> {
+export function splitAtMidnight(start: Date, end: Date, visibleDays: readonly Date[]) {
   const segments: Array<{ end: Date; start: Date }> = [];
-  let cursor = start;
+  if (!(start <= end)) return segments;
 
-  while (true) {
-    const nextMidnight = new Date(cursor);
-    nextMidnight.setHours(24, 0, 0, 0);
-
-    if (nextMidnight > end) {
-      segments.push({ end, start: cursor });
-      break;
-    }
-
-    // End the segment 1ms before midnight so react-big-calendar keeps it
-    // in the time grid instead of promoting it to an all-day header event.
-    // This also covers the nextMidnight === end case (entry stopping exactly
-    // at midnight of the next day): we clip the tail and break without
-    // emitting a zero-duration segment on the following day.
-    const segmentEnd = new Date(nextMidnight.getTime() - 1);
-    segments.push({ end: segmentEnd, start: cursor });
-    if (nextMidnight.getTime() === end.getTime()) break;
-    cursor = nextMidnight;
+  for (const day of visibleDays) {
+    const dayStart = new Date(day).setHours(0, 0, 0, 0);
+    const nextMidnight = new Date(day).setHours(24, 0, 0, 0);
+    if (start.getTime() >= nextMidnight || end.getTime() <= dayStart) continue;
+    segments.push({
+      start: new Date(Math.max(start.getTime(), dayStart)),
+      end: new Date(Math.min(end.getTime(), nextMidnight - 1)),
+    });
   }
 
   return segments;

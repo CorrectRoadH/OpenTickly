@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { GithubComTogglTogglApiInternalModelsTimeEntry } from "../../shared/api/generated/public-track/types.gen.ts";
 import { splitAtMidnight } from "./calendar-types.ts";
+import { buildEvents } from "./calendar-events-builder.ts";
 import { buildEntryGroups, formatEntryRange } from "./overview-data.ts";
 
 /**
@@ -51,7 +52,7 @@ describe("time entry ending exactly at next-day midnight", () => {
     const start = new Date(2026, 3, 13, 22, 48, 22); // local 2026-04-13 22:48:22
     const end = new Date(2026, 3, 14, 0, 0, 0, 0); // local 2026-04-14 00:00:00.000
 
-    const segments = splitAtMidnight(start, end);
+    const segments = splitAtMidnight(start, end, [start, end]);
 
     expect(segments).toHaveLength(1);
     // The segment must end on the SAME calendar day it started, otherwise
@@ -60,5 +61,48 @@ describe("time entry ending exactly at next-day midnight", () => {
     expect(segments[0].end.getDate()).toBe(13);
     // Tail clipped to 23:59:59.999 of the start day (midnight - 1 ms).
     expect(segments[0].end.getTime()).toBe(end.getTime() - 1);
+  });
+});
+
+describe("calendar event dates", () => {
+  it("renders a completed duration-only entry at its recorded start and duration", () => {
+    const start = new Date(2026, 3, 13, 9);
+    const end = new Date(2026, 3, 13, 9, 30);
+    const entries = [{ id: 1, start: start.toISOString(), duration: 1800 }];
+    const events = buildEvents(entries, undefined, undefined, end.getTime(), [start]);
+    expect(events.map(({ start, end, resource }) => [start, end, resource.isRunning])).toEqual([
+      [start, end, false],
+    ]);
+  });
+
+  it("only lays out the visible day of a cross-midnight entry", () => {
+    const start = new Date(2026, 3, 13, 23);
+    const end = new Date(2026, 3, 14, 1);
+    const entries = [{ id: 1, start: start.toISOString(), stop: end.toISOString() }];
+    const events = buildEvents(entries, undefined, undefined, end.getTime(), [end]);
+
+    expect(events.map(({ start, end }) => [start, end])).toEqual([[new Date(2026, 3, 14), end]]);
+  });
+
+  it("keeps a zero-second completed entry visible and skips unusable end times", () => {
+    const start = new Date(2026, 3, 13, 9);
+    const base = { start: start.toISOString() };
+    const entries = [
+      { ...base, id: 1, duration: 0 },
+      { ...base, id: 2, stop: new Date(2026, 3, 13, 8).toISOString() },
+      { ...base, id: 3, stop: "invalid" },
+      { ...base, id: 4 },
+    ];
+    const events = buildEvents(entries, undefined, undefined, start.getTime(), [start]);
+    expect(events.map(({ id, end }) => [id, end])).toEqual([[1, new Date(2026, 3, 13, 9, 1)]]);
+  });
+
+  it("shows the visible portion of an ongoing timer", () => {
+    const now = new Date(2026, 3, 13, 10);
+    const running = { id: 1, start: new Date(2026, 3, 12, 18).toISOString(), duration: -1 };
+    const events = buildEvents([], undefined, running, now.getTime(), [now]);
+    expect(events.map(({ start, end, resource }) => [start, end, resource.isRunning])).toEqual([
+      [new Date(2026, 3, 13), now, true],
+    ]);
   });
 });
