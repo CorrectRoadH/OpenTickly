@@ -31,6 +31,8 @@ Toggl Track 的工作区管理员可从 **Settings → Data Export → Time Entr
 3. 上传，等每个文件都导完。
 4. 要给另一个工作区导入时，先确认选中的是对的工作区。
 
+OpenTickly 支持 Toggl 2.0 的 `YYYY-MM-DD` 日期。如果文件里的日期能确定统一的月日顺序，也可以导入 `MM/DD/YYYY` 或 `DD/MM/YYYY`。如果顺序有歧义或混用，请在 Toggl 中选择 ISO 日期格式（`YYYY-MM-DD`）后重新导出。如果某行没有结束时间，OpenTickly 会使用 `Logged time`，例如 `47m 6s`、`0:47:06` 或 `0.79 h`。
+
 文件名可以写上工作区和日期范围，比如 `consulting-2025-q4.csv`，漏了哪段、重复了哪段一眼就能看出来。
 
 ## 核对结果

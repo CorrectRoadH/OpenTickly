@@ -16,7 +16,7 @@
   "enterOrgNameHint": "가져오기를 시작하려면 위에 조직 이름을 입력하세요.",
   "importTimeEntriesCsv": "현재 워크스페이스에 시간 항목 CSV 가져오기",
   "csvUploadDescription": "Toggl 2.0의 Detailed 보고서 또는 Toggl Track의 Settings → Data Export → Time Entries에서 CSV를 내보내세요. CSV를 가져올 워크스페이스",
-  "csvHint": "Email, Description, Start time과 함께 Toggl Track의 User, Start date, Duration 또는 Toggl 2.0의 Member, Date, Logged time이 필요합니다. Task는 선택 사항입니다.",
+  "csvHint": "Email, Description, Start time과 함께 Toggl Track의 User, Start date, Duration 또는 Toggl 2.0의 Member, Date, Logged time이 필요합니다. Task는 선택 사항입니다. OpenTickly에서 월과 일의 순서를 판단할 수 없으면 YYYY-MM-DD 형식을 사용하세요.",
   "chooseCsv": "CSV 선택",
   "filesSelected": "파일 선택됨",
   "organization": "조직",

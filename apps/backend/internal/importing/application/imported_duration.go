@@ -9,6 +9,7 @@ import (
 )
 
 var importedDecimalHours = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?$`)
+var importedCompactDuration = regexp.MustCompile(`^(?:([0-9]+)h(?: |$))?(?:([0-9]+)m(?: |$))?(?:([0-9]+)s)?$`)
 
 func parseImportedDuration(value string) (int, error) {
 	value = strings.TrimSpace(value)
@@ -24,7 +25,14 @@ func parseImportedDuration(value string) (int, error) {
 		return parseImportedDecimalHours(value)
 	}
 	parts := strings.Split(value, ":")
-	if len(parts) != partCount {
+	if matches := importedCompactDuration.FindStringSubmatch(value); matches != nil && value != "" {
+		parts = matches[1:]
+		for index, part := range parts {
+			if part == "" {
+				parts[index] = "0"
+			}
+		}
+	} else if len(parts) != partCount {
 		return 0, errors.New("invalid duration format")
 	}
 	maxInt := int(^uint(0) >> 1)

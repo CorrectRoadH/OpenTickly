@@ -101,6 +101,10 @@ func parseImportedTimeEntriesCSV(content []byte) (ImportedTimeEntries, error) {
 	if err != nil {
 		return ImportedTimeEntries{}, err
 	}
+	header.slashDateLayout, err = header.inferSlashDateLayout(rows[1:])
+	if err != nil {
+		return ImportedTimeEntries{}, err
+	}
 	entries := ImportedTimeEntries{
 		Items: make([]ImportedTimeEntry, 0, len(rows)-1),
 	}
@@ -115,10 +119,11 @@ func parseImportedTimeEntriesCSV(content []byte) (ImportedTimeEntries, error) {
 }
 
 type importedTimeEntryCSVHeader struct {
-	columns   map[string]int
-	user      string
-	startDate string
-	duration  string
+	columns         map[string]int
+	user            string
+	startDate       string
+	duration        string
+	slashDateLayout string
 }
 
 func newImportedTimeEntryCSVHeader(row []string) (importedTimeEntryCSVHeader, error) {
@@ -162,8 +167,11 @@ func parseImportedTimeEntryRow(row []string, header importedTimeEntryCSVHeader) 
 	if end == nil {
 		value := header.rawValue(row, header.duration)
 		fallbackDuration, err = parseImportedDuration(value)
-		if err != nil || fallbackDuration > math.MaxInt32 {
-			return ImportedTimeEntry{}, fmt.Errorf("%w: invalid duration in %s %q", ErrImportArchiveInvalid, header.duration, value)
+		if err != nil {
+			return ImportedTimeEntry{}, fmt.Errorf("%w: invalid duration in %s %q (expected HH:MM:SS, a duration such as 47m 6s, MM:SS min or N sec, or decimal hours such as 0.79 h or 0.79)", ErrImportArchiveInvalid, header.duration, value)
+		}
+		if fallbackDuration > math.MaxInt32 {
+			return ImportedTimeEntry{}, fmt.Errorf("%w: duration in %s %q exceeds %d seconds", ErrImportArchiveInvalid, header.duration, value, math.MaxInt32)
 		}
 	}
 
@@ -196,16 +204,6 @@ func (header importedTimeEntryCSVHeader) value(row []string, column string) stri
 
 func parseImportedBillable(value string) bool {
 	return strings.EqualFold(value, "yes") || strings.EqualFold(value, "true")
-}
-
-func (header importedTimeEntryCSVHeader) parseDateTime(row []string, dateColumn string, timeColumn string) (time.Time, error) {
-	dateValue := header.rawValue(row, dateColumn)
-	timeValue := header.rawValue(row, timeColumn)
-	parsed, err := time.Parse("2006-01-02 15:04:05", strings.TrimSpace(dateValue)+" "+strings.TrimSpace(timeValue))
-	if err != nil {
-		return time.Time{}, fmt.Errorf("%w: invalid date/time in %s %q, %s %q", ErrImportArchiveInvalid, dateColumn, dateValue, timeColumn, timeValue)
-	}
-	return parsed, nil
 }
 
 func (header importedTimeEntryCSVHeader) parseEnd(row []string, start time.Time) (*time.Time, error) {

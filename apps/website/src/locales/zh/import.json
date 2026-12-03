@@ -16,7 +16,7 @@
   "enterOrgNameHint": "请在上方输入组织名称以开始导入。",
   "importTimeEntriesCsv": "将时间条目 CSV 导入当前工作区",
   "csvUploadDescription": "在 Toggl 2.0 的 Detailed 报表中导出 CSV，或在 Toggl Track 中前往 Settings → Data Export → Time Entries。上传 CSV 将记录导入",
-  "csvHint": "CSV 须包含 Email、Description、Start time，以及 User、Start date、Duration（Toggl Track）或 Member、Date、Logged time（Toggl 2.0）。Task 列可省略。",
+  "csvHint": "CSV 须包含 Email、Description、Start time，以及 User、Start date、Duration（Toggl Track）或 Member、Date、Logged time（Toggl 2.0）。Task 列可省略。如果 OpenTickly 无法判断月和日的顺序，请使用 YYYY-MM-DD。",
   "chooseCsv": "选择 CSV",
   "filesSelected": "个文件已选择",
   "organization": "组织",

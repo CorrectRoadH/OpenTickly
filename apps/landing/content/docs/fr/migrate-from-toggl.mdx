@@ -32,6 +32,8 @@ Dans l'application web OpenTickly, ouvrez **Importer** et repérez la section d'
 3. Envoyez-les et attendez que chacun soit terminé.
 4. Avant d'importer pour un autre espace de travail, vérifiez bien que c'est le bon qui est sélectionné.
 
+Pour Toggl 2.0, OpenTickly accepte les dates au format `YYYY-MM-DD`. Les formats `MM/DD/YYYY` et `DD/MM/YYYY` sont également acceptés si les dates du fichier permettent de déterminer un seul ordre pour le mois et le jour. Si l’ordre est ambigu ou si les formats sont mélangés, exportez de nouveau avec le réglage de date ISO (`YYYY-MM-DD`). Si une ligne n’a pas d’heure de fin, OpenTickly utilise `Logged time`, par exemple `47m 6s`, `0:47:06` ou `0.79 h`.
+
 Nommer les fichiers selon l'espace et la période, par exemple `consulting-2025-q4.csv`, permet de repérer facilement les trous et les doublons.
 
 ## Vérifier le résultat

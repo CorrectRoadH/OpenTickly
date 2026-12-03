@@ -16,7 +16,7 @@
   "enterOrgNameHint": "Saisissez un nom d'organisation ci-dessus pour démarrer l'import.",
   "importTimeEntriesCsv": "Importer des entrées de temps CSV dans l'espace de travail actuel",
   "csvUploadDescription": "Exportez le rapport Detailed de Toggl 2.0 en CSV ou utilisez Settings → Data Export → Time Entries dans Toggl Track. Téléversez le CSV pour l’importer dans",
-  "csvHint": "Incluez Email, Description et Start time, ainsi que User, Start date et Duration (Toggl Track) ou Member, Date et Logged time (Toggl 2.0). Task est facultatif.",
+  "csvHint": "Incluez Email, Description et Start time, ainsi que User, Start date et Duration (Toggl Track) ou Member, Date et Logged time (Toggl 2.0). Task est facultatif. Si OpenTickly ne peut pas déterminer l’ordre du jour et du mois, utilisez YYYY-MM-DD.",
   "chooseCsv": "Choisir un CSV",
   "filesSelected": "fichiers sélectionnés",
   "organization": "Organisation",

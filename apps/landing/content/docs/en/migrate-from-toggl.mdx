@@ -32,6 +32,8 @@ In the OpenTickly web app, open **Import** and find the CSV upload section.
 3. Upload them and wait for each one to finish.
 4. Before importing for another workspace, double-check that the right workspace is selected.
 
+For Toggl 2.0, OpenTickly accepts `YYYY-MM-DD` dates. It also accepts `MM/DD/YYYY` or `DD/MM/YYYY` when the dates in the file establish a single order for the month and day. If the order is ambiguous or mixed, export again using the ISO date setting (`YYYY-MM-DD`). If a row has no end time, OpenTickly uses `Logged time`, which can be a value like `47m 6s`, `0:47:06`, or `0.79 h`.
+
 Naming files by workspace and date range, like `consulting-2025-q4.csv`, makes it easy to spot gaps or duplicates.
 
 ## Check the result
