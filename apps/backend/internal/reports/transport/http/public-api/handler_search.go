@@ -126,22 +126,19 @@ func (handler *Handler) PostReportsApiV3WorkspaceWorkspaceIdSearchUsers(
 		return httperror.New(http.StatusBadRequest, "Bad Request").WithCause(err)
 	}
 
-	members, err := handler.membership.ListWorkspaceMembers(
+	directory, err := handler.membership.ListWorkspaceMemberDirectory(
 		ctx.Request().Context(), int64(workspaceID), user.ID,
 	)
 	if err != nil {
-		return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
+		return reportError(err)
 	}
 
-	result := make([]publicreportsapi.DtoUserFilterResponse, 0, len(members))
-	for _, m := range members {
-		if m.UserID == nil {
+	result := make([]publicreportsapi.DtoUserFilterResponse, 0, len(directory))
+	for _, m := range directory {
+		if request.Ids != nil && len(*request.Ids) > 0 && !containsInt(*request.Ids, int(m.UserID)) {
 			continue
 		}
-		if request.Ids != nil && len(*request.Ids) > 0 && !containsInt(*request.Ids, int(*m.UserID)) {
-			continue
-		}
-		id := int(*m.UserID)
+		id := int(m.UserID)
 		result = append(result, publicreportsapi.DtoUserFilterResponse{
 			Id:   &id,
 			Name: lo.ToPtr(m.FullName),

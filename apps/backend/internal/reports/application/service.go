@@ -39,11 +39,11 @@ type TrackingQueries interface {
 }
 
 type MembershipQueries interface {
-	ListWorkspaceMembers(
+	ListWorkspaceMemberDirectory(
 		ctx context.Context,
 		workspaceID int64,
 		requestedBy int64,
-	) ([]membershipapplication.WorkspaceMemberView, error)
+	) ([]membershipapplication.WorkspaceMemberDirectoryEntry, error)
 }
 
 // RateResolver looks up workspace and effective per-entry billable rates.
@@ -220,7 +220,7 @@ func (service *Service) BuildWeeklyReport(ctx context.Context, query Query) (tra
 		)
 		return WeeklyReport{}, err
 	}
-	members, err := service.membership.ListWorkspaceMembers(ctx, query.WorkspaceID, query.RequestedBy)
+	directory, err := service.membership.ListWorkspaceMemberDirectory(ctx, query.WorkspaceID, query.RequestedBy)
 	if err != nil {
 		service.logger.ErrorContext(ctx, "failed to get workspace members for weekly report",
 			"workspace_id", query.WorkspaceID,
@@ -229,7 +229,7 @@ func (service *Service) BuildWeeklyReport(ctx context.Context, query Query) (tra
 		return WeeklyReport{}, err
 	}
 
-	userNames := buildUserNameIndex(members)
+	userNames := buildUserNameIndex(directory)
 	dayCount := inclusiveDayCount(query.StartDate, query.EndDate, location)
 	rowsByKey := map[weeklyRowKey]*WeeklyRow{}
 	daysWithTime := map[int]struct{}{}
@@ -691,11 +691,11 @@ func (service *Service) BuildEmployeeProfitability(ctx context.Context, query Em
 		return nil, err
 	}
 
-	members, err := service.membership.ListWorkspaceMembers(ctx, query.WorkspaceID, query.RequestedBy)
+	directory, err := service.membership.ListWorkspaceMemberDirectory(ctx, query.WorkspaceID, query.RequestedBy)
 	if err != nil {
 		return nil, err
 	}
-	userNames := buildUserNameIndex(members)
+	userNames := buildUserNameIndex(directory)
 
 	rates, currency, err := service.entryBillableRates(ctx, query.WorkspaceID, entries)
 	if err != nil {
@@ -839,13 +839,10 @@ func buildTrackedWeekdays(startDate time.Time, dayCount int, location *time.Loca
 	return days
 }
 
-func buildUserNameIndex(members []membershipapplication.WorkspaceMemberView) map[int64]string {
-	userNames := make(map[int64]string, len(members))
-	for _, member := range members {
-		if member.UserID == nil {
-			continue
-		}
-		userNames[*member.UserID] = member.FullName
+func buildUserNameIndex(directory []membershipapplication.WorkspaceMemberDirectoryEntry) map[int64]string {
+	userNames := make(map[int64]string, len(directory))
+	for _, entry := range directory {
+		userNames[entry.UserID] = entry.FullName
 	}
 	return userNames
 }

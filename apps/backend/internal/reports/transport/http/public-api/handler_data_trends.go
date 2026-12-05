@@ -272,17 +272,15 @@ func (handler *Handler) PostReportsApiV3WorkspaceWorkspaceIdDataTrendsUsers(
 		return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
 	}
 
-	members, err := handler.membership.ListWorkspaceMembers(
+	directory, err := handler.membership.ListWorkspaceMemberDirectory(
 		ctx.Request().Context(), int64(workspaceID), user.ID,
 	)
 	if err != nil {
-		return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
+		return reportError(err)
 	}
-	userNames := map[int64]string{}
-	for _, m := range members {
-		if m.UserID != nil {
-			userNames[*m.UserID] = m.FullName
-		}
+	userNames := make(map[int64]string, len(directory))
+	for _, m := range directory {
+		userNames[m.UserID] = m.FullName
 	}
 
 	resolution := lo.FromPtrOr(request.Resolution, "day")

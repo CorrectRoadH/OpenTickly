@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/csv"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -398,7 +399,7 @@ func (handler *Handler) PostReportsApiV3WorkspaceWorkspaceIdSummaryTimeEntries(
 	}
 	report, err := handler.reports.BuildSummaryReport(ctx.Request().Context(), query)
 	if err != nil {
-		return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
+		return reportError(err)
 	}
 
 	groups := make([]publicreportsapi.SummaryGroupData, 0, len(report.Groups))
@@ -459,7 +460,7 @@ func (handler *Handler) PostReportsApiV3WorkspaceWorkspaceIdWeeklyTimeEntries(
 	}
 	report, err := handler.reports.BuildWeeklyReport(ctx.Request().Context(), query)
 	if err != nil {
-		return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
+		return reportError(err)
 	}
 
 	rows := make([]publicreportsapi.WeeklyDataRow, 0, len(report.Rows))
@@ -715,7 +716,7 @@ func (handler *Handler) PostInsightsApiV1WorkspaceWorkspaceIdProfitabilityEmploy
 
 	rows, err := handler.reports.BuildEmployeeProfitability(ctx.Request().Context(), query)
 	if err != nil {
-		return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
+		return reportError(err)
 	}
 
 	ctx.Response().Header().Set("Content-Type", "text/csv")
@@ -944,6 +945,16 @@ func partitionNullableIDs(values *[]*int) ([]int64, bool) {
 		ids = append(ids, int64(*v))
 	}
 	return ids, hasNull
+}
+
+// reportError maps a report failure to its HTTP response. Missing workspace
+// permissions are expected client outcomes and must not surface as 500s.
+func reportError(err error) error {
+	if errors.Is(err, membershipapplication.ErrWorkspaceManagerRequired) ||
+		errors.Is(err, membershipapplication.ErrWorkspaceMemberRequired) {
+		return httperror.New(http.StatusForbidden, "Forbidden").WithCause(err)
+	}
+	return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
 }
 
 func (handler *Handler) requireReportsScope(

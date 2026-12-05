@@ -25,6 +25,7 @@ var (
 	ErrWorkspaceIdentityUserNotFound = errors.New("workspace identity user not found")
 	ErrWorkspaceMemberNotFound       = errors.New("workspace member not found")
 	ErrWorkspaceManagerRequired      = errors.New("workspace manager role is required")
+	ErrWorkspaceMemberRequired       = errors.New("active workspace membership is required")
 	ErrWorkspaceMemberExists         = errors.New("workspace member already exists")
 	ErrWorkspaceMemberSelfDisable    = errors.New("workspace member cannot disable themselves")
 	ErrWorkspaceMemberEmailBlank     = errors.New("workspace member email is required")
@@ -173,6 +174,38 @@ func (service *Service) ListWorkspaceMembers(
 		return nil, err
 	}
 	return service.store.ListWorkspaceMembers(ctx, workspaceID)
+}
+
+/*
+ListWorkspaceMemberDirectory returns the display identity of every workspace
+member with a user account, for any active member of the workspace. Read-only
+surfaces such as reports use it to label teammates' time without exposing
+manager-only member data.
+*/
+func (service *Service) ListWorkspaceMemberDirectory(
+	ctx context.Context,
+	workspaceID int64,
+	requestedBy int64,
+) ([]WorkspaceMemberDirectoryEntry, error) {
+	if err := service.requireActiveMember(ctx, workspaceID, requestedBy); err != nil {
+		return nil, err
+	}
+	members, err := service.store.ListWorkspaceMembers(ctx, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	directory := make([]WorkspaceMemberDirectoryEntry, 0, len(members))
+	for _, member := range members {
+		if member.UserID == nil {
+			continue
+		}
+		directory = append(directory, WorkspaceMemberDirectoryEntry{
+			UserID:   *member.UserID,
+			FullName: member.FullName,
+			Email:    member.Email,
+		})
+	}
+	return directory, nil
 }
 
 func (service *Service) InviteWorkspaceMember(
@@ -752,6 +785,25 @@ func (service *Service) requireManager(ctx context.Context, workspaceID int64, r
 	}
 	if !member.CanManageMembers() || !member.CanCreateBusinessChange() {
 		return ErrWorkspaceManagerRequired
+	}
+	return nil
+}
+
+func (service *Service) requireActiveMember(ctx context.Context, workspaceID int64, requestedBy int64) error {
+	requester, ok, err := service.store.FindWorkspaceMemberByUserID(ctx, workspaceID, requestedBy)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return ErrWorkspaceMemberRequired
+	}
+
+	member, err := toDomainMember(requester)
+	if err != nil {
+		return err
+	}
+	if !member.CanCreateBusinessChange() {
+		return ErrWorkspaceMemberRequired
 	}
 	return nil
 }

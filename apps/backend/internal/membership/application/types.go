@@ -39,6 +39,15 @@ type WorkspaceMemberView struct {
 	InviteTokenExpiresAt *time.Time
 }
 
+// WorkspaceMemberDirectoryEntry is the display identity of a workspace member
+// that every active member may see. It deliberately excludes rates, labor
+// cost, roles, and invite tokens, which stay behind the manager check.
+type WorkspaceMemberDirectoryEntry struct {
+	UserID   int64
+	FullName string
+	Email    string
+}
+
 type EnsureWorkspaceOwnerCommand struct {
 	WorkspaceID int64
 	UserID      int64
