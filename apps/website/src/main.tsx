@@ -1,4 +1,4 @@
-import { captureException, initDemoTelemetry } from "@opentickly/monitoring/browser";
+import { initDemoTelemetry } from "@opentickly/monitoring/browser";
 initDemoTelemetry();
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
@@ -6,9 +6,10 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
     "load",
     () => {
       const base = import.meta.env.BASE_URL;
-      void navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch((error) => {
-        captureException(error);
-      });
+      // Private browsing, in-app WebViews, and browser policies reject
+      // registration by design; the app then runs without offline caching.
+      // Handling the rejection keeps it out of the global error reporter.
+      void navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch(() => {});
     },
     { once: true },
   );
