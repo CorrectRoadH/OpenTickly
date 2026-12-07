@@ -3,6 +3,7 @@ import { type ReactElement, useState } from "react";
 import { toast } from "sonner";
 
 import type { GithubComTogglTogglApiInternalModelsTimeEntry } from "../../shared/api/generated/public-track/types.gen.ts";
+import { DurationInput } from "../../features/tracking/DurationInput.tsx";
 import { formatClockDuration } from "../../features/tracking/overview-data.ts";
 import {
   applyTimeInputValue,
@@ -479,13 +480,28 @@ export function MobileTimeEntryEditor({
           </div>
           <div className="mt-2 flex items-center justify-between">
             <span className="text-[13px] text-[var(--track-text-muted)]">{t("duration")}</span>
-            <span
-              className={`text-[14px] tabular-nums ${
-                invalidRange ? "text-[var(--track-danger-text)]" : "text-white"
-              }`}
-            >
-              {duration}
-            </span>
+            {isRunning || !startIso ? (
+              <span
+                className={`text-[14px] tabular-nums ${
+                  invalidRange ? "text-[var(--track-danger-text)]" : "text-white"
+                }`}
+              >
+                {duration}
+              </span>
+            ) : (
+              <DurationInput
+                borderClassName="border-transparent focus:border-[var(--track-border)]"
+                className={`h-8 w-[110px] rounded border bg-transparent px-1 text-right text-[14px] tabular-nums outline-none ${
+                  invalidRange ? "text-[var(--track-danger-text)]" : "text-white"
+                }`}
+                display={duration}
+                onCommit={(seconds) =>
+                  setStopIso(new Date(new Date(startIso).getTime() + seconds * 1000).toISOString())
+                }
+                seconds={Math.max(0, durationSeconds)}
+                testId="mobile-duration-input"
+              />
+            )}
           </div>
           {invalidRange ? (
             <p className="mt-2 text-[12px] text-[var(--track-danger-text)]">

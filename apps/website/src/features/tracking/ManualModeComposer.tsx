@@ -2,6 +2,8 @@ import { type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DatePickerButton } from "../../shared/ui/DatePickerButton.tsx";
+import { type DurationCommitTrigger, DurationInput } from "./DurationInput.tsx";
+import { durationRangeEndingAt } from "./duration-input.ts";
 import { formatClockDuration } from "./overview-data.ts";
 import { buildDateInTimeZone, toTimeInputValue } from "./time-entry-editor-utils.ts";
 import { PlusIcon } from "../../shared/ui/icons.tsx";
@@ -27,6 +29,7 @@ export function ManualModeComposer({
   const [stopTime, setStopTime] = useState(() => toTimeInputValue(now, timezone));
   const [startDate, setStartDate] = useState(() => formatDateISO(now, timezone));
   const [stopDate, setStopDate] = useState(() => formatDateISO(now, timezone));
+  const [stopEdited, setStopEdited] = useState(false);
 
   /**
    * Auto-bump stop date to the next day when stop time is earlier than start
@@ -49,6 +52,16 @@ export function ManualModeComposer({
 
   const handleAdd = () => {
     if (start && stop && durationSeconds > 0) onAddTimeEntry(start, stop);
+  };
+
+  /** A typed duration ends at the stop the user set, or now if they did not set one. */
+  const handleDurationCommit = (seconds: number, trigger: DurationCommitTrigger) => {
+    const range = durationRangeEndingAt((stopEdited && stop) || new Date(), seconds);
+    setStartDate(formatDateISO(range.start, timezone));
+    setStartTime(toTimeInputValue(range.start, timezone));
+    setStopDate(formatDateISO(range.stop, timezone));
+    setStopTime(toTimeInputValue(range.stop, timezone));
+    if (trigger === "enter") onAddTimeEntry(range.start, range.stop);
   };
 
   return (
@@ -85,7 +98,10 @@ export function ManualModeComposer({
           aria-label={t("stopTime")}
           className="h-8 w-[80px] rounded border border-[var(--track-border)] bg-transparent px-2 text-center text-[14px] tabular-nums text-white outline-none transition focus:border-white"
           data-testid="manual-stop-time"
-          onChange={(event) => setStopTime(event.target.value)}
+          onChange={(event) => {
+            setStopTime(event.target.value);
+            setStopEdited(true);
+          }}
           type="time"
           value={stopTime}
         />
@@ -93,19 +109,24 @@ export function ManualModeComposer({
           ariaLabel={t("pickStopDate")}
           className="flex h-8 items-center gap-1 rounded border border-[var(--track-border)] bg-transparent px-2 text-[12px] text-[var(--track-text-muted)] transition hover:border-white hover:text-white"
           onChange={(v) => {
-            if (v) setStopDate(v);
+            if (v) {
+              setStopDate(v);
+              setStopEdited(true);
+            }
           }}
           testId="manual-stop-date-button"
           value={effectiveStopDate}
         />
       </div>
 
-      <span
-        className="min-w-[56px] text-center text-[12px] tabular-nums text-[var(--track-text-muted)]"
-        data-testid="manual-duration"
-      >
-        {durationDisplay}
-      </span>
+      <DurationInput
+        borderClassName="border-transparent hover:border-[var(--track-border)] focus:border-white"
+        className="h-8 w-[72px] rounded border bg-transparent px-1 text-center text-[12px] tabular-nums text-[var(--track-text-muted)] outline-none transition focus:text-white"
+        display={durationDisplay}
+        onCommit={handleDurationCommit}
+        seconds={Math.max(0, durationSeconds)}
+        testId="manual-duration"
+      />
 
       <button
         aria-label={t("addTimeEntry")}

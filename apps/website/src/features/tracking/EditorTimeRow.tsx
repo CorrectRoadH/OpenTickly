@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { AppButton } from "@opentickly/web-ui";
 
 import { CalendarPanel } from "./CalendarPanel.tsx";
+import { DurationInput } from "./DurationInput.tsx";
 import { TimeDisplay } from "./EditorTimeDisplay.tsx";
 import { formatClockDuration, resolveEntryDurationSeconds } from "./overview-data.ts";
 import { useEditorContext } from "./TimeEntryEditorContext.tsx";
@@ -30,7 +31,8 @@ export function EditorTimeRow(): ReactElement {
   const stopIso = entry.stop ?? null;
   const start = new Date(startIso);
   const stop = stopIso ? new Date(stopIso) : null;
-  const duration = formatClockDuration(resolveEntryDurationSeconds(entry), durationFormat);
+  const durationSeconds = resolveEntryDurationSeconds(entry);
+  const duration = formatClockDuration(durationSeconds, durationFormat);
   const startDatePickerTriggerRef = useRef<HTMLButtonElement | null>(null);
   const stopDatePickerTriggerRef = useRef<HTMLButtonElement | null>(null);
 
@@ -53,6 +55,12 @@ export function EditorTimeRow(): ReactElement {
     }
 
     onStopTimeChange(nextDate);
+  }
+
+  /** A typed duration keeps the start and moves the stop. */
+  function applyEditedDuration(seconds: number) {
+    dispatch({ type: "SET_TIME_INPUT_ERROR", error: null });
+    onStopTimeChange(new Date(start.getTime() + seconds * 1000));
   }
 
   return (
@@ -126,9 +134,20 @@ export function EditorTimeRow(): ReactElement {
               {t("running")}
             </span>
           )}
-          <span className="flex h-[38px] shrink-0 items-center justify-center px-1 text-[11px] tabular-nums text-[var(--track-overlay-text-muted)]">
-            {duration}
-          </span>
+          {stop ? (
+            <DurationInput
+              borderClassName="border-transparent hover:border-[var(--track-control-border-contrast)] focus:border-[var(--track-accent-secondary)]"
+              className="h-[38px] w-[80px] shrink-0 rounded-[10px] border bg-transparent px-1 text-center text-[11px] tabular-nums text-[var(--track-overlay-text-muted)] outline-none transition focus:text-[var(--track-text)]"
+              display={duration}
+              onCommit={applyEditedDuration}
+              seconds={durationSeconds}
+              testId="time-entry-editor-duration"
+            />
+          ) : (
+            <span className="flex h-[38px] shrink-0 items-center justify-center px-1 text-[11px] tabular-nums text-[var(--track-overlay-text-muted)]">
+              {duration}
+            </span>
+          )}
           <AppButton
             className="ml-auto"
             disabled={isSaving}
