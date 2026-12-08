@@ -159,3 +159,43 @@ describe("WeekRangePicker mode=range", () => {
     expect(day20.className).toContain("range-end");
   });
 });
+
+describe("WeekRangePicker weekday headings", () => {
+  function headingAbove(dateStr: string): string | null {
+    const dayCell = screen.getByLabelText(`Select ${dateStr}`);
+    const column = Array.from(dayCell.parentElement!.children).indexOf(dayCell);
+    const headings = screen.getByTestId("week-range-weekday-headings");
+    return headings.children[column]?.textContent ?? null;
+  }
+
+  it.each([
+    [0, "Sun"],
+    [1, "Mon"],
+    [3, "Wed"],
+    [6, "Sat"],
+  ])(
+    "puts each date under its own weekday when the week starts on day %i",
+    (weekStartsOn, first) => {
+      render(
+        <WeekRangePicker
+          label="Select range"
+          mode="range"
+          onNext={() => {}}
+          onPrev={() => {}}
+          onSelectDate={() => {}}
+          onSelectRange={() => {}}
+          selectedDate={new Date(2026, 11, 15)}
+          weekStartsOn={weekStartsOn}
+        />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: /Press Enter to open date picker/i }));
+
+      expect(screen.getByTestId("week-range-weekday-headings").children[1]?.textContent).toBe(
+        first,
+      );
+      expect(headingAbove("2026-12-01")).toBe("Tue");
+      expect(headingAbove("2026-12-05")).toBe("Sat");
+      expect(headingAbove("2026-12-06")).toBe("Sun");
+    },
+  );
+});

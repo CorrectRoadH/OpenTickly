@@ -1,7 +1,7 @@
 import { type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { buildMonthWeeks, isSameDay } from "./week-range.ts";
+import { buildMonthWeeks, buildWeekdayLabels, isSameDay } from "./week-range.ts";
 import { ChevronRightIcon } from "../../shared/ui/icons.tsx";
 
 export type CalendarPanelDate = Date;
@@ -82,7 +82,7 @@ export function CalendarPanel({
 
       {/* Weekday header — tight vertical rhythm, part of the grid */}
       <div className="mb-0 grid grid-cols-7 gap-[3px] px-0.5 text-center text-[11px] font-medium uppercase tracking-[0.03em] leading-[14px] text-[var(--track-control-border)]">
-        {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((weekday) => (
+        {buildWeekdayLabels().map((weekday) => (
           <div className="pb-1" key={weekday}>
             {weekday}
           </div>
