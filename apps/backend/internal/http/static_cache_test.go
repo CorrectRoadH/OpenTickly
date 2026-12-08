@@ -97,3 +97,21 @@ func TestEmbeddedHTMLRevalidatesTheServedRepresentation(t *testing.T) {
 		t.Errorf("updated representation returned %d with ETag %q and body %q", next.Code, next.Header().Get("ETag"), next.Body.String())
 	}
 }
+
+func TestEmbeddedWebManifestIsServedAsManifestJSON(t *testing.T) {
+	server := echo.New()
+	registerStaticWebRoutes(server, fstest.MapFS{
+		"index.html":           {Data: []byte("<!doctype html>")},
+		"manifest.webmanifest": {Data: []byte(`{"name":"OpenTickly"}`)},
+	})
+
+	response := httptest.NewRecorder()
+	server.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/manifest.webmanifest", nil))
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("GET /manifest.webmanifest returned %d", response.Code)
+	}
+	if got := response.Header().Get("Content-Type"); got != "application/manifest+json" {
+		t.Errorf("Content-Type = %q, want %q", got, "application/manifest+json")
+	}
+}

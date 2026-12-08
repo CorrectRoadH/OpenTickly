@@ -102,6 +102,11 @@ func (files *embeddedWebFiles) serve(context *echo.Context, filePath string) err
 		headers.Set("ETag", etag)
 	}
 	headers.Set("Cache-Control", cacheControl)
+	// Go's MIME table has no .webmanifest entry, so ServeContent would sniff
+	// the JSON as text/plain.
+	if path.Ext(filePath) == ".webmanifest" {
+		headers.Set("Content-Type", "application/manifest+json")
+	}
 	http.ServeContent(context.Response(), context.Request(), info.Name(), info.ModTime(), content)
 	return nil
 }
