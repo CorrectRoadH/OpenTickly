@@ -47,7 +47,7 @@ export function MobileMePage(): ReactElement {
   }
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col" data-testid="mobile-me-page">
       {/* Profile header */}
       <div className="flex items-center gap-4 border-b border-[var(--track-border)] px-4 py-5">
         <UserAvatar
@@ -120,7 +120,7 @@ export function MobileMePage(): ReactElement {
       {/* Logout */}
       <div className="px-4 py-5">
         <button
-          className="flex w-full items-center justify-center rounded-[8px] border border-[var(--track-danger-border-muted)] py-2.5 text-[14px] text-[var(--track-danger-text)] transition hover:bg-[var(--track-danger-surface-muted)]"
+          className="flex min-h-11 w-full items-center justify-center rounded-[8px] border border-[var(--track-danger-border-muted)] py-2.5 text-[14px] text-[var(--track-danger-text)] transition hover:bg-[var(--track-danger-surface-muted)] active:bg-[var(--track-danger-surface-muted)]"
           disabled={logoutMutation.isPending}
           onClick={handleLogout}
           type="button"

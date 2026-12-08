@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { type ReactElement, useEffect } from "react";
 
 import { resolveEntryDurationSeconds } from "../../features/tracking/overview-data.ts";
+import { useVisualViewportFrame } from "../../shared/hooks/visual-viewport.ts";
 import { useUserPreferences } from "../../shared/query/useUserPreferences.ts";
 import { useCurrentTimeEntryQuery } from "../../shared/query/web-shell.ts";
 import { useSession } from "../../shared/session/session-context.tsx";
@@ -25,6 +26,7 @@ export function MobileShell(): ReactElement {
   const currentTimeEntryQuery = useCurrentTimeEntryQuery();
   const runningEntry = currentTimeEntryQuery.data;
   const { showTimeInTitle } = useUserPreferences();
+  useVisualViewportFrame();
 
   // Update document.title every second when a timer is running (no re-render).
   useEffect(() => {
@@ -49,7 +51,7 @@ export function MobileShell(): ReactElement {
 
   return (
     <div
-      className="flex h-[100dvh] flex-col bg-[var(--track-surface)] text-[var(--track-text)]"
+      className="visual-viewport-frame safe-area-x flex flex-col bg-[var(--track-surface)] text-[var(--track-text)]"
       data-testid="app-shell"
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
@@ -63,13 +65,15 @@ export function MobileShell(): ReactElement {
       <MobileTimerComposer runningEntry={runningEntry} workspaceId={session.currentWorkspace.id} />
 
       {/* Bottom tab bar */}
-      <nav className="flex border-t border-[var(--track-border)] bg-[var(--track-panel)] pb-[env(safe-area-inset-bottom)]">
+      {/* Hidden while typing so the composer sits directly above the keyboard. */}
+      <nav className="flex border-t border-[var(--track-border)] bg-[var(--track-panel)] pb-[env(safe-area-inset-bottom)] keyboard-open:hidden">
         {TABS.map(({ path, label, Icon }) => {
           const active = pathname.startsWith(path);
           return (
             <Link
               key={path}
-              className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium transition ${
+              aria-current={active ? "page" : undefined}
+              className={`flex min-h-[48px] flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] font-medium transition active:bg-white/5 ${
                 active ? "text-[var(--track-accent)]" : "text-[var(--track-text-muted)]"
               }`}
               to={path}

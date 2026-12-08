@@ -67,12 +67,12 @@ export function MobileTimeEntryTimeSection({
         />
       ) : null}
 
-      <div className="border-b border-[var(--track-border)] px-4 py-3">
-        <div className="flex items-center justify-between">
+      <div className="border-b border-[var(--track-border)] px-4 py-1">
+        <div className="flex min-h-11 items-center justify-between">
           <span className="text-[13px] text-[var(--track-text-muted)]">{t("start")}</span>
           <button
             aria-label={t("editStartTime")}
-            className="bg-transparent text-right text-[14px] tabular-nums text-white outline-none transition active:opacity-70"
+            className="-mr-2 min-h-11 min-w-16 bg-transparent px-2 text-right text-[14px] tabular-nums text-white outline-none transition active:opacity-70"
             data-testid="mobile-start-time-trigger"
             onClick={() => setTimePickerOpen("start")}
             style={{ fontFamily: "var(--font-mono), monospace" }}
@@ -81,11 +81,11 @@ export function MobileTimeEntryTimeSection({
             {startIso ? toTimeInputValue(new Date(startIso), timezone) : "--:--"}
           </button>
         </div>
-        <div className="mt-2 flex items-center justify-between">
+        <div className="flex min-h-11 items-center justify-between">
           <span className="text-[13px] text-[var(--track-text-muted)]">{t("end")}</span>
           <button
             aria-label={t("editEndTime")}
-            className="bg-transparent text-right text-[14px] tabular-nums text-white outline-none transition active:opacity-70 disabled:opacity-50"
+            className="-mr-2 min-h-11 min-w-16 bg-transparent px-2 text-right text-[14px] tabular-nums text-white outline-none transition active:opacity-70 disabled:opacity-50"
             data-testid="mobile-end-time-trigger"
             disabled={isRunning}
             onClick={() => setTimePickerOpen("end")}
@@ -95,7 +95,7 @@ export function MobileTimeEntryTimeSection({
             {stopIso ? toTimeInputValue(new Date(stopIso), timezone) : "--:--"}
           </button>
         </div>
-        <div className="mt-2 flex items-center justify-between">
+        <div className="flex min-h-11 items-center justify-between">
           <span className="text-[13px] text-[var(--track-text-muted)]">{t("duration")}</span>
           {isRunning || !startIso ? (
             <span
@@ -109,7 +109,7 @@ export function MobileTimeEntryTimeSection({
             <DurationInput
               ariaLabel={t("tracking:editDuration")}
               borderClassName="border-transparent focus:border-[var(--track-border)]"
-              className={`h-8 w-[110px] rounded border bg-transparent px-1 text-right text-[14px] tabular-nums outline-none ${
+              className={`-mr-1 h-11 w-[110px] rounded border bg-transparent px-1 text-right text-[14px] tabular-nums outline-none ${
                 invalidRange ? "text-[var(--track-danger-text)]" : "text-white"
               }`}
               format={durationFormat}
@@ -124,7 +124,7 @@ export function MobileTimeEntryTimeSection({
           )}
         </div>
         {invalidRange ? (
-          <p className="mt-2 text-[12px] text-[var(--track-danger-text)]">{t("endBeforeStart")}</p>
+          <p className="pb-2 text-[12px] text-[var(--track-danger-text)]">{t("endBeforeStart")}</p>
         ) : null}
       </div>
     </>

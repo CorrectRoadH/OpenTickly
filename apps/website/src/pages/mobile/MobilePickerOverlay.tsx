@@ -20,8 +20,11 @@ export function MobilePickerOverlay({
   const [search, setSearch] = useState("");
   return (
     <div
-      className="fixed inset-0 z-[60] flex flex-col bg-[var(--track-surface)] pb-[env(safe-area-inset-bottom)]"
+      className="visual-viewport-frame safe-area-x z-[60] flex flex-col bg-[var(--track-surface)] pb-[env(safe-area-inset-bottom)] keyboard-open:pb-0"
+      aria-label={title}
+      aria-modal="true"
       data-testid={testId}
+      role="dialog"
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
       <div className="flex h-[52px] shrink-0 items-center gap-3 border-b border-[var(--track-border)] px-2">
@@ -46,7 +49,7 @@ export function MobilePickerOverlay({
           />
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto">{children(search)}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{children(search)}</div>
     </div>
   );
 }

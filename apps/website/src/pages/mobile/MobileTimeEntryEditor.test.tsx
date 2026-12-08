@@ -150,4 +150,22 @@ describe("MobileTimeEntryEditor — modal closes instantly, mutation runs in bac
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("failedToDeleteTimeEntry"));
   });
+
+  it("exposes the editor, its pickers, and the time sheet as labelled modal dialogs", () => {
+    mockUseUpdateTimeEntryMutation.mockReturnValue({ mutateAsync: vi.fn(), isPending: false });
+    mockUseDeleteTimeEntryMutation.mockReturnValue({ mutateAsync: vi.fn(), isPending: false });
+
+    render(<MobileTimeEntryEditor entry={entry} onClose={vi.fn()} />);
+    expect(screen.getByRole("dialog", { name: "editEntry" })).toHaveAttribute("aria-modal", "true");
+
+    fireEvent.click(screen.getByTestId("mobile-project-trigger"));
+    expect(screen.getByRole("dialog", { name: "project" })).toHaveAttribute("aria-modal", "true");
+    fireEvent.click(screen.getByRole("button", { name: "closePickerLabel" }));
+
+    fireEvent.click(screen.getByTestId("mobile-start-time-trigger"));
+    expect(screen.getByRole("dialog", { name: "editStartTime" })).toHaveAttribute(
+      "aria-modal",
+      "true",
+    );
+  });
 });

@@ -55,7 +55,7 @@ export function MobileTimerPage(): ReactElement {
   }
 
   return (
-    <div className="flex flex-col gap-4 pb-4 pt-2">
+    <div className="flex flex-col gap-4 pb-4 pt-2" data-testid="mobile-timer-page">
       {editingEntry ? (
         <MobileTimeEntryEditor entry={editingEntry} onClose={() => setEditingEntry(null)} />
       ) : null}
@@ -213,7 +213,7 @@ function FavoriteRow({
     <div className="flex items-center gap-3 px-4 py-2.5">
       <button
         aria-label={t("startFavorite", { label })}
-        className="flex size-8 shrink-0 items-center justify-center rounded-full border border-[var(--track-border)] text-[var(--track-text-muted)] transition hover:border-[var(--track-accent)] hover:text-[var(--track-accent)]"
+        className="flex size-9 shrink-0 items-center justify-center rounded-full border border-[var(--track-border)] text-[var(--track-text-muted)] transition hover:border-[var(--track-accent)] hover:text-[var(--track-accent)] active:scale-90 active:border-[var(--track-accent)] active:text-[var(--track-accent)]"
         onClick={() => onStart(favorite)}
         type="button"
       >
