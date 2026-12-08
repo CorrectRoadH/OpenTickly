@@ -1,111 +1,36 @@
 import { type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { GithubComTogglTogglApiInternalModelsTimeEntry } from "../../shared/api/generated/public-track/types.gen.ts";
 import { formatClockDuration } from "../../features/tracking/overview-data.ts";
 import { formatTimeHHMM } from "../../shared/lib/time-format.ts";
+import type { ReportDetailedEntry } from "../../shared/query/report-detailed-entries.ts";
 import { useUserPreferences } from "../../shared/query/useUserPreferences.ts";
-import { useTimeEntriesQuery } from "../../shared/query/web-shell.ts";
 import { ReportsSurfaceMessage } from "./ReportsSharedWidgets.tsx";
 
-import { useReportEntryDurations } from "../../shared/query/report-entry-durations.ts";
-
 type ReportsDetailedViewProps = {
-  rounding: number;
-  roundingMinutes: number;
-  workspaceId: number;
-  dateRange: {
-    endDate: string;
-    startDate: string;
-  };
-  filters: {
-    description?: string;
-    projectIds?: number[];
-    tagIds?: number[];
-  };
-  clientFilter: string[];
-  memberFilter: string[];
+  isError: boolean;
+  isPending: boolean;
+  rows: ReportDetailedEntry[];
 };
 
-function matchesFilters(
-  entry: GithubComTogglTogglApiInternalModelsTimeEntry,
-  filters: ReportsDetailedViewProps["filters"],
-  clientFilter: string[],
-  _memberFilter: string[],
-): boolean {
-  if (filters.projectIds?.length && !filters.projectIds.includes(entry.project_id ?? 0)) {
-    return false;
-  }
-  if (filters.tagIds?.length) {
-    const entryTagIds = entry.tag_ids ?? [];
-    if (!filters.tagIds.some((id) => entryTagIds.includes(id))) {
-      return false;
-    }
-  }
-  if (filters.description?.trim()) {
-    const needle = filters.description.trim().toLowerCase();
-    const desc = (entry.description ?? "").toLowerCase();
-    if (!desc.includes(needle)) {
-      return false;
-    }
-  }
-  if (clientFilter.length > 0) {
-    const entryClient = entry.client_name?.trim() || "";
-    if (!clientFilter.includes(entryClient)) {
-      return false;
-    }
-  }
-  return true;
-}
-
 export function ReportsDetailedView({
-  rounding,
-  roundingMinutes,
-  clientFilter,
-  dateRange,
-  filters,
-  memberFilter,
-  workspaceId,
+  isError,
+  isPending,
+  rows,
 }: ReportsDetailedViewProps): ReactElement {
   const { t } = useTranslation("reports");
   const { durationFormat } = useUserPreferences();
-  const entriesQuery = useTimeEntriesQuery({
-    endDate: dateRange.endDate,
-    startDate: dateRange.startDate,
-    workspaceId,
-  });
+  const totalSeconds = rows.reduce((sum, entry) => sum + entry.seconds, 0);
 
-  const durationsQuery = useReportEntryDurations(workspaceId, {
-    ...dateRange,
-    ...filters,
-    rounding,
-    roundingMinutes,
-  });
-
-  const filteredEntries = (() => {
-    if (!entriesQuery.data) return [];
-    return (entriesQuery.data as GithubComTogglTogglApiInternalModelsTimeEntry[])
-      .filter((entry) => (entry.duration ?? 0) >= 0 && durationsQuery.data?.has(entry.id ?? 0))
-      .map((entry) => ({ ...entry, duration: durationsQuery.data!.get(entry.id ?? 0)! }))
-      .filter((entry) => matchesFilters(entry, filters, clientFilter, memberFilter))
-      .sort((a, b) => {
-        const aStart = a.start ?? "";
-        const bStart = b.start ?? "";
-        return bStart.localeCompare(aStart);
-      });
-  })();
-
-  const totalSeconds = filteredEntries.reduce((sum, entry) => sum + (entry.duration ?? 0), 0);
-
-  if (entriesQuery.isPending || durationsQuery.isPending) {
+  if (isPending) {
     return <ReportsSurfaceMessage message={t("loadingDetailedEntries")} />;
   }
 
-  if (entriesQuery.isError || durationsQuery.isError) {
+  if (isError) {
     return <ReportsSurfaceMessage message={t("couldNotLoadTimeEntries")} tone="error" />;
   }
 
-  if (filteredEntries.length === 0) {
+  if (rows.length === 0) {
     return <ReportsSurfaceMessage message={t("noTimeEntriesFound")} />;
   }
 
@@ -118,6 +43,7 @@ export function ReportsDetailedView({
         <table className="w-full text-left text-[12px]">
           <thead>
             <tr className="border-b border-[var(--track-border)] text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--track-text-muted)]">
+              <th className="px-4 py-3">{t("member")}</th>
               <th className="px-4 py-3">{t("description")}</th>
               <th className="px-4 py-3">{t("project")}</th>
               <th className="px-4 py-3">{t("client")}</th>
@@ -129,14 +55,14 @@ export function ReportsDetailedView({
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--track-border)]">
-            {filteredEntries.map((entry) => (
+            {rows.map((entry) => (
               <DetailedRow entry={entry} key={entry.id} />
             ))}
           </tbody>
           <tfoot>
             <tr className="border-t border-[var(--track-border)] bg-[var(--track-surface-muted)]">
-              <td className="px-4 py-3 text-[12px] font-semibold text-white" colSpan={3}>
-                {t("totalEntries", { count: filteredEntries.length })}
+              <td className="px-4 py-3 text-[12px] font-semibold text-white" colSpan={4}>
+                {t("totalEntries", { count: rows.length })}
               </td>
               <td className="px-4 py-3 text-right text-[12px] font-semibold tabular-nums text-white">
                 {formatClockDuration(totalSeconds, durationFormat)}
@@ -150,30 +76,28 @@ export function ReportsDetailedView({
   );
 }
 
-function DetailedRow({
-  entry,
-}: {
-  entry: GithubComTogglTogglApiInternalModelsTimeEntry;
-}): ReactElement {
+function DetailedRow({ entry }: { entry: ReportDetailedEntry }): ReactElement {
   const { t } = useTranslation("reports");
   const { durationFormat } = useUserPreferences();
-  const tags = entry.tags ?? [];
+  const tags = entry.tagNames;
 
   return (
-    <tr className="text-[12px] text-white hover:bg-[var(--track-surface-muted)]">
+    <tr
+      className="text-[12px] text-white hover:bg-[var(--track-surface-muted)]"
+      data-testid="reports-detailed-row"
+    >
+      <td className="px-4 py-3 text-[var(--track-text-muted)]">{entry.userName}</td>
       <td className="max-w-[240px] truncate px-4 py-3">
         {entry.description?.trim() || (
           <span className="text-[var(--track-text-soft)]">{t("noDescription")}</span>
         )}
       </td>
       <td className="px-4 py-3 text-[var(--track-text-muted)]">
-        {entry.project_name?.trim() || "-"}
+        {entry.projectName.trim() || "-"}
       </td>
-      <td className="px-4 py-3 text-[var(--track-text-muted)]">
-        {entry.client_name?.trim() || "-"}
-      </td>
+      <td className="px-4 py-3 text-[var(--track-text-muted)]">{entry.clientName.trim() || "-"}</td>
       <td className="px-4 py-3 text-right tabular-nums">
-        {formatClockDuration(entry.duration ?? 0, durationFormat)}
+        {formatClockDuration(entry.seconds, durationFormat)}
       </td>
       <td className="px-4 py-3 tabular-nums text-[var(--track-text-muted)]">
         {formatTimeHHMM(entry.start)}

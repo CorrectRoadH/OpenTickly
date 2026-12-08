@@ -31,6 +31,8 @@ import {
   regroupByMember,
 } from "./reports-page-data.ts";
 import { useReportsPageState } from "./useReportsPageState.ts";
+import { selectDetailedRows } from "./reports-detailed-rows.ts";
+import { useReportDetailedEntries } from "../../shared/query/report-detailed-entries.ts";
 import { useUserPreferences } from "../../shared/query/useUserPreferences.ts";
 import { AnimatedActiveIndicator } from "../../shared/ui/AnimatedActiveIndicator.tsx";
 import type { ReportsProjectOption } from "./ReportsProjectFilter.tsx";
@@ -71,7 +73,7 @@ export function WorkspaceReportsPage({
   const projectsQuery = useProjectsQuery(workspaceId);
   const tagsQuery = useTagsQuery(workspaceId);
 
-  const weeklyReportQuery = useWorkspaceWeeklyReportQuery(workspaceId, {
+  const reportQueryOptions = {
     rounding,
     roundingMinutes: roundingEnabled ? roundingMinutes : 0,
     description: state.filters.description,
@@ -79,7 +81,17 @@ export function WorkspaceReportsPage({
     projectIds: state.filters.projectIds,
     startDate: state.dateRange.startDate,
     tagIds: state.filters.tagIds,
+  };
+  const weeklyReportQuery = useWorkspaceWeeklyReportQuery(workspaceId, reportQueryOptions);
+
+  const detailedEntriesQuery = useReportDetailedEntries(workspaceId, reportQueryOptions, {
+    enabled: tab === "detailed",
   });
+  const detailedRows = selectDetailedRows(
+    detailedEntriesQuery.data ?? [],
+    state.memberFilter,
+    state.clientFilter,
+  );
 
   const memberOptions = extractUniqueMembers(weeklyReportQuery.data);
 
@@ -154,9 +166,14 @@ export function WorkspaceReportsPage({
           onToggleRounding={() => setRoundingEnabled((previous) => !previous)}
           displayModel={displayModel}
           displayBreakdownRows={displayBreakdownRows}
+          detailedRows={detailedRows}
           shareToast={shareToast}
           onShare={handleShareReport}
-          isPending={weeklyReportQuery.isFetching || weeklyReportQuery.isError}
+          isPending={
+            tab === "detailed"
+              ? detailedEntriesQuery.isFetching || detailedEntriesQuery.isError
+              : weeklyReportQuery.isFetching || weeklyReportQuery.isError
+          }
         />
       }
       data-tabs-testid="reports-tabs"
@@ -222,13 +239,9 @@ export function WorkspaceReportsPage({
           </>
         ) : tab === "detailed" ? (
           <ReportsDetailedView
-            rounding={rounding}
-            roundingMinutes={roundingEnabled ? roundingMinutes : 0}
-            clientFilter={state.clientFilter}
-            dateRange={state.dateRange}
-            filters={state.filters}
-            memberFilter={state.memberFilter}
-            workspaceId={workspaceId}
+            isError={detailedEntriesQuery.isError}
+            isPending={detailedEntriesQuery.isPending}
+            rows={detailedRows}
           />
         ) : tab === "workload" ? (
           <ReportsWorkloadView

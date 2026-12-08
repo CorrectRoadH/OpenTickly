@@ -2,6 +2,7 @@ package bootstrap
 
 import (
 	"context"
+	"encoding/csv"
 	"net/http"
 	"strings"
 	"testing"
@@ -130,6 +131,42 @@ func TestPublicReportsWorkspaceMemberAccess(t *testing.T) {
 		t.Fatalf("expected summary sub group titled Reports Admin, got %#v", summaryTitles)
 	}
 
+	// Detailed lists every teammate's entry, the same set Summary totals
+	// (issue #166), and labels each row with its author.
+	for _, viewer := range []string{adminAuth, memberAuth} {
+		detailed := performAuthorizedJSONRequest(t, app, http.MethodPost, reportPath+"/search/time_entries", dateRange, viewer)
+		if detailed.Code != http.StatusOK {
+			t.Fatalf("expected detailed report status 200, got %d body=%s", detailed.Code, detailed.Body.String())
+		}
+		var detailedRows []struct {
+			UserID   int64  `json:"user_id"`
+			Username string `json:"username"`
+		}
+		mustDecodeJSON(t, detailed.Body.Bytes(), &detailedRows)
+		detailedNames := map[int64]string{}
+		for _, row := range detailedRows {
+			detailedNames[row.UserID] = row.Username
+		}
+		if len(detailedRows) != 2 || detailedNames[admin.User.ID] != "Reports Admin" || detailedNames[member.User.ID] != "Reports Member" {
+			t.Fatalf("expected detailed rows for both teammates, got %s", detailed.Body.String())
+		}
+	}
+	detailedCSV := performAuthorizedJSONRequest(t, app, http.MethodPost, reportPath+"/search/time_entries.csv", dateRange, adminAuth)
+	if detailedCSV.Code != http.StatusOK {
+		t.Fatalf("expected detailed csv status 200, got %d body=%s", detailedCSV.Code, detailedCSV.Body.String())
+	}
+	csvRecords, err := csv.NewReader(strings.NewReader(detailedCSV.Body.String())).ReadAll()
+	if err != nil {
+		t.Fatalf("parse detailed csv: %v", err)
+	}
+	csvUsers := map[string]bool{}
+	for _, record := range csvRecords[1:] {
+		csvUsers[record[0]] = true
+	}
+	if csvRecords[0][0] != "User" || !csvUsers["Reports Admin"] || !csvUsers["Reports Member"] {
+		t.Fatalf("expected detailed csv to name each entry's user, got %#v", csvRecords)
+	}
+
 	employeeProfitability := "/insights/api/v1/workspace/" + intToString(workspaceID) + "/profitability/employees.csv"
 	profitabilityRequest := map[string]any{"currency": "USD", "start_date": "2026-03-23", "end_date": "2026-03-29"}
 	profitability := performAuthorizedJSONRequest(t, app, http.MethodPost, employeeProfitability, profitabilityRequest, memberAuth)
@@ -175,6 +212,7 @@ func TestPublicReportsWorkspaceMemberAccess(t *testing.T) {
 	}{
 		{reportPath + "/weekly/time_entries", dateRange},
 		{reportPath + "/summary/time_entries", dateRange},
+		{reportPath + "/search/time_entries", dateRange},
 		{employeeProfitability, profitabilityRequest},
 		{reportPath + "/filters/users", map[string]any{}},
 		{reportPath + "/search/users", map[string]any{}},

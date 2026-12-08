@@ -110,7 +110,7 @@ func TestReportRoundingUsesWorkspaceDefaultsAndRequestOverrides(t *testing.T) {
 					column = 1
 				}
 				if endpoint == "search/time_entries.csv" {
-					column = 4
+					column = 5
 				}
 				sum := 0
 				for _, row := range records[1:] {
