@@ -200,7 +200,6 @@ export function ListRowProjectPicker({
 }) {
   const { t } = useTranslation("tracking");
   const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
 
   // Resolve project display from the projects list using project_id so that
   // the optimistic update (which patches project_id immediately but leaves
@@ -221,15 +220,19 @@ export function ListRowProjectPicker({
   const displayTaskName = resolvedTaskName ?? entry.task_name ?? undefined;
 
   return (
-    <div className="relative" ref={containerRef}>
+    <div
+      className="relative"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setOpen(false);
+        }
+      }}
+    >
       {hasProject ? (
         <button
           aria-label={`Change project for ${entry.description?.trim() || "time entry"}`}
           className="flex max-w-[260px] cursor-pointer items-center gap-1.5 overflow-hidden rounded-[8px] bg-[var(--track-surface-muted)] px-2.5 py-1 text-[12px] font-medium transition hover:bg-[var(--track-row-hover)]"
           onClick={() => setOpen((prev) => !prev)}
-          onBlur={(e) => {
-            if (!containerRef.current?.contains(e.relatedTarget as Node)) setOpen(false);
-          }}
           type="button"
         >
           <span
@@ -257,9 +260,6 @@ export function ListRowProjectPicker({
           aria-label={t("addAProject")}
           className="flex items-center gap-1.5 rounded-[8px] border border-dashed border-[var(--track-border)] px-2.5 py-1 text-[12px] font-medium text-[var(--track-text-muted)] transition hover:border-[var(--track-control-border)] hover:bg-[var(--track-row-hover)] hover:text-white"
           onClick={() => setOpen((prev) => !prev)}
-          onBlur={(e) => {
-            if (!containerRef.current?.contains(e.relatedTarget as Node)) setOpen(false);
-          }}
           type="button"
         >
           <ProjectsIcon className="size-3.5" />
@@ -270,10 +270,6 @@ export function ListRowProjectPicker({
         <div
           className="absolute left-0 top-full z-50 mt-1 w-[280px]"
           onMouseDown={(e) => {
-            // Preserve focus on the trigger button so its onBlur doesn't
-            // close the dropdown mid-click — but let INPUT elements (the
-            // picker's search field) receive focus so they're typable.
-            // Same pattern as TimerComposerBar's project / tag pickers.
             if ((e.target as HTMLElement).tagName !== "INPUT") {
               e.preventDefault();
             }

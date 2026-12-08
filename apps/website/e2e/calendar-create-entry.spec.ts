@@ -70,6 +70,10 @@ test.describe("Calendar: create time entry manually", () => {
     const editor = page.getByTestId("time-entry-editor-dialog");
     await expect(editor).toBeVisible();
     await expect(editor.getByRole("button", { name: "Add time entry" })).toBeVisible();
+    await expect(editor.getByRole("textbox", { name: "Time entry description" })).toBeFocused();
+
+    await editor.getByRole("button", { name: "Select project" }).click();
+    await expect(editor.getByPlaceholder("Search by project, task or client")).toBeFocused();
   });
 
   test("Add time entry persists the dragged range with its description", async ({ page }) => {
@@ -108,6 +112,7 @@ test.describe("Calendar: create time entry manually", () => {
     const editor = page.getByTestId("time-entry-editor-dialog");
     await expect(editor).toBeVisible();
     await expect(editor.getByRole("button", { name: "Add time entry" })).toBeVisible();
+    await expect(editor.getByRole("textbox", { name: "Time entry description" })).toBeFocused();
   });
 
   test("closing the editor discards the draft without creating an entry", async ({ page }) => {
