@@ -146,3 +146,7 @@ for the follow-up contracts and regression coverage.
 ## Timer readability and recent entries
 
 See [#136/#137 behavior and acceptance](timer-readability-and-recent-entries.md).
+
+## Duration entry
+
+See [#176 duration entry contract](duration-entry.md).

@@ -172,6 +172,31 @@ test.describe("Story: edit a stopped time entry", () => {
     ).toContainText("9:28");
   });
 
+  test("when the user types a decimal duration, the stop time moves and the entry saves it (#176)", async ({
+    page,
+  }) => {
+    await page.getByRole("button", { name: ENTRY_DESCRIPTION }).first().click();
+
+    const dialog = page.getByTestId("time-entry-editor-dialog");
+    await expect(dialog).toBeVisible();
+
+    const durationInput = dialog.getByLabel("Edit duration");
+    await expect(durationInput).toHaveValue("0:30:00");
+    await durationInput.fill("1.2");
+    await durationInput.press("Enter");
+    await expect(durationInput).toHaveValue("1:12:00");
+
+    const saveRequestPromise = page.waitForRequest(
+      (req) => req.url().includes("/time_entries/") && req.method() === "PUT",
+    );
+    await dialog.getByRole("button", { name: "Save" }).click();
+    const saved = (await saveRequestPromise).postDataJSON() as { start: string; stop: string };
+
+    expect(new Date(saved.stop).getTime() - new Date(saved.start).getTime()).toBe(4320 * 1000);
+    expect(new Date(saved.start).toISOString()).toBe(`${todayISO()}T10:00:00.000Z`);
+    await expect(dialog).not.toBeVisible();
+  });
+
   test("when the user opens the start date picker, the picker is anchored inside /timer without navigation", async ({
     page,
   }) => {

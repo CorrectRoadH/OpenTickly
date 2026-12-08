@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { AppButton } from "@opentickly/web-ui";
 
 import { CalendarPanel } from "./CalendarPanel.tsx";
+import { DurationInput } from "./DurationInput.tsx";
 import { TimeDisplay } from "./EditorTimeDisplay.tsx";
 import { formatClockDuration, resolveEntryDurationSeconds } from "./overview-data.ts";
 import { useEditorContext } from "./TimeEntryEditorContext.tsx";
@@ -30,7 +31,7 @@ export function EditorTimeRow(): ReactElement {
   const stopIso = entry.stop ?? null;
   const start = new Date(startIso);
   const stop = stopIso ? new Date(stopIso) : null;
-  const duration = formatClockDuration(resolveEntryDurationSeconds(entry), durationFormat);
+  const durationSeconds = resolveEntryDurationSeconds(entry);
   const startDatePickerTriggerRef = useRef<HTMLButtonElement | null>(null);
   const stopDatePickerTriggerRef = useRef<HTMLButtonElement | null>(null);
 
@@ -126,9 +127,20 @@ export function EditorTimeRow(): ReactElement {
               {t("running")}
             </span>
           )}
-          <span className="flex h-[38px] shrink-0 items-center justify-center px-1 text-[11px] tabular-nums text-[var(--track-overlay-text-muted)]">
-            {duration}
-          </span>
+          {stop ? (
+            <DurationInput
+              ariaLabel={t("editDuration")}
+              className="h-[38px] w-[84px] shrink-0 rounded-[10px] border border-[var(--track-control-border-contrast)] bg-[var(--track-control-surface)] px-2 text-center text-[12px] font-semibold tabular-nums text-[var(--track-text)] outline-none transition hover:border-[var(--track-overlay-text-soft)] focus:border-[var(--track-accent-secondary)]"
+              format={durationFormat}
+              onCommit={(seconds) => onStopTimeChange(new Date(start.getTime() + seconds * 1000))}
+              seconds={durationSeconds}
+              testId="time-entry-editor-duration-input"
+            />
+          ) : (
+            <span className="flex h-[38px] shrink-0 items-center justify-center px-1 text-[11px] tabular-nums text-[var(--track-overlay-text-muted)]">
+              {formatClockDuration(durationSeconds, durationFormat)}
+            </span>
+          )}
           <AppButton
             className="ml-auto"
             disabled={isSaving}
