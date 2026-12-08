@@ -1,7 +1,7 @@
 // Barrel re-export so the five mobile components ship in a single Vite chunk.
 //
 // We want two things at once:
-//   1. Desktop users (width >= 768) never pay for mobile code.
+//   1. Desktop users (see `prefersMobileShell`) never pay for mobile code.
 //   2. Mobile users never pay a per-tab JS fetch when switching tabs.
 //
 // Solution: keep `React.lazy` on each component in `route-tree-lazy-pages.tsx`
