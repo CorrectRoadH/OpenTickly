@@ -43,11 +43,25 @@
 html {
   overflow-y: scroll;
   scrollbar-gutter: stable;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* Keeps pan and pinch-zoom, drops double-tap zoom and its tap delay.
+     touch-action intersects down the tree, so setting it on the root
+     covers every element; gesture surfaces can still narrow it further. */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
+/* 100vh is the *large* viewport on mobile browsers, so it overshoots the
+   visible area while the toolbar is shown and lets the whole page scroll. */
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
+  /* Landscape notches: keep normal-flow pages clear of the sensor housing.
+     Fixed full-screen frames handle their own insets. */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
   background: var(--track-canvas);
 }
 
@@ -65,6 +79,7 @@ a {
 
 #app {
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 * {
@@ -112,4 +127,68 @@ a {
 [data-reduce-motion] *::after {
   animation-duration: 0s !important;
   transition-duration: 0s !important;
+}
+
+/* ---- Touch devices ------------------------------------------------------
+   Must stay unlayered (like the `font: inherit` reset above) so it wins over
+   Tailwind's layered `text-[14px]` utilities. iOS Safari zooms the page when
+   a focused field computes below 16px. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select,
+  [contenteditable]:not([contenteditable="false"]) {
+    font-size: 16px;
+  }
+
+  /* Controls behave like native controls: long-press does not start a text
+     selection or open the link callout. Inputs and body copy stay selectable. */
+  button,
+  [role="button"],
+  [role="switch"],
+  [role="tab"],
+  [role="option"],
+  nav a {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+
+/* Tailwind only emits `group-hover:` under (hover: hover), so on touch screens
+   controls revealed on row hover would stay invisible yet still tappable.
+   Show them instead. */
+@media (hover: none) {
+  .opacity-0.group-hover\:opacity-100 {
+    opacity: 1;
+  }
+}
+
+/* Installed app: no whole-page rubber band exposing the canvas behind the
+   shell. Inner scroll areas keep their own bounce. */
+@media (display-mode: standalone) {
+  html,
+  body {
+    overscroll-behavior: none;
+  }
+}
+
+/* Full-screen mobile frame that follows the *visual* viewport, so headers and
+   Save buttons stay above the soft keyboard. Variables are written by
+   `shared/hooks/visual-viewport.ts`; without them it falls back to 100dvh. */
+@utility visual-viewport-frame {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--visual-viewport-top, 0px);
+  height: var(--visual-viewport-height, 100dvh);
+}
+
+/* Styles that apply only while the soft keyboard covers part of the screen. */
+@custom-variant keyboard-open (:root[data-keyboard-open] &);
+
+/* Horizontal safe-area padding for landscape notches / rounded corners. */
+@utility safe-area-x {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
