@@ -48,5 +48,8 @@
   "failedToSaveTimeEntry": "Falha ao salvar registro de tempo. Tente novamente.",
   "failedToDeleteTimeEntry": "Falha ao excluir registro de tempo. Tente novamente.",
   "passwordResetComplete": "Senha atualizada. Entre com a nova senha.",
-  "verificationEmailResent": "E-mail de verificação enviado. Verifique sua caixa de entrada."
+  "verificationEmailResent": "E-mail de verificação enviado. Verifique sua caixa de entrada.",
+  "appUpdateAvailable": "Há uma nova versão do OpenTickly",
+  "appUpdateAvailableDescription": "Recarregue quando terminar a edição atual.",
+  "appUpdateReload": "Recarregar"
 }

@@ -48,5 +48,8 @@
   "failedToSaveTimeEntry": "Nie udało się zapisać wpisu czasu. Spróbuj ponownie.",
   "failedToDeleteTimeEntry": "Nie udało się usunąć wpisu czasu. Spróbuj ponownie.",
   "passwordResetComplete": "Hasło zaktualizowane. Zaloguj się nowym hasłem.",
-  "verificationEmailResent": "E-mail weryfikacyjny wysłany. Sprawdź skrzynkę odbiorczą."
+  "verificationEmailResent": "E-mail weryfikacyjny wysłany. Sprawdź skrzynkę odbiorczą.",
+  "appUpdateAvailable": "Dostępna jest nowa wersja OpenTickly",
+  "appUpdateAvailableDescription": "Odśwież po zakończeniu bieżącej edycji.",
+  "appUpdateReload": "Odśwież"
 }

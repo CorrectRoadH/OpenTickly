@@ -1,160 +1,123 @@
 /// <reference lib="webworker" />
 // @ts-nocheck — compiled by vite-plugin-pwa via Rollup, not tsc
-import { cleanupOutdatedCaches, precacheAndRoute } from "workbox-precaching";
+import {
+  cleanupOutdatedCaches,
+  createHandlerBoundToURL,
+  precacheAndRoute,
+} from "workbox-precaching";
 import { clientsClaim } from "workbox-core";
-import { registerRoute, NavigationRoute } from "workbox-routing";
-import { NetworkFirst } from "workbox-strategies";
+import { registerRoute } from "workbox-routing";
+import { NetworkFirst, NetworkOnly } from "workbox-strategies";
 import { ExpirationPlugin } from "workbox-expiration";
-import { BackgroundSyncPlugin } from "workbox-background-sync";
-import { createHandlerBoundToURL } from "workbox-precaching";
+
+import type { ClientToWorkerMessage } from "./shared/pwa/sw-protocol.ts";
+import { switchAccount } from "./sw/account-store.ts";
+import {
+  broadcastSyncStatus,
+  countPendingForCurrentAccount,
+  queueFailedMutationPlugin,
+  replayMutations,
+} from "./sw/mutation-queue.ts";
+import { isAppNavigationPath, isQueueableMutation } from "./sw/routing.ts";
 
 declare let self: ServiceWorkerGlobalScope;
 
-// Take control immediately
-void self.skipWaiting();
+// A new worker waits until a page sends SKIP_WAITING (see
+// shared/pwa/register-service-worker.ts) so an open tab with an unsaved draft
+// is never switched to new code underneath it. The first install has no
+// previous worker, so claiming clients right away is safe.
 clientsClaim();
 
-// Precache static assets (injected by vite-plugin-pwa)
+// Precache static assets (injected by vite-plugin-pwa). Hashed assets are
+// immutable; index.html is revisioned, so a new deploy yields a new worker.
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 
-// SPA navigation fallback
-const navigationHandler = createHandlerBoundToURL("index.html");
+// App-shell fallback for application routes only: server endpoints and
+// unknown files keep their real network responses (including 404s).
+const appShellHandler = createHandlerBoundToURL("index.html");
 registerRoute(
-  new NavigationRoute(navigationHandler, {
-    denylist: [
-      /^\/api\//,
-      /^\/healthz/,
-      /^\/web\//,
-      /^\/reports\//,
-      /^\/insights\//,
-      /^\/import\//,
-      /^\/admin\//,
-    ],
-  }),
+  ({ request, url }) =>
+    request.mode === "navigate" &&
+    url.origin === self.location.origin &&
+    isAppNavigationPath(url.pathname),
+  appShellHandler,
 );
 
-// ─── Runtime caching: GET API responses ───
+// ─── Runtime caching: GET API responses (network first, offline fallback) ───
 
-const apiCacheExpiration = new ExpirationPlugin({
-  maxEntries: 100,
-  maxAgeSeconds: 24 * 60 * 60, // 24 hours
-});
+const NETWORK_TIMEOUT_SECONDS = 4;
 
-const shortCacheExpiration = new ExpirationPlugin({
-  maxEntries: 50,
-  maxAgeSeconds: 5 * 60, // 5 minutes
-});
+const longExpiration = () => new ExpirationPlugin({ maxEntries: 100, maxAgeSeconds: 24 * 60 * 60 });
+const shortExpiration = () => new ExpirationPlugin({ maxEntries: 50, maxAgeSeconds: 5 * 60 });
 
-// User profile & preferences — long cache
-registerRoute(
-  ({ url }) => url.pathname === "/api/v9/me" || url.pathname === "/api/v9/me/preferences",
-  new NetworkFirst({
-    cacheName: "api-user",
-    plugins: [apiCacheExpiration],
-  }),
-);
-
-// Session
-registerRoute(
-  ({ url }) => url.pathname === "/web/v1/session",
-  new NetworkFirst({
-    cacheName: "api-session",
-    plugins: [apiCacheExpiration],
-  }),
-);
-
-// Time entries — short cache (data changes frequently)
-registerRoute(
-  ({ url }) =>
-    url.pathname === "/api/v9/me/time_entries" ||
-    url.pathname.startsWith("/api/v9/me/time_entries"),
-  new NetworkFirst({
-    cacheName: "api-time-entries",
-    plugins: [shortCacheExpiration],
-  }),
-);
-
-// Workspace resources (projects, tags, clients, tasks, favorites, goals)
-registerRoute(
-  ({ url }) => {
-    const p = url.pathname;
-    return /^\/api\/v9\/workspaces\/\d+\/(projects|tags|clients|tasks|favorites)/.test(p);
-  },
-  new NetworkFirst({
-    cacheName: "api-workspace",
-    plugins: [apiCacheExpiration],
-  }),
-);
-
-// Organization
-registerRoute(
-  ({ url }) => /^\/api\/v9\/organizations\/\d+/.test(url.pathname),
-  new NetworkFirst({
-    cacheName: "api-organization",
-    plugins: [apiCacheExpiration],
-  }),
-);
-
-// Weekly report
-registerRoute(
-  ({ url }) =>
-    url.pathname.includes("/reports/api/v3/") && url.pathname.includes("/weekly/time_entries"),
-  new NetworkFirst({
-    cacheName: "api-reports",
-    plugins: [shortCacheExpiration],
-  }),
-);
-
-// Goals
-registerRoute(
-  ({ url }) => /^\/api\/v9\/workspaces\/\d+\/goals/.test(url.pathname),
-  new NetworkFirst({
-    cacheName: "api-goals",
-    plugins: [apiCacheExpiration],
-  }),
-);
-
-// ─── Background Sync: queue offline mutations ───
-
-const bgSyncPlugin = new BackgroundSyncPlugin("offline-mutations", {
-  maxRetentionTime: 24 * 60, // 24 hours in minutes
-  onSync: async ({ queue }) => {
-    let entry;
-    while ((entry = await queue.shiftRequest())) {
-      try {
-        await fetch(entry.request.clone());
-      } catch {
-        // Put it back and stop processing
-        await queue.unshiftRequest(entry);
-        throw new Error("Replay failed, will retry later");
-      }
-    }
-    // Notify clients that sync is complete
-    const clients = await self.clients.matchAll({ type: "window" });
-    for (const client of clients) {
-      client.postMessage({ type: "BACKGROUND_SYNC_COMPLETE" });
-    }
-  },
-});
-
-// Queue POST/PUT/PATCH/DELETE to track API
-// networkTimeoutSeconds ensures fast failure when offline so the UI
-// gets an error quickly (triggering rollback) while BackgroundSyncPlugin
-// queues the request for replay when connectivity returns.
-const mutationMatcher = ({ url, request }: { url: URL; request: Request }) => {
-  if (request.method === "GET") return false;
-  const p = url.pathname;
-  return p.startsWith("/api/v9/") || p.startsWith("/web/v1/");
-};
-
-const mutationStrategy = () =>
-  new NetworkFirst({
-    cacheName: "api-mutations",
-    networkTimeoutSeconds: 3,
-    plugins: [bgSyncPlugin],
-  });
-
-for (const method of ["POST", "PUT", "PATCH", "DELETE"] as const) {
-  registerRoute(mutationMatcher, mutationStrategy(), method);
+function cacheApi(match: (pathname: string) => boolean, cacheName: string, short = false): void {
+  registerRoute(
+    ({ url }) => url.origin === self.location.origin && match(url.pathname),
+    new NetworkFirst({
+      cacheName,
+      networkTimeoutSeconds: NETWORK_TIMEOUT_SECONDS,
+      plugins: [short ? shortExpiration() : longExpiration()],
+    }),
+  );
 }
+
+cacheApi((p) => p === "/api/v9/me" || p === "/api/v9/me/preferences", "api-user");
+cacheApi((p) => p === "/web/v1/session", "api-session");
+cacheApi((p) => p.startsWith("/api/v9/me/time_entries"), "api-time-entries", true);
+cacheApi(
+  (p) => /^\/api\/v9\/workspaces\/\d+\/(projects|tags|clients|tasks|favorites)/.test(p),
+  "api-workspace",
+);
+cacheApi((p) => /^\/api\/v9\/organizations\/\d+/.test(p), "api-organization");
+cacheApi(
+  (p) => p.startsWith("/reports/api/v3/") && p.includes("/weekly/time_entries"),
+  "api-reports",
+  true,
+);
+cacheApi((p) => /^\/api\/v9\/workspaces\/\d+\/goals/.test(p), "api-goals");
+
+// ─── Offline writes: time-entry mutations are queued when the network fails ───
+
+const mutationStrategy = new NetworkOnly({ plugins: [queueFailedMutationPlugin] });
+for (const method of ["POST", "PUT", "PATCH", "DELETE"] as const) {
+  registerRoute(
+    ({ url, request }) =>
+      url.origin === self.location.origin && isQueueableMutation(request.method, url.pathname),
+    mutationStrategy,
+    method,
+  );
+}
+
+// ─── Page ↔ worker messages ───
+
+async function handleMessage(message: ClientToWorkerMessage, port?: MessagePort): Promise<void> {
+  switch (message.type) {
+    case "SKIP_WAITING":
+      await self.skipWaiting();
+      return;
+    case "SET_ACCOUNT":
+      await switchAccount(message.accountId);
+      await replayMutations().catch(() => {});
+      return;
+    case "SIGN_OUT":
+      await switchAccount(null);
+      await broadcastSyncStatus({ synced: 0, rejected: 0 });
+      return;
+    case "GET_SYNC_STATUS":
+      port?.postMessage({
+        type: "SYNC_STATUS",
+        status: { pending: await countPendingForCurrentAccount(), synced: 0, rejected: 0 },
+      });
+      return;
+    case "REPLAY_MUTATIONS":
+      await replayMutations().catch(() => {});
+      return;
+  }
+}
+
+self.addEventListener("message", (event: ExtendableMessageEvent) => {
+  const message = event.data as ClientToWorkerMessage | undefined;
+  if (!message || typeof message.type !== "string") return;
+  event.waitUntil(handleMessage(message, event.ports[0]));
+});

@@ -35,6 +35,7 @@ import {
   verifyEmail,
 } from "../api/web/index.ts";
 
+import { announceSignOut } from "../pwa/sw-client.ts";
 import { sessionQueryKey } from "./web-shell.ts";
 
 export function useSessionBootstrapQuery() {
@@ -138,6 +139,9 @@ export function useLogoutMutation() {
         await unwrapWebApiResult(logoutWebUser());
       }),
     onSuccess: async () => {
+      // Drop the service worker's cached private API data (session, entries,
+      // workspace) so the next account on this device cannot read it offline.
+      await announceSignOut();
       await queryClient.cancelQueries();
       queryClient.clear();
     },

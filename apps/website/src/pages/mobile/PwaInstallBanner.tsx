@@ -1,51 +1,73 @@
 import { useTranslation } from "react-i18next";
-import { type ReactElement, useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { type ReactElement, useState } from "react";
+import { Share, X } from "lucide-react";
+
+import {
+  isIosDevice,
+  isStandaloneDisplay,
+  promptInstall,
+  resolveInstallBannerMode,
+  useInstallPromptAvailable,
+} from "../../shared/pwa/install-prompt.ts";
 
 const DISMISSED_KEY = "pwa-install-banner-dismissed";
 
-type Platform = "ios" | "android" | null;
-
-function detectPlatform(): Platform {
-  const ua = navigator.userAgent;
-  if (/iPad|iPhone|iPod/.test(ua)) return "ios";
-  if (/Android/.test(ua)) return "android";
-  return null;
-}
-
-function isStandalone(): boolean {
-  return (
-    window.matchMedia("(display-mode: standalone)").matches ||
-    ("standalone" in navigator && (navigator as { standalone?: boolean }).standalone === true)
-  );
+function readDismissed(): boolean {
+  try {
+    return localStorage.getItem(DISMISSED_KEY) !== null;
+  } catch {
+    return false;
+  }
 }
 
 export function PwaInstallBanner(): ReactElement | null {
   const { t } = useTranslation("mobile");
-  const [visible, setVisible] = useState(false);
-  const [platform, setPlatform] = useState<Platform>(null);
+  const canPrompt = useInstallPromptAvailable();
+  const [dismissed, setDismissed] = useState(readDismissed);
+  // Display mode and platform do not change while this page is open.
+  const [standalone] = useState(isStandaloneDisplay);
+  const [isIos] = useState(() => isIosDevice());
 
-  useEffect(() => {
-    if (isStandalone()) return;
-    if (localStorage.getItem(DISMISSED_KEY)) return;
-    const p = detectPlatform();
-    if (!p) return;
-    setPlatform(p);
-    setVisible(true);
-  }, []);
+  const mode = resolveInstallBannerMode({ standalone, dismissed, isIos, canPrompt });
+  if (mode === null) return null;
 
   const dismiss = () => {
-    setVisible(false);
-    localStorage.setItem(DISMISSED_KEY, "1");
+    setDismissed(true);
+    try {
+      localStorage.setItem(DISMISSED_KEY, "1");
+    } catch {
+      // The banner stays hidden for this page even without storage.
+    }
   };
 
-  if (!visible || !platform) return null;
-
   return (
-    <div className="flex items-start gap-3 bg-[var(--track-accent)]/15 px-4 py-3">
+    <div
+      className="flex items-center gap-3 bg-[var(--track-accent)]/15 px-4 py-3"
+      data-testid="pwa-install-banner"
+    >
       <div className="min-w-0 flex-1 text-[13px] leading-snug text-[var(--track-text)]">
-        {platform === "ios" ? <p>{t("pwaIos")}</p> : <p>{t("pwaAndroid")}</p>}
+        {mode === "ios-instructions" ? (
+          <p>
+            {t("pwaIosBefore")}
+            <Share
+              aria-label={t("pwaIosShareIcon")}
+              className="mx-1 inline size-4 align-text-bottom"
+            />
+            {t("pwaIosAfter")}
+          </p>
+        ) : (
+          <p>{t("pwaInstallPrompt")}</p>
+        )}
       </div>
+      {mode === "install-button" ? (
+        <button
+          className="min-h-9 shrink-0 rounded-full bg-[var(--track-accent)] px-4 text-[13px] font-semibold text-white"
+          onClick={() => void promptInstall()}
+          type="button"
+        >
+          {t("pwaInstall")}
+        </button>
+      ) : null}
       <button
         aria-label={t("closeBanner")}
         className="-my-1 flex size-9 shrink-0 items-center justify-center rounded-full text-[var(--track-text-muted)] transition active:bg-white/5"

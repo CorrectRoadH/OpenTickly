@@ -1,15 +1,21 @@
 import { initDemoTelemetry } from "@opentickly/monitoring/browser";
+
+import { captureInstallPrompt } from "./shared/pwa/install-prompt.ts";
+import {
+  recoverFromStaleChunks,
+  registerServiceWorker,
+} from "./shared/pwa/register-service-worker.ts";
+
 initDemoTelemetry();
+captureInstallPrompt();
+recoverFromStaleChunks();
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener(
     "load",
     () => {
       const base = import.meta.env.BASE_URL;
-      // Private browsing, in-app WebViews, and browser policies reject
-      // registration by design; the app then runs without offline caching.
-      // Handling the rejection keeps it out of the global error reporter.
-      void navigator.serviceWorker.register(`${base}sw.js`, { scope: base }).catch(() => {});
+      registerServiceWorker(`${base}sw.js`, base);
     },
     { once: true },
   );
