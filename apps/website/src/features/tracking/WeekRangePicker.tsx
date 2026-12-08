@@ -6,6 +6,7 @@ import { CalendarIcon, ChevronRightIcon } from "../../shared/ui/icons.tsx";
 import { useDismiss } from "../../shared/ui/useDismiss.ts";
 import {
   buildMonthWeeks,
+  buildWeekdayLabels,
   formatTrackQueryDate,
   getWeekStart,
   isSameDay,
@@ -273,9 +274,12 @@ export function WeekRangePicker({
                 ) : null}
               </div>
 
-              <div className="grid grid-cols-[20px_repeat(7,minmax(0,1fr))] items-center text-center text-[11px] font-semibold text-[var(--track-text-muted)]">
+              <div
+                className="grid grid-cols-[20px_repeat(7,minmax(0,1fr))] items-center text-center text-[11px] font-semibold text-[var(--track-text-muted)]"
+                data-testid="week-range-weekday-headings"
+              >
                 <span />
-                {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((dayLabel) => (
+                {buildWeekdayLabels(weekStartsOn).map((dayLabel) => (
                   <span key={dayLabel}>{dayLabel}</span>
                 ))}
               </div>

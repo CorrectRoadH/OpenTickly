@@ -268,6 +268,16 @@ export function resolveIsoWeekNumber(date: Date): number {
   return Math.ceil(((utcDate.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
 }
 
+const WEEKDAY_SHORT_LABELS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+
+/** Column headings for a month grid built by buildMonthWeeks with the same weekStartsOn. */
+export function buildWeekdayLabels(weekStartsOn = 1): string[] {
+  return Array.from(
+    { length: DAYS_IN_WEEK },
+    (_, index) => WEEKDAY_SHORT_LABELS[(weekStartsOn + index) % DAYS_IN_WEEK],
+  );
+}
+
 export function buildMonthWeeks(visibleMonth: Date, weekStartsOn = 1): Date[][] {
   const firstDayOfMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1);
   const firstGridDay = getWeekStart(firstDayOfMonth, weekStartsOn);
