@@ -25,3 +25,18 @@ func TestAuditPayloadOmitsIncompleteOversizedAndScalarData(t *testing.T) {
 		}
 	}
 }
+
+func TestAuditPayloadOmitsTwoFactorCredentials(t *testing.T) {
+	for _, action := range []string{
+		"POST /web/v1/auth/login/two-factor",
+		"POST /web/v1/me/two-factor/setup",
+		"POST /web/v1/me/two-factor/enable",
+		"POST /web/v1/me/two-factor/recovery-codes",
+	} {
+		request, response, metadata := sanitizeAuditPayloads(action, nil,
+			`{"code":"123456"}`, `{"otpauth_uri":"secret-uri","recovery_codes":["abcde-12345"]}`, `{}`)
+		if request != "" || response != "" || metadata != "" {
+			t.Errorf("retained credential payload for %s", action)
+		}
+	}
+}

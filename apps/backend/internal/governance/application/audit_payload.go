@@ -11,7 +11,7 @@ const AuditPayloadMaxSize = 8192
 func SensitiveAuditPath(path string) bool {
 	for _, part := range strings.Split(path, "/") {
 		switch part {
-		case "auth", "reset_token", "sso", "saml":
+		case "auth", "reset_token", "sso", "saml", "two-factor":
 			return true
 		}
 	}

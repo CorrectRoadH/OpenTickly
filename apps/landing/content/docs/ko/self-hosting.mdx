@@ -47,7 +47,7 @@ OPENTOGGL_POSTGRES_PASSWORD=postgres
 OPENTOGGL_REDIS_PASSWORD=opentoggl
 ```
 
-`.env`로 바꿀 수 있는 건 이 세 가지**뿐**입니다. 나머지(데이터베이스 이름, 사용자, 이미지, 연결 주소)는 설치를 단순하고 일관되게 유지하려고 compose 파일에 일부러 고정해 두었습니다. 더 바꾸고 싶다면 `docker-compose.yml`을 직접 수정하세요.
+배포 옵션은 `.env`에서 설정합니다. 다른 설정은 `docker-compose.yml`을 수정하세요.
 
 <Callout type="warn">
   실제로 쓰기 전에 두 비밀번호를 꼭 바꾸세요. 기본값은 로컬에서 잠깐 써 볼 때만 괜찮습니다.
@@ -140,13 +140,14 @@ Synology DSM 7.2+는 **Container Manager**를 통해 Docker Compose를 지원합
 
 ## 설정 참고
 
-`.env`로 바꿀 수 있는 설정은 세 가지입니다.
+Docker Compose는 다음 설정을 `.env`에서 읽습니다.
 
-| 변수                          | 기본값      | 설명                             |
-| ----------------------------- | ----------- | -------------------------------- |
-| `OPENTOGGL_PORT`              | `8080`      | Web UI 와 API 의 외부 노출 포트  |
-| `OPENTOGGL_POSTGRES_PASSWORD` | `postgres`  | Postgres 비밀번호 (운영 시 필수) |
-| `OPENTOGGL_REDIS_PASSWORD`    | `opentoggl` | Redis 비밀번호 (운영 시 필수)    |
+| 변수                            | 기본값      | 설명                                                                                                                      |
+| ------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `OPENTOGGL_PORT`                | `8080`      | Web UI 와 API 의 외부 노출 포트                                                                                           |
+| `OPENTOGGL_POSTGRES_PASSWORD`   | `postgres`  | Postgres 비밀번호 (운영 시 필수)                                                                                          |
+| `OPENTOGGL_REDIS_PASSWORD`      | `opentoggl` | Redis 비밀번호 (운영 시 필수)                                                                                             |
+| `OPENTOGGL_TOTP_ENCRYPTION_KEY` |             | 선택 사항인 TOTP 키입니다. `openssl rand -base64 32`로 생성하세요. 계정 잠금을 방지하려면 데이터베이스와 함께 백업하세요. |
 
 나머지(데이터베이스 이름, 사용자, 이미지 태그, 연결 주소, 볼륨 이름)는 `docker-compose.yml`에 직접 적혀 있습니다. 바꾸려면 이 파일을 수정하세요.
 

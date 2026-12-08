@@ -47,7 +47,7 @@ OPENTOGGL_POSTGRES_PASSWORD=postgres
 OPENTOGGL_REDIS_PASSWORD=opentoggl
 ```
 
-These three are the **only** settings you can change through `.env`. Everything else (database name, user, images, connection strings) is fixed in the compose file on purpose, to keep setups simple and alike. To change more, edit `docker-compose.yml` directly.
+Set deployment options in `.env`. Edit `docker-compose.yml` for other settings.
 
 <Callout type="warn">
   Change both passwords before real use. The defaults are only fine for trying it out locally.
@@ -140,13 +140,14 @@ The following platforms follow the same Docker Compose flow:
 
 ## Configuration Reference
 
-You can change three settings through `.env`:
+Docker Compose reads these settings from `.env`.
 
-| Variable                      | Default     | Description                                   |
-| ----------------------------- | ----------- | --------------------------------------------- |
-| `OPENTOGGL_PORT`              | `8080`      | Exposed port for the web UI and API           |
-| `OPENTOGGL_POSTGRES_PASSWORD` | `postgres`  | Postgres password (must change in production) |
-| `OPENTOGGL_REDIS_PASSWORD`    | `opentoggl` | Redis password (must change in production)    |
+| Variable                        | Default     | Description                                                                                                          |
+| ------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| `OPENTOGGL_PORT`                | `8080`      | Exposed port for the web UI and API                                                                                  |
+| `OPENTOGGL_POSTGRES_PASSWORD`   | `postgres`  | Postgres password (must change in production)                                                                        |
+| `OPENTOGGL_REDIS_PASSWORD`      | `opentoggl` | Redis password (must change in production)                                                                           |
+| `OPENTOGGL_TOTP_ENCRYPTION_KEY` |             | Optional TOTP key. Generate with `openssl rand -base64 32`. Back it up with the database to prevent account lockout. |
 
 Everything else (database name, user, image tags, connection strings, volume names) is set directly in `docker-compose.yml`. To change it, edit the file.
 

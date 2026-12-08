@@ -16,6 +16,7 @@ import (
 	"opentoggl/backend/apps/backend/internal/buildinfo"
 	governanceapplication "opentoggl/backend/apps/backend/internal/governance/application"
 	httpapp "opentoggl/backend/apps/backend/internal/http"
+	identitydomain "opentoggl/backend/apps/backend/internal/identity/domain"
 	"opentoggl/backend/apps/backend/internal/log"
 	"opentoggl/backend/apps/backend/internal/monitoring"
 	"opentoggl/backend/apps/backend/internal/platform"
@@ -55,10 +56,15 @@ func NewApp(cfg Config) (*App, error) {
 		logStartupAssemblyFailure(cfg, err)
 		return nil, err
 	}
+	totpBox, err := identitydomain.NewTOTPSecretBox(cfg.TOTPEncryptionKey)
+	if err != nil {
+		logStartupAssemblyFailure(cfg, err)
+		return nil, err
+	}
 	modules := defaultModules()
 	platform := newPlatformServices(cfg)
 	telemetryPinger := newTelemetryPinger(cfg, platform)
-	routeRegistrar, governanceService, err := newHTTPRouteRegistrar(cfg, platform, telemetryPinger)
+	routeRegistrar, governanceService, err := newHTTPRouteRegistrar(cfg, platform, telemetryPinger, totpBox)
 	if err != nil {
 		logStartupAssemblyFailure(cfg, err)
 		return nil, err
@@ -111,6 +117,11 @@ func newTelemetryPinger(cfg Config, p *platform.Handles) *telemetry.Pinger {
 }
 
 func (app *App) Start() error {
+	if app.Platform != nil {
+		if err := verifyTOTPStartup(app.Config, app.Platform.Database.Pool()); err != nil {
+			return err
+		}
+	}
 	defer monitoring.Flush(app.sentryClient)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -173,9 +184,9 @@ func validateRequiredStartupConfig(cfg Config) error {
 	return nil
 }
 
-func newHTTPRouteRegistrar(cfg Config, platform *platform.Handles, pinger *telemetry.Pinger) (httpapp.RouteRegistrar, *governanceapplication.Service, error) {
+func newHTTPRouteRegistrar(cfg Config, platform *platform.Handles, pinger *telemetry.Pinger, totpBox *identitydomain.TOTPSecretBox) (httpapp.RouteRegistrar, *governanceapplication.Service, error) {
 	appLogger := log.NewZapLogger(slog.Default())
-	assembledHandlers, err := newRouteHandlers(platform.Database.Pool(), platform, appLogger, pinger)
+	assembledHandlers, err := newRouteHandlers(platform.Database.Pool(), platform, appLogger, pinger, totpBox)
 	if err != nil {
 		return nil, nil, err
 	}

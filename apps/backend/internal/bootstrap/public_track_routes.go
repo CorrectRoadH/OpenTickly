@@ -150,6 +150,8 @@ func (handlers *routeHandlers) publicTrackUser(ctx *echo.Context) (*application.
 		case resolveErr == nil:
 			ctx.Set(publicTrackUserContextKey, &user)
 			return &user, nil
+		case errors.Is(resolveErr, application.ErrTwoFactorUseAPIToken):
+			return nil, httperror.New(http.StatusForbidden, resolveErr.Error())
 		case errors.Is(resolveErr, identitydomain.ErrInvalidCredentials),
 			errors.Is(resolveErr, identitydomain.ErrUserDeactivated),
 			errors.Is(resolveErr, identitydomain.ErrUserDeleted):

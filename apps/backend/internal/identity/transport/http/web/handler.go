@@ -28,10 +28,7 @@ type RegisterRequest struct {
 	Timezone string `json:"timezone"`
 }
 
-type LoginRequest struct {
-	Email    string
-	Password string
-}
+type LoginRequest = webapi.LoginRequest
 
 type ProfileRequest struct {
 	CurrentPassword    string `json:"current_password"`
@@ -177,10 +174,21 @@ func (handler *Handler) Login(ctx context.Context, request LoginRequest) Respons
 		Username: request.Email,
 		Password: request.Password,
 	})
+	var challenge *application.TwoFactorChallenge
+	if errors.As(err, &challenge) {
+		return Response{StatusCode: 202, Body: webapi.TwoFactorChallenge{
+			ChallengeToken: challenge.Token,
+			ExpiresAt:      challenge.ExpiresAt,
+			Methods:        []webapi.TwoFactorMethod{webapi.TwoFactorMethodTOTP, webapi.TwoFactorMethodRecoveryCode},
+		}}
+	}
 	if err != nil {
 		return handler.mapError(ctx, "login", err)
 	}
+	return handler.loginResponse(ctx, auth)
+}
 
+func (handler *Handler) loginResponse(ctx context.Context, auth application.AuthenticatedSession) Response {
 	bootstrap, err := handler.sessionBootstrap(ctx, auth.User)
 	if err != nil {
 		return handler.mapError(ctx, "login", err)
@@ -431,6 +439,8 @@ func (handler *Handler) mapError(ctx context.Context, operation string, err erro
 		return Response{StatusCode: 409, Body: err.Error()}
 	case errors.Is(err, domain.ErrUserPendingVerification):
 		return Response{StatusCode: 403, Body: "Email verification is required. Please check your inbox."}
+	case errors.Is(err, application.ErrTwoFactorLoginRequired):
+		return Response{StatusCode: 403, Body: err.Error()}
 	case errors.Is(err, application.ErrVerificationTokenInvalid):
 		return Response{StatusCode: 400, Body: "Invalid verification token."}
 	case errors.Is(err, application.ErrVerificationTokenExpired):

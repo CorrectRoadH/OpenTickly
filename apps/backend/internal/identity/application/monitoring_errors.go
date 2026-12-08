@@ -11,6 +11,7 @@ var telemetryRejectedErrors = []error{
 	ErrSSOVerificationRequired,
 	ErrSSOMembershipRequired,
 	ErrSessionNotFound,
+	ErrTwoFactorLoginRequired,
 	ErrUnknownPreferencesClient,
 	ErrUnknownAlphaFeature,
 	ErrRegistrationClosed,

@@ -181,6 +181,7 @@ services:
       PORT: "8080"
       DATABASE_URL: postgres://postgres:${OPENTOGGL_POSTGRES_PASSWORD:-postgres}@postgres:5432/opentoggl?sslmode=disable
       REDIS_URL: redis://:${OPENTOGGL_REDIS_PASSWORD:-opentoggl}@redis:6379/0
+      OPENTOGGL_TOTP_ENCRYPTION_KEY: ${OPENTOGGL_TOTP_ENCRYPTION_KEY:-}
       OPENTOGGL_FILESTORE_NAMESPACE: opentoggl
       OPENTOGGL_JOBS_QUEUE_NAME: default
     depends_on:

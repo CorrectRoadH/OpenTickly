@@ -84,7 +84,7 @@ type routeHandlers struct {
 	authEmailLimiter *authEmailRateLimiter
 }
 
-func newRouteHandlers(pool *pgxpool.Pool, platformHandles *platform.Handles, appLogger log.Logger, telemetryPinger *telemetryapplication.Pinger) (*routeHandlers, error) {
+func newRouteHandlers(pool *pgxpool.Pool, platformHandles *platform.Handles, appLogger log.Logger, telemetryPinger *telemetryapplication.Pinger, totpBox *identitydomain.TOTPSecretBox) (*routeHandlers, error) {
 	cache := platformHandles.Cache
 
 	referenceService, err := referenceapplication.NewReferenceService()
@@ -207,6 +207,8 @@ func newRouteHandlers(pool *pgxpool.Pool, platformHandles *platform.Handles, app
 		PasswordResetEmailer: passwordResetEmailer,
 		Logger:               appLogger,
 		SSO:                  identitypostgres.NewSSORepository(pool),
+		TwoFactor:            identitypostgres.NewTwoFactorRepository(pool),
+		TOTPBox:              totpBox,
 	})
 	userHomes := tenantpostgres.NewUserHomeRepository(pool)
 	shellProvider := newBillingBackedSessionShell(
