@@ -8,7 +8,7 @@ export const defaultDescription =
 export const defaultOgImagePath = "/og-image.png";
 
 export const repoUrl = "https://github.com/CorrectRoadH/OpenTickly";
-export const demoUrl = "https://track.opentoggl.com";
+export const demoUrl = "https://track.opentoggl.com/register";
 
 export const localizedTitles: Record<Locale, string> = {
   en: defaultTitle,

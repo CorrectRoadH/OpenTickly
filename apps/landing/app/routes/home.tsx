@@ -11,7 +11,7 @@ import { ProofGridCard } from "@/components/home-primitives";
 import PoweredByBadge from "@/components/powered-by-badge";
 import { RotatingWords } from "@/components/rotating-words";
 import Seo from "@/components/seo";
-import { homeContent } from "@/lib/home-content";
+import { homeContent, resolveHomeLinks } from "@/lib/home-content";
 import { i18n } from "@/lib/i18n";
 import { baseOptions, gitConfig } from "@/lib/layout.shared";
 import { homeUseCaseItems } from "@/lib/home-use-cases";
@@ -23,7 +23,7 @@ import {
   resolveLocalizedTitle,
   resolveSiteUrl,
 } from "@/lib/seo";
-import { appendSlot, appendUtm } from "@/lib/utm";
+import { appendSlot } from "@/lib/utm";
 import type { Route } from "./+types/home";
 
 export const links: Route.LinksFunction = () => [
@@ -60,37 +60,13 @@ export default function Home() {
   const strings = homeContent[locale];
   const siteUrl = resolveSiteUrl();
 
-  const demoHref = appendUtm("https://track.opentoggl.com", {
-    source: "opentickly_landing",
-    medium: "hero_cta",
-    campaign: "try_demo",
-    content: locale,
-  });
+  const { demoHref, proofItems } = resolveHomeLinks(locale);
 
   // GitHub ignores UTM; ?s=<slot> lets the Ahrefs outbound report split by slot.
   const heroGithubHref = appendSlot(
     `https://github.com/${gitConfig.user}/${gitConfig.repo}`,
     "hero_cta",
   );
-
-  const proofItems = strings.proof.items.map((item) => {
-    if (!item.href.startsWith("http")) return item;
-    // GitHub ignores UTM; use ?s=<slot> so Ahrefs outbound report splits by slot.
-    if (item.href.includes("github.com")) {
-      return { ...item, href: appendSlot(item.href, "proof_card") };
-    }
-    // demo (track.opentoggl.com) keeps UTM so the future landing→demo
-    // attribution work (GOALS.md deferred) has an initial signal to read.
-    return {
-      ...item,
-      href: appendUtm(item.href, {
-        source: "opentickly_landing",
-        medium: "proof_card",
-        campaign: "home",
-        content: locale,
-      }),
-    };
-  });
 
   return (
     <HomeLayout {...baseOptions(locale)}>

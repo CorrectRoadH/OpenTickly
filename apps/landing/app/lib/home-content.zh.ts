@@ -1,3 +1,5 @@
+import { demoUrl } from "./seo";
+
 export const homeContentZh = {
   nameTbd: "OpenTickly",
 
@@ -37,7 +39,7 @@ export const homeContentZh = {
         value: "在线演示",
         body: "先用起来，好不好自己判断。",
         cta: "打开演示",
-        href: "https://track.opentoggl.com",
+        href: demoUrl,
       },
       {
         title: "源码",

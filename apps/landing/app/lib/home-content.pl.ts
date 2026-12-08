@@ -1,3 +1,5 @@
+import { demoUrl } from "./seo";
+
 export const homeContentPl = {
   nameTbd: "OpenTickly",
 
@@ -37,7 +39,7 @@ export const homeContentPl = {
         value: "Demo na żywo",
         body: "Najpierw wypróbuj, zdecyduj później.",
         cta: "Otwórz demo",
-        href: "https://track.opentoggl.com",
+        href: demoUrl,
       },
       {
         title: "Kod źródłowy",
