@@ -10,6 +10,7 @@ type PickerDropdownProps = {
   header?: ReactNode;
   maxHeight?: string;
   search?: {
+    autoFocus?: boolean;
     onChange: (value: string) => void;
     placeholder: string;
     value: string;
@@ -56,16 +57,19 @@ export function PickerDropdown({
 }
 
 export function PickerSearchField({
+  autoFocus,
   onChange,
   placeholder,
   value,
 }: {
+  autoFocus?: boolean;
   onChange: (value: string) => void;
   placeholder: string;
   value: string;
 }): ReactElement {
   return (
     <AppInput
+      autoFocus={autoFocus}
       className="mx-4 mb-3"
       inputClassName="text-[14px]"
       leadingIcon={<SearchIcon className="size-4" />}

@@ -103,6 +103,7 @@ export function ProjectPickerDropdown({
           </div>
         }
         search={{
+          autoFocus: true,
           onChange: setSearch,
           placeholder: t("searchByProjectTaskOrClient"),
           value: search,

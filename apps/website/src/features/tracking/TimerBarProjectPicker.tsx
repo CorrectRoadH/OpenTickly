@@ -1,4 +1,4 @@
-import { type ReactElement, useRef, useState } from "react";
+import { type ReactElement, useState } from "react";
 
 import { resolveProjectColorValue } from "../../shared/lib/project-colors.ts";
 import { ProjectsIcon } from "../../shared/ui/icons.tsx";
@@ -40,7 +40,6 @@ export function TimerBarProjectPicker({
   workspaceName: string;
 }): ReactElement {
   const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
 
   const projects = projectOptions
     .filter((p) => p.id != null && p.active !== false)
@@ -60,7 +59,14 @@ export function TimerBarProjectPicker({
   const hasProject = displayProjectId != null || displayTaskId != null;
 
   return (
-    <div className="relative" ref={containerRef}>
+    <div
+      className="relative"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setOpen(false);
+        }
+      }}
+    >
       <button
         aria-label={`Add a project${selectedProject ? `: ${selectedProject.name}` : ""}`}
         className={`flex items-center justify-center gap-1.5 rounded-md transition hover:bg-[var(--track-row-hover)] ${
@@ -71,11 +77,6 @@ export function TimerBarProjectPicker({
               : "size-9 text-[var(--track-text-muted)] hover:text-white"
         }`}
         onClick={() => setOpen((prev) => !prev)}
-        onBlur={(e) => {
-          if (!containerRef.current?.contains(e.relatedTarget as Node)) {
-            setOpen(false);
-          }
-        }}
         type="button"
       >
         {selectedProject ? (
