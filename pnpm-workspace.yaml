@@ -24,7 +24,9 @@ catalog:
   jspdf-autotable: ^5.0.9
   lucide-react: ^1.85.0
   motion: ^14.14.0
+  otpauth: ^9.4.1
   polished: ^4.3.1
+  qrcode.react: ^4.2.0
   react: ^19.3.1
   react-big-calendar: ^1.20.0
   react-compiler-runtime: ^1.0.0

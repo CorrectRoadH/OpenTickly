@@ -20,6 +20,7 @@ import { useUserPreferences } from "../../shared/query/useUserPreferences.ts";
 import { useSession } from "../../shared/session/session-context.tsx";
 import { useAutosaveForm } from "../../shared/forms/useAutosaveForm.ts";
 import { defaultPreferencesFormValues } from "./ProfilePageData.ts";
+import { ProfileTwoFactor } from "./ProfileTwoFactor.tsx";
 import { ProfileSso } from "./ProfileSso.tsx";
 import { ProfileHeroCard } from "./ProfilePagePrimitives.tsx";
 import {
@@ -153,6 +154,7 @@ export function ProfilePage(): ReactElement {
             rows={heroRows}
           />
 
+          <ProfileTwoFactor onStatusChange={() => void profileQuery.refetch()} />
           <ProfileSso workspaceId={session.currentWorkspace.id} />
           <TimerPageSection getValue={readPreference} setValue={writePreference} />
           <TimeAndDateSection getValue={readPreference} setValue={writePreference} />

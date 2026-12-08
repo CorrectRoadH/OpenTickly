@@ -11,6 +11,7 @@ import type {
   ForgotPasswordRequest,
   ResendVerificationEmailRequest,
   ResetPasswordRequest,
+  TwoFactorLoginRequest,
   VerifyEmailRequest,
   WorkspaceSsoConfigUpdate,
 } from "../api/web/index.ts";
@@ -21,6 +22,7 @@ import {
   getWebSession,
   getWorkspaceSsoConfig,
   loginWebUser,
+  loginWebUserTwoFactor,
   logoutWebUser,
   registerWebUser,
   requestPasswordReset,
@@ -49,8 +51,21 @@ export function useLoginMutation() {
     mutationFn: (request: LoginRequestDto) =>
       traceOperation("auth.login", () => unwrapWebApiResult(loginWebUser({ body: request }))),
     onSuccess: (data) => {
-      queryClient.setQueryData(sessionQueryKey, data);
+      if (!("challenge_token" in data)) {
+        queryClient.setQueryData(sessionQueryKey, data);
+      }
     },
+  });
+}
+
+export function useLoginTwoFactorMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    gcTime: 0,
+    mutationFn: (body: TwoFactorLoginRequest) =>
+      unwrapWebApiResult(loginWebUserTwoFactor({ body })),
+    onSuccess: (data) => queryClient.setQueryData(sessionQueryKey, data),
   });
 }
 

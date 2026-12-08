@@ -17,7 +17,9 @@ export function AuthPage({ mode }: AuthPageProps): ReactElement {
       badge={mode === "login" ? t("accountLogin") : t("accountRegistration")}
       title={mode === "login" ? t("logInTitle") : t("registerTitle")}
     >
-      <AuthFeature mode={mode} />
+      <div data-testid={mode === "login" ? "login-page" : "register-page"}>
+        <AuthFeature key={mode} mode={mode} />
+      </div>
       <AuthLanguageSwitcher />
     </PublicMainPanelFrame>
   );

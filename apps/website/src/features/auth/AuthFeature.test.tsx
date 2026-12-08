@@ -8,6 +8,7 @@ import { AuthFeature } from "./AuthFeature.tsx";
 
 const mockNavigate = vi.fn();
 const mockLoginMutation = vi.fn();
+const mockTwoFactorMutation = vi.fn();
 const mockRegisterMutation = vi.fn();
 const mockToastError = vi.fn();
 
@@ -31,6 +32,7 @@ vi.mock("sonner", () => ({
 
 vi.mock("../../shared/query/web-shell.ts", () => ({
   useLoginMutation: () => mockLoginMutation(),
+  useLoginTwoFactorMutation: () => mockTwoFactorMutation(),
   useRegisterMutation: () => mockRegisterMutation(),
 }));
 
@@ -91,6 +93,48 @@ describe("AuthFeature", () => {
 
     await waitFor(() => expect(mockToastError).toHaveBeenCalledWith("registerValidation"));
     expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("returns to password login when the recovery-code challenge expires", async () => {
+    mockLoginMutation.mockReturnValue({
+      isPending: false,
+      reset: vi.fn(),
+      mutateAsync: vi.fn().mockResolvedValue({
+        challenge_token: "challenge",
+        expires_at: "2099-01-01T00:00:00Z",
+        methods: ["totp", "recovery_code"],
+      }),
+    });
+    const verify = vi
+      .fn()
+      .mockRejectedValue(
+        new WebApiError("Request failed", 401, { code: "two_factor_challenge_expired" }),
+      );
+    mockTwoFactorMutation.mockReturnValue({ isPending: false, mutateAsync: verify });
+    render(<AuthFeature mode="login" />);
+    fireEvent.change(screen.getByLabelText("emailOrUsername"), {
+      target: { value: "user@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("password"), { target: { value: "test-fixture" } });
+    fireEvent.click(screen.getByRole("button", { name: "logIn" }));
+
+    expect((await screen.findByLabelText("twoFactor.totpCode")).getAttribute("autocomplete")).toBe(
+      "one-time-code",
+    );
+    expect(mockNavigate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "twoFactor.useRecovery" }));
+    fireEvent.change(screen.getByLabelText("twoFactor.recoveryCode"), {
+      target: { value: "abcde-fghjk" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "twoFactor.verify" }));
+
+    await screen.findByText("twoFactor.expired");
+    expect(screen.getByLabelText("password")).toBeTruthy();
+    expect(verify).toHaveBeenCalledWith({
+      challenge_token: "challenge",
+      method: "recovery_code",
+      code: "abcde-fghjk",
+    });
   });
 
   it("links to the SSO login screen on login", () => {

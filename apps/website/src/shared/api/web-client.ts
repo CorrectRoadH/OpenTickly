@@ -11,6 +11,14 @@ export class WebApiError extends Error {
     this.data = data;
   }
 
+  get code(): string | undefined {
+    const { data } = this;
+    if (data && typeof data === "object" && "code" in data && typeof data.code === "string") {
+      return data.code;
+    }
+    return undefined;
+  }
+
   get userMessage(): string {
     if (
       this.data != null &&
