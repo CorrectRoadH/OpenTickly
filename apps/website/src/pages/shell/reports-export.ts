@@ -1,4 +1,6 @@
 import { traceOperation } from "@opentickly/monitoring/operations";
+import { type DurationFormat, formatClockDuration } from "../../features/tracking/overview-data.ts";
+import type { ReportDetailedEntry } from "../../shared/query/report-detailed-entries.ts";
 import type { ReportsBreakdownRow } from "./reports-page-data.ts";
 
 /**
@@ -16,18 +18,53 @@ export function exportReportCsv(breakdownRows: ReportsBreakdownRow[], totalDurat
       return `${name},${client},${duration},`;
     });
     const totalRow = `Total,,${escapeCsvField(totalDuration)},`;
-    const csv = [header, ...dataRows, totalRow].join("\n");
-
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `report-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(anchor);
-    anchor.click();
-    document.body.removeChild(anchor);
-    URL.revokeObjectURL(url);
+    downloadCsv([header, ...dataRows, totalRow].join("\n"));
   });
+}
+
+/** Builds the Detailed report CSV: one line per time entry, labelled with its member. */
+export function buildDetailedReportCsv(
+  rows: ReportDetailedEntry[],
+  durationFormat: DurationFormat,
+): string {
+  const header = "User,Description,Project,Client,Start,Stop,Duration,Tags,Billable";
+  const lines = rows.map((row) =>
+    [
+      row.userName,
+      row.description,
+      row.projectName,
+      row.clientName,
+      row.start,
+      row.stop ?? "",
+      formatClockDuration(row.seconds, durationFormat),
+      row.tagNames.join(", "),
+      row.billable ? "Yes" : "No",
+    ]
+      .map(escapeCsvField)
+      .join(","),
+  );
+  return [header, ...lines].join("\n");
+}
+
+export function exportDetailedReportCsv(
+  rows: ReportDetailedEntry[],
+  durationFormat: DurationFormat,
+): void {
+  return traceOperation("report.export", () => {
+    downloadCsv(buildDetailedReportCsv(rows, durationFormat));
+  });
+}
+
+function downloadCsv(csv: string): void {
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `report-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  URL.revokeObjectURL(url);
 }
 
 function escapeCsvField(value: string): string {
