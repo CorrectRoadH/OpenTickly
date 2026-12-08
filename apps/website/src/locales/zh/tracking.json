@@ -158,6 +158,7 @@
   "noProjectLabel": "无项目",
   "invalidTime": "时间无效",
   "editTime": "编辑时间",
+  "editDuration": "编辑时长",
   "selectProjectColor": "选择项目颜色",
   "tagName": "标签名称",
   "timeEntryDescription": "时间条目描述"

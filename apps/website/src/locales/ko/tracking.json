@@ -156,6 +156,7 @@
   "noProjectLabel": "프로젝트 없음",
   "invalidTime": "유효하지 않은 시간",
   "editTime": "시간 편집",
+  "editDuration": "기간 편집",
   "selectProjectColor": "프로젝트 색상 선택",
   "tagName": "태그 이름",
   "timeEntryDescription": "시간 항목 설명"

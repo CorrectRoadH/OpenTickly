@@ -2,11 +2,13 @@ import { type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DatePickerButton } from "../../shared/ui/DatePickerButton.tsx";
-import { formatClockDuration } from "./overview-data.ts";
+import { DurationInput } from "./DurationInput.tsx";
+import type { DurationFormat } from "./overview-data.ts";
 import { buildDateInTimeZone, toTimeInputValue } from "./time-entry-editor-utils.ts";
 import { PlusIcon } from "../../shared/ui/icons.tsx";
 
 interface ManualModeComposerProps {
+  durationFormat?: DurationFormat;
   onAddTimeEntry: (start: Date, stop: Date) => void;
   timezone: string;
 }
@@ -14,9 +16,10 @@ interface ManualModeComposerProps {
 /**
  * Renders the manual mode time entry composer that replaces the live timer
  * and start/stop button. Shows start time, date picker, arrow, stop time,
- * auto-calculated duration, and an "Add time entry" button.
+ * an editable duration that moves the stop time, and an "Add time entry" button.
  */
 export function ManualModeComposer({
+  durationFormat = "improved",
   onAddTimeEntry,
   timezone,
 }: ManualModeComposerProps): ReactElement {
@@ -45,7 +48,6 @@ export function ManualModeComposer({
   const start = parseLocalDateTime(startDate, startTime, timezone);
   const stop = parseLocalDateTime(effectiveStopDate, stopTime, timezone);
   const durationSeconds = start && stop ? (stop.getTime() - start.getTime()) / 1000 : 0;
-  const durationDisplay = formatClockDuration(Math.max(0, durationSeconds));
 
   const handleAdd = () => {
     if (start && stop && durationSeconds > 0) onAddTimeEntry(start, stop);
@@ -100,12 +102,19 @@ export function ManualModeComposer({
         />
       </div>
 
-      <span
-        className="min-w-[56px] text-center text-[12px] tabular-nums text-[var(--track-text-muted)]"
-        data-testid="manual-duration"
-      >
-        {durationDisplay}
-      </span>
+      <DurationInput
+        ariaLabel={t("editDuration")}
+        className="h-8 w-[84px] rounded border border-[var(--track-border)] bg-transparent px-2 text-center text-[12px] tabular-nums text-white outline-none transition focus:border-white"
+        format={durationFormat}
+        onCommit={(seconds) => {
+          if (!start) return;
+          const nextStop = new Date(start.getTime() + seconds * 1000);
+          setStopTime(toTimeInputValue(nextStop, timezone));
+          setStopDate(formatDateISO(nextStop, timezone));
+        }}
+        seconds={Math.max(0, durationSeconds)}
+        testId="manual-duration"
+      />
 
       <button
         aria-label={t("addTimeEntry")}

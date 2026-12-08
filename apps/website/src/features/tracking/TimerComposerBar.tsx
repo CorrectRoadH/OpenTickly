@@ -255,6 +255,7 @@ export function TimerComposerBar({
       <div className="ml-auto flex shrink-0 items-center gap-3">
         {timerInputMode === "manual" && composer.runningEntry == null ? (
           <ManualModeComposer
+            durationFormat={preferences.durationFormat}
             onAddTimeEntry={(start, stop) => {
               const durationSec = Math.round((stop.getTime() - start.getTime()) / 1000);
               void createTimeEntryMutation.mutateAsync({

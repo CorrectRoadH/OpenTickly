@@ -156,6 +156,7 @@
   "noProjectLabel": "Aucun projet",
   "invalidTime": "Heure invalide",
   "editTime": "Modifier l'heure",
+  "editDuration": "Modifier la durée",
   "selectProjectColor": "Sélectionner la couleur du projet",
   "tagName": "Nom de l'étiquette",
   "timeEntryDescription": "Description de l'entrée de temps"

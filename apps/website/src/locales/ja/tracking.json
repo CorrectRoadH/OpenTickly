@@ -156,6 +156,7 @@
   "noProjectLabel": "プロジェクトなし",
   "invalidTime": "無効な時刻",
   "editTime": "時刻を編集",
+  "editDuration": "時間を編集",
   "selectProjectColor": "プロジェクト色を選択",
   "tagName": "タグ名",
   "timeEntryDescription": "タイムエントリの説明"

@@ -157,6 +157,7 @@
   "noProjectLabel": "Brak projektu",
   "invalidTime": "Nieprawidłowy czas",
   "editTime": "Edytuj czas",
+  "editDuration": "Edytuj czas trwania",
   "selectProjectColor": "Wybierz kolor projektu",
   "tagName": "Nazwa tagu",
   "timeEntryDescription": "Opis wpisu czasu"
