@@ -296,9 +296,6 @@ catalogs:
     workbox-strategies:
       specifier: ^7.4.1
       version: 7.4.1
-    workbox-window:
-      specifier: ^7.4.1
-      version: 7.4.1
     zustand:
       specifier: ^5.1.0
       version: 5.1.0
@@ -637,9 +634,6 @@ importers:
         specifier: 'catalog:'
         version: 7.4.1
       workbox-strategies:
-        specifier: 'catalog:'
-        version: 7.4.1
-      workbox-window:
         specifier: 'catalog:'
         version: 7.4.1
 

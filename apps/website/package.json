@@ -70,7 +70,6 @@
     "workbox-expiration": "catalog:",
     "workbox-precaching": "catalog:",
     "workbox-routing": "catalog:",
-    "workbox-strategies": "catalog:",
-    "workbox-window": "catalog:"
+    "workbox-strategies": "catalog:"
   }
 }
