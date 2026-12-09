@@ -1,24 +1,29 @@
-import { type ReactElement, useRef, useState } from "react";
+import { type ReactElement, useState } from "react";
 
 import { parseDurationInput } from "./duration-input.ts";
 import { type DurationFormat, formatClockDuration } from "./overview-data.ts";
 
+export type DurationCommitTrigger = "blur" | "enter";
+
 type DurationInputProps = {
   ariaLabel: string;
+  borderClassName?: string;
   className: string;
   format: DurationFormat;
-  onCommit: (seconds: number) => void;
+  onCommit: (seconds: number, trigger: DurationCommitTrigger) => void;
   seconds: number;
   testId?: string;
 };
 
 /**
  * Editable duration field: shows the formatted duration and, on Enter or blur,
- * commits a typed duration such as `1.2`, `90`, `1:30` or `1h 30m`.
- * Escape cancels. Rejected input keeps the previous value and flags the field.
+ * commits a typed duration such as `1.2`, `25`, `1:30`, `1h30` or `1h 30m`.
+ * On Enter, invalid input stays in place with `aria-invalid="true"` so the user
+ * can fix a typo. On blur or Escape, invalid input reverts and clears the error.
  */
 export function DurationInput({
   ariaLabel,
+  borderClassName = "",
   className,
   format,
   onCommit,
@@ -27,50 +32,65 @@ export function DurationInput({
 }: DurationInputProps): ReactElement {
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
-  const cancelledRef = useRef(false);
+  const display = formatClockDuration(seconds, format);
 
-  function commit(text: string) {
+  function reset() {
     setDraft(null);
-    if (cancelledRef.current) {
-      cancelledRef.current = false;
+    setInvalid(false);
+  }
+
+  function commit(trigger: DurationCommitTrigger) {
+    if (draft === null) return;
+
+    if (draft.trim() === display) {
+      reset();
+      if (trigger === "enter" && seconds > 0) onCommit(seconds, trigger);
       return;
     }
-    const parsed = parseDurationInput(text);
-    setInvalid(parsed === null);
-    if (parsed !== null) onCommit(parsed);
+
+    const parsed = parseDurationInput(draft);
+    if (parsed === null) {
+      if (trigger === "enter") {
+        setInvalid(true);
+      } else {
+        reset();
+      }
+      return;
+    }
+
+    reset();
+    onCommit(parsed, trigger);
   }
 
   return (
     <input
       aria-invalid={invalid}
       aria-label={ariaLabel}
-      className={`${className} ${invalid ? "border-rose-400" : ""}`}
+      className={`${className} ${invalid ? "border-rose-400 focus:border-rose-400" : borderClassName}`}
       data-testid={testId}
-      onBlur={(event) => {
-        if (draft !== null) commit(event.currentTarget.value);
-      }}
+      onBlur={() => commit("blur")}
       onChange={(event) => {
         setDraft(event.target.value);
         setInvalid(false);
       }}
       onFocus={(event) => {
-        setDraft(event.currentTarget.value);
+        setDraft(display);
         event.currentTarget.select();
       }}
       onKeyDown={(event) => {
         if (event.key === "Enter") {
           event.preventDefault();
-          event.currentTarget.blur();
-        } else if (event.key === "Escape") {
+          event.stopPropagation();
+          commit("enter");
+        } else if (event.key === "Escape" && (draft !== null || invalid)) {
           event.preventDefault();
           event.stopPropagation();
-          cancelledRef.current = true;
-          event.currentTarget.blur();
+          reset();
         }
       }}
       spellCheck={false}
       type="text"
-      value={draft ?? formatClockDuration(seconds, format)}
+      value={draft ?? display}
     />
   );
 }

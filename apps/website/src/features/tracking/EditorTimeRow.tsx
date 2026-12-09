@@ -56,6 +56,11 @@ export function EditorTimeRow(): ReactElement {
     onStopTimeChange(nextDate);
   }
 
+  function applyEditedDuration(seconds: number) {
+    dispatch({ type: "SET_TIME_INPUT_ERROR", error: null });
+    onStopTimeChange(new Date(start.getTime() + seconds * 1000));
+  }
+
   return (
     <div className="mt-5">
       <div className="relative min-w-0 overflow-visible">
@@ -130,9 +135,10 @@ export function EditorTimeRow(): ReactElement {
           {stop ? (
             <DurationInput
               ariaLabel={t("editDuration")}
-              className="h-[38px] w-[84px] shrink-0 rounded-[10px] border border-[var(--track-control-border-contrast)] bg-[var(--track-control-surface)] px-2 text-center text-[12px] font-semibold tabular-nums text-[var(--track-text)] outline-none transition hover:border-[var(--track-overlay-text-soft)] focus:border-[var(--track-accent-secondary)]"
+              borderClassName="border-[var(--track-control-border-contrast)] hover:border-[var(--track-overlay-text-soft)] focus:border-[var(--track-accent-secondary)]"
+              className="h-[38px] w-[84px] shrink-0 rounded-[10px] border bg-[var(--track-control-surface)] px-2 text-center text-[12px] font-semibold tabular-nums text-[var(--track-text)] outline-none transition"
               format={durationFormat}
-              onCommit={(seconds) => onStopTimeChange(new Date(start.getTime() + seconds * 1000))}
+              onCommit={applyEditedDuration}
               seconds={durationSeconds}
               testId="time-entry-editor-duration-input"
             />
