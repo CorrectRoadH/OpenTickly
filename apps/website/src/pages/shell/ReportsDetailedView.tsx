@@ -13,6 +13,12 @@ type ReportsDetailedViewProps = {
   rows: ReportDetailedEntry[];
 };
 
+function formatDate(isoString: string): string {
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return "-";
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
 export function ReportsDetailedView({
   isError,
   isPending,
@@ -99,8 +105,8 @@ function DetailedRow({ entry }: { entry: ReportDetailedEntry }): ReactElement {
       <td className="px-4 py-3 text-right tabular-nums">
         {formatClockDuration(entry.seconds, durationFormat)}
       </td>
-      <td className="px-4 py-3 tabular-nums text-[var(--track-text-muted)]">
-        {formatTimeHHMM(entry.start)}
+      <td className="whitespace-nowrap px-4 py-3 tabular-nums text-[var(--track-text-muted)]">
+        {formatDate(entry.start)} {formatTimeHHMM(entry.start)}
       </td>
       <td className="px-4 py-3 tabular-nums text-[var(--track-text-muted)]">
         {formatTimeHHMM(entry.stop)}

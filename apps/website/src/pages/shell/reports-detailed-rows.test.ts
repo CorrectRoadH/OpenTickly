@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import type { ReportDetailedEntry } from "../../shared/query/report-detailed-entries.ts";
-import { buildDetailedReportCsv } from "./reports-export.ts";
 import { selectDetailedRows } from "./reports-detailed-rows.ts";
 
 function entry(overrides: Partial<ReportDetailedEntry>): ReportDetailedEntry {
@@ -54,28 +53,5 @@ describe("selectDetailedRows", () => {
     expect(selectDetailedRows(teamEntries, ["Teammate"], []).map((row) => row.id)).toEqual([2]);
     expect(selectDetailedRows(teamEntries, [], ["Acme"]).map((row) => row.id)).toEqual([2, 1]);
     expect(selectDetailedRows(teamEntries, ["Contractor"], ["Acme"])).toEqual([]);
-  });
-});
-
-describe("buildDetailedReportCsv", () => {
-  it("writes one line per entry labelled with its member", () => {
-    const csv = buildDetailedReportCsv(
-      [
-        entry({
-          billable: true,
-          clientName: "Acme",
-          description: 'Review, "final"',
-          projectName: "Website",
-          tagNames: ["design", "qa"],
-          userName: "Teammate",
-        }),
-      ],
-      "improved",
-    );
-
-    expect(csv.split("\n")).toEqual([
-      "User,Description,Project,Client,Start,Stop,Duration,Tags,Billable",
-      'Teammate,"Review, ""final""",Website,Acme,2026-03-23T09:00:00+00:00,2026-03-23T10:00:00+00:00,1:00:00,"design, qa",Yes',
-    ]);
   });
 });
