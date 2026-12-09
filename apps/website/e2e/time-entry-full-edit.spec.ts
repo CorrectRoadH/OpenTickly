@@ -133,7 +133,9 @@ test.describe("Story: full time entry editing from calendar", () => {
     await timeInput.press("Enter");
 
     // Duration should update (9:00 to 11:30 = 2h30m)
-    await expect(dialog.locator(`text=${expectedDuration(9000)}`)).toBeVisible();
+    await expect(dialog.getByTestId("time-entry-editor-duration-input")).toHaveValue(
+      expectedDuration(9000),
+    );
 
     // Save
     await dialog.getByRole("button", { name: "Save" }).click();
