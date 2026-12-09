@@ -324,6 +324,9 @@ export function useAddProjectMemberMutation(workspaceId: number) {
         queryKey: ["project-members", workspaceId, variables.projectId],
       });
       await queryClient.invalidateQueries({
+        queryKey: ["project-users-all", workspaceId],
+      });
+      await queryClient.invalidateQueries({
         queryKey: ["projects", workspaceId],
       });
     },

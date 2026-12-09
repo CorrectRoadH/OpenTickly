@@ -13,7 +13,7 @@ export function ProjectAddMemberDialogHost({
 }): ReactElement | null {
   const project = useProjectMemberDialogStore((state) => state.project);
 
-  useEffect(() => closeProjectMemberDialog, []);
+  useEffect(() => closeProjectMemberDialog, [workspaceId]);
 
   if (project == null) return null;
 

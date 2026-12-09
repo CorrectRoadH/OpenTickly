@@ -35,7 +35,8 @@ export function ProjectAddMemberDialog({
   );
   const searchTerm = search.trim().toLocaleLowerCase();
   const availableUsers = (usersQuery.data ?? []).filter((user) => {
-    if (user.id == null || user.inactive === true || user.is_active === false) return false;
+    if (user.id == null || user.id <= 0 || user.inactive === true || user.is_active === false)
+      return false;
     if (assignedUserIds.has(user.id)) return false;
     return (
       !searchTerm ||
