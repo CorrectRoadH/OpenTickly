@@ -1,5 +1,5 @@
 /* @vitest-environment jsdom */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { toast } from "sonner";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -11,6 +11,7 @@ const mockUseUpdateTimeEntryMutation = vi.fn();
 const mockUseDeleteTimeEntryMutation = vi.fn();
 const mockUseProjectsQuery = vi.fn();
 const mockUseTagsQuery = vi.fn();
+const mockUseTasksQuery = vi.fn();
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({
@@ -39,7 +40,7 @@ vi.mock("../../shared/query/web-shell.ts", () => ({
   useDeleteTimeEntryMutation: () => mockUseDeleteTimeEntryMutation(),
   useProjectsQuery: (...args: unknown[]) => mockUseProjectsQuery(...args),
   useTagsQuery: (...args: unknown[]) => mockUseTagsQuery(...args),
-  useTasksQuery: () => ({ data: { data: [] } }),
+  useTasksQuery: (...args: unknown[]) => mockUseTasksQuery(...args),
 }));
 
 vi.mock("../../shared/query/useUserPreferences.ts", () => ({
@@ -76,6 +77,7 @@ describe("MobileTimeEntryEditor — modal closes instantly, mutation runs in bac
     });
     mockUseProjectsQuery.mockReturnValue({ data: [] });
     mockUseTagsQuery.mockReturnValue({ data: [] });
+    mockUseTasksQuery.mockReturnValue({ data: { data: [] } });
   });
 
   it("calls onClose synchronously when Save is tapped, without awaiting the server", () => {
@@ -149,5 +151,44 @@ describe("MobileTimeEntryEditor — modal closes instantly, mutation runs in bac
     fireEvent.click(screen.getByRole("button", { name: "deleteThisTimeEntry" }));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("failedToDeleteTimeEntry"));
+  });
+
+  it("exposes the editor, its pickers, and the time sheet as labelled modal dialogs", () => {
+    mockUseUpdateTimeEntryMutation.mockReturnValue({ mutateAsync: vi.fn(), isPending: false });
+    mockUseDeleteTimeEntryMutation.mockReturnValue({ mutateAsync: vi.fn(), isPending: false });
+
+    render(<MobileTimeEntryEditor entry={entry} onClose={vi.fn()} />);
+    expect(screen.getByRole("dialog", { name: "editEntry" })).toHaveAttribute("aria-modal", "true");
+
+    fireEvent.click(screen.getByTestId("mobile-project-trigger"));
+    expect(screen.getByRole("dialog", { name: "project" })).toHaveAttribute("aria-modal", "true");
+    fireEvent.click(screen.getByRole("button", { name: "closePickerLabel" }));
+
+    fireEvent.click(screen.getByTestId("mobile-start-time-trigger"));
+    expect(screen.getByRole("dialog", { name: "editStartTime" })).toHaveAttribute(
+      "aria-modal",
+      "true",
+    );
+  });
+
+  it("does not show noMatches when a search matches a task name", () => {
+    mockUseProjectsQuery.mockReturnValue({
+      data: [{ id: 10, name: "Alpha", active: true, color: "#00ff00" }],
+    });
+    mockUseTasksQuery.mockReturnValue({
+      data: { data: [{ id: 99, name: "Design Audit", project_id: 10, active: true }] },
+    });
+    mockUseUpdateTimeEntryMutation.mockReturnValue({ mutateAsync: vi.fn(), isPending: false });
+    mockUseDeleteTimeEntryMutation.mockReturnValue({ mutateAsync: vi.fn(), isPending: false });
+
+    render(<MobileTimeEntryEditor entry={entry} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByTestId("mobile-project-trigger"));
+
+    const picker = screen.getByTestId("mobile-project-picker");
+    const searchInput = within(picker).getByRole("textbox");
+    fireEvent.change(searchInput, { target: { value: "Audit" } });
+
+    expect(within(picker).getByText("Design Audit")).toBeTruthy();
+    expect(within(picker).queryByText("noMatches")).toBeNull();
   });
 });

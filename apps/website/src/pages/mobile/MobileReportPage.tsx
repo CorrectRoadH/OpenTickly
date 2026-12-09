@@ -51,7 +51,7 @@ export function MobileReportPage(): ReactElement {
   }
 
   return (
-    <div className="flex flex-col gap-3 px-4 pb-4 pt-3">
+    <div className="flex flex-col gap-3 px-4 pb-4 pt-3" data-testid="mobile-report-page">
       {/* Date picker */}
       <WeekRangePicker
         label={model?.rangeLabel ?? t("thisWeek")}

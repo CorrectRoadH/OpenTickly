@@ -99,7 +99,7 @@ export function MobileTimerComposer({
       {runningEntry ? (
         <div className="flex items-center gap-3">
           <button
-            className="min-w-0 flex-1 text-left"
+            className="min-w-0 flex-1 rounded-[6px] text-left transition active:opacity-70"
             onClick={() => setEditingEntry(runningEntry)}
             type="button"
           >
@@ -144,7 +144,7 @@ export function MobileTimerComposer({
           <div className="flex items-center gap-2">
             <div className="relative min-w-0 flex-1">
               <input
-                className="w-full rounded-[8px] border border-[var(--track-border)] bg-[var(--track-surface)] px-3 py-2 pr-9 text-[14px] text-white placeholder-[var(--track-text-muted)] outline-none focus:border-[var(--track-accent)]"
+                className="w-full rounded-[8px] border border-[var(--track-border)] bg-[var(--track-surface)] px-3 py-2 pr-10 text-[14px] text-white placeholder-[var(--track-text-muted)] outline-none focus:border-[var(--track-accent)]"
                 enterKeyHint="go"
                 onChange={(event) => setDraftDescription(event.target.value)}
                 onKeyDown={(event) => {
@@ -156,7 +156,7 @@ export function MobileTimerComposer({
               {draftDescription ? (
                 <button
                   aria-label={t("clearDraft")}
-                  className="absolute right-1 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-[var(--track-text-muted)] transition active:bg-white/5"
+                  className="absolute right-0.5 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-[var(--track-text-muted)] transition active:bg-white/5"
                   onClick={() => setDraftDescription("")}
                   type="button"
                 >

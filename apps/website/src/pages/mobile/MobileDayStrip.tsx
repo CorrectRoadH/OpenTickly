@@ -45,7 +45,7 @@ export function MobileDayStrip({
         <ChevronRightIcon className="size-4 rotate-180" />
       </button>
 
-      <div className="flex flex-1 justify-around">
+      <div className="flex min-w-0 flex-1 gap-0.5">
         {weekDays.map((day) => {
           const dayStr = day.toDateString();
           const isSelected = dayStr === selectedStr;
@@ -55,7 +55,7 @@ export function MobileDayStrip({
             <button
               key={dayStr}
               aria-pressed={isSelected}
-              className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-lg px-2.5 py-1.5 transition active:scale-95 ${
+              className={`flex min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 transition active:scale-95 ${
                 isSelected
                   ? "bg-[var(--track-accent)] text-black"
                   : isToday

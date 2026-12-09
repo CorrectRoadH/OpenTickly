@@ -16,7 +16,7 @@ export function PublicMainPanelFrame({
   title,
 }: PublicMainPanelFrameProps): ReactElement {
   return (
-    <div className="min-h-dvh bg-[var(--track-surface)] px-5 py-5 text-[var(--track-text)]">
+    <div className="min-h-dvh bg-[var(--track-surface)] px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] text-[var(--track-text)] max-sm:px-3">
       <div className="mx-auto flex min-h-[calc(100dvh-40px)] w-full max-w-[1440px] items-center justify-center overflow-hidden rounded-[18px] border-2 border-[var(--track-border)] bg-[var(--track-surface)] shadow-[var(--track-depth-shadow-rest)]">
         <main className="flex min-w-0 flex-1 flex-col items-center justify-center p-5 sm:p-8">
           <div className="mb-8 flex items-center gap-3">

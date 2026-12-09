@@ -49,5 +49,8 @@
   "failedToSaveTimeEntry": "Failed to save time entry. Try again.",
   "failedToDeleteTimeEntry": "Failed to delete time entry. Try again.",
   "passwordResetComplete": "Password updated. Sign in with your new password.",
-  "verificationEmailResent": "Verification email sent. Check your inbox."
+  "verificationEmailResent": "Verification email sent. Check your inbox.",
+  "appUpdateAvailable": "A new version of OpenTickly is available",
+  "appUpdateAvailableDescription": "Reload when you have finished your current edit.",
+  "appUpdateReload": "Reload"
 }

@@ -93,7 +93,7 @@ export function MobileCalendarDayTimeline({
       {!nowVisible ? (
         <button
           aria-label={t("scrollToNow")}
-          className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[var(--track-border)] bg-[var(--track-panel)] px-3 py-1.5 text-[12px] font-medium text-[var(--track-accent)] shadow-lg transition active:scale-95"
+          className="absolute bottom-3 left-1/2 z-20 flex min-h-9 -translate-x-1/2 items-center gap-1.5 rounded-full border border-[var(--track-border)] bg-[var(--track-panel)] px-4 py-1.5 text-[12px] font-medium text-[var(--track-accent)] shadow-lg transition active:scale-95"
           onClick={scrollToNow}
           type="button"
         >
@@ -101,7 +101,7 @@ export function MobileCalendarDayTimeline({
           {t("now")}
         </button>
       ) : null}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto">
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div
           className="relative"
           onClick={(e) => {
@@ -165,7 +165,8 @@ export function MobileCalendarDayTimeline({
                   type="button"
                   style={{
                     top: (layout.top / 60) * HOUR_HEIGHT,
-                    height: Math.max(20, (layout.height / 60) * HOUR_HEIGHT),
+                    // 24px is the WCAG 2.2 minimum touch target.
+                    height: Math.max(24, (layout.height / 60) * HOUR_HEIGHT),
                     left: `${layout.left}%`,
                     width: `${layout.width}%`,
                     backgroundColor: color,

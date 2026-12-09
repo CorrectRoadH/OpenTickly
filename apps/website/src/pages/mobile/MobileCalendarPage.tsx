@@ -74,7 +74,7 @@ export function MobileCalendarPage(): ReactElement {
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full flex-col" data-testid="mobile-calendar-page">
       <MobileDayStrip
         selectedDate={selectedDate}
         onSelectDate={handleSelectDate}

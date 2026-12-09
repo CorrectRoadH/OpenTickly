@@ -48,5 +48,8 @@
   "failedToSaveTimeEntry": "保存时间条目失败，请重试。",
   "failedToDeleteTimeEntry": "删除时间条目失败，请重试。",
   "passwordResetComplete": "密码已更新，请使用新密码登录。",
-  "verificationEmailResent": "验证邮件已发送，请检查收件箱。"
+  "verificationEmailResent": "验证邮件已发送，请检查收件箱。",
+  "appUpdateAvailable": "OpenTickly 有新版本",
+  "appUpdateAvailableDescription": "完成当前编辑后再刷新即可。",
+  "appUpdateReload": "刷新"
 }

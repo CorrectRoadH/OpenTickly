@@ -143,10 +143,10 @@ export function AppShell({ children }: AppShellProps): ReactElement {
       data-testid="app-shell"
     >
       {/* Mobile top bar -- sticky at viewport top, visible below lg */}
-      <div className="sticky top-0 z-40 flex h-[56px] items-center gap-3 border-b-2 border-[var(--track-border)] bg-[var(--track-panel)] px-4 shadow-[0_5px_0_0_var(--track-depth-border)] lg:hidden">
+      <div className="sticky top-0 z-40 box-content flex h-[56px] items-center gap-3 border-b-2 pt-[env(safe-area-inset-top)] border-[var(--track-border)] bg-[var(--track-panel)] px-4 shadow-[0_5px_0_0_var(--track-depth-border)] lg:hidden">
         <button
           aria-label={t("toggleMenu")}
-          className="flex size-8 items-center justify-center rounded-md text-[var(--track-text-muted)] transition hover:bg-white/6 hover:text-white"
+          className="-ml-1.5 flex size-11 items-center justify-center rounded-md text-[var(--track-text-muted)] transition hover:bg-white/6 hover:text-white active:bg-white/6"
           onClick={() => setMobileMenuOpen((prev) => !prev)}
           type="button"
         >
@@ -168,7 +168,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
             role="button"
             tabIndex={-1}
           />
-          <aside className="relative z-10 flex h-full w-[226px] flex-col overflow-hidden bg-[var(--track-panel)] shadow-[5px_0_0_0_var(--track-depth-border)]">
+          <aside className="relative z-10 flex h-full w-[calc(226px+env(safe-area-inset-left))] flex-col overflow-hidden bg-[var(--track-panel)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)] shadow-[5px_0_0_0_var(--track-depth-border)]">
             <div className="shrink-0 overflow-x-clip px-[6px] pb-[5px] pt-2">
               <WorkspaceSwitcher {...workspaceSwitcherProps} />
             </div>

@@ -40,7 +40,11 @@ export function MobileEntryProjectPicker({
         const query = search.trim().toLowerCase();
         const active = projects.filter((p) => p.active !== false);
         const filteredTasks = query
-          ? tasks.filter((task) => task.name.toLowerCase().includes(query))
+          ? tasks.filter(
+              (task) =>
+                task.name.toLowerCase().includes(query) &&
+                projects.some((project) => project.id === task.project_id),
+            )
           : [];
         const filtered = query
           ? active.filter((p) => {
@@ -52,7 +56,7 @@ export function MobileEntryProjectPicker({
           <>
             {query ? null : (
               <button
-                className="flex w-full items-center gap-3 px-4 py-3 text-left transition active:bg-white/4"
+                className="flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left transition active:bg-white/4"
                 onClick={() => {
                   onSelectProject(null, null);
                   onClose();
@@ -63,7 +67,7 @@ export function MobileEntryProjectPicker({
                 <span className="text-[14px] text-[var(--track-text-muted)]">{t("noProject")}</span>
               </button>
             )}
-            {query && filtered.length === 0 ? (
+            {query && filtered.length === 0 && filteredTasks.length === 0 ? (
               <p className="px-4 py-8 text-center text-[13px] text-[var(--track-text-muted)]">
                 {t("noMatches", { query: search.trim() })}
               </p>
@@ -73,7 +77,7 @@ export function MobileEntryProjectPicker({
               if (!taskProject) return null;
               return (
                 <button
-                  className="flex w-full items-center gap-3 px-4 py-3 text-left transition active:bg-white/4"
+                  className="flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left transition active:bg-white/4"
                   key={`task-${task.id}`}
                   onClick={() => {
                     onSelectProject(task.project_id, task.id);
@@ -100,7 +104,7 @@ export function MobileEntryProjectPicker({
             })}
             {filtered.map((p) => (
               <button
-                className={`flex w-full items-center gap-3 px-4 py-3 text-left transition active:bg-white/4 ${
+                className={`flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left transition active:bg-white/4 ${
                   p.id === projectId ? "bg-white/4" : ""
                 }`}
                 key={p.id}
@@ -175,7 +179,7 @@ export function MobileEntryTagPicker({
               const active = tagIds.includes(tag.id);
               return (
                 <button
-                  className={`flex w-full items-center gap-3 px-4 py-3 text-left transition active:bg-white/4 ${
+                  className={`flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left transition active:bg-white/4 ${
                     active ? "bg-white/4" : ""
                   }`}
                   key={tag.id}

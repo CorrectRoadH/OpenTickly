@@ -20,6 +20,7 @@ import {
   MobileShell,
   MobileTimerPage,
 } from "./route-tree-lazy-pages.tsx";
+import { prefersMobileShell } from "../shared/lib/mobile-shell.ts";
 
 // Fallback for the per-tab Suspense boundaries. Sized to the tab content area
 // (NOT full screen) so the composer bar and bottom nav stay visible while the
@@ -75,7 +76,7 @@ export const mobileMeRoute = createRoute({
 /* ---------- route components ---------- */
 
 function MobileLayoutRouteComponent() {
-  if (typeof window !== "undefined" && window.innerWidth >= 768) {
+  if (!prefersMobileShell()) {
     return <Navigate replace to="/timer" />;
   }
 

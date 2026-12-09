@@ -48,5 +48,8 @@
   "failedToSaveTimeEntry": "Échec de l'enregistrement de l'entrée de temps. Réessayez.",
   "failedToDeleteTimeEntry": "Échec de la suppression de l'entrée de temps. Réessayez.",
   "passwordResetComplete": "Mot de passe mis à jour. Connectez-vous avec votre nouveau mot de passe.",
-  "verificationEmailResent": "E-mail de vérification envoyé. Vérifiez votre boîte de réception."
+  "verificationEmailResent": "E-mail de vérification envoyé. Vérifiez votre boîte de réception.",
+  "appUpdateAvailable": "Une nouvelle version d'OpenTickly est disponible",
+  "appUpdateAvailableDescription": "Rechargez une fois votre modification en cours terminée.",
+  "appUpdateReload": "Recharger"
 }

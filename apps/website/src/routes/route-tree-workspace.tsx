@@ -20,6 +20,7 @@ import {
   WorkspaceReportsPage,
   WorkspaceTimerPage,
 } from "./route-tree-lazy-pages.tsx";
+import { prefersMobileShell } from "../shared/lib/mobile-shell.ts";
 
 /* ---------- tracking routes ---------- */
 
@@ -136,7 +137,7 @@ function WorkspaceTimerRouteComponent() {
     select: (state) => state.location.search as ParsedTimerSearch,
   });
 
-  if (typeof window !== "undefined" && window.innerWidth < 768) {
+  if (prefersMobileShell()) {
     return <Navigate replace to="/m/timer" />;
   }
 

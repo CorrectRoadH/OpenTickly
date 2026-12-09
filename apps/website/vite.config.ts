@@ -72,44 +72,14 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         injectRegister: false,
-        registerType: "autoUpdate",
         strategies: "injectManifest",
         srcDir: "src",
         filename: "sw.ts",
-        includeAssets: ["favicon.svg", "apple-touch-icon.png"],
-        manifest: {
-          id: "/",
-          name: "OpenTickly",
-          short_name: "OpenTickly",
-          description: "Open-source time tracking",
-          start_url: "/m/timer",
-          scope: "/",
-          display: "standalone",
-          orientation: "portrait",
-          theme_color: "#1a1a2e",
-          background_color: "#1a1a2e",
-          categories: ["productivity", "business"],
-          icons: [
-            {
-              src: "pwa-192x192.png",
-              sizes: "192x192",
-              type: "image/png",
-            },
-            {
-              src: "pwa-512x512.png",
-              sizes: "512x512",
-              type: "image/png",
-            },
-            {
-              src: "pwa-maskable-512x512.png",
-              sizes: "512x512",
-              type: "image/png",
-              purpose: "maskable",
-            },
-          ],
-        },
+        // The manifest is the static public/manifest.webmanifest, linked from
+        // index.html, so dev, preview and production serve the same file.
+        manifest: false,
         injectManifest: {
-          globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+          globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2,webmanifest}"],
           // The onboarding screenshots (~3MB of PNGs) are only ever seen once,
           // by users who have not completed onboarding. Precaching them for
           // every visitor wastes bandwidth; let them load on demand instead.

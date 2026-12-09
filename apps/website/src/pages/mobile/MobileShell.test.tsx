@@ -58,4 +58,26 @@ describe("MobileShell", () => {
 
     expect(outletRender).toHaveBeenCalledOnce();
   });
+
+  test("drives the visual-viewport frame while mounted and clears it on unmount", () => {
+    const viewport = Object.assign(new EventTarget(), { height: 420, offsetTop: 60, scale: 1 });
+    const original = Object.getOwnPropertyDescriptor(window, "visualViewport");
+    Object.defineProperty(window, "visualViewport", { configurable: true, value: viewport });
+    const root = document.documentElement;
+    Object.defineProperty(root, "clientHeight", { configurable: true, value: 844 });
+    try {
+      const { unmount } = render(<MobileShell />);
+      expect(root.style.getPropertyValue("--visual-viewport-height")).toBe("420px");
+      expect(root.style.getPropertyValue("--visual-viewport-top")).toBe("60px");
+      expect(root.hasAttribute("data-keyboard-open")).toBe(true);
+
+      unmount();
+      expect(root.style.getPropertyValue("--visual-viewport-height")).toBe("");
+      expect(root.hasAttribute("data-keyboard-open")).toBe(false);
+    } finally {
+      if (original) Object.defineProperty(window, "visualViewport", original);
+      else Reflect.deleteProperty(window, "visualViewport");
+      Reflect.deleteProperty(root, "clientHeight");
+    }
+  });
 });

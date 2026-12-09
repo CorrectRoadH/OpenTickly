@@ -104,7 +104,7 @@ export function WeekRangePicker({
           aria-expanded={isOpen}
           aria-haspopup="dialog"
           aria-label={`${label}. Press Enter to open date picker.`}
-          className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-[8px] px-3 text-left transition hover:bg-[var(--track-row-hover)]"
+          className="flex min-w-0 flex-1 items-center justify-center gap-2 rounded-[8px] px-3 text-left transition hover:bg-[var(--track-row-hover)] pointer-coarse:min-h-8 pointer-coarse:active:bg-[var(--track-row-hover)]"
           onClick={() => setIsOpen((current) => !current)}
           onKeyDown={(event) => {
             if (event.key === "Enter" || event.key === " ") {
@@ -135,7 +135,7 @@ export function WeekRangePicker({
         <div
           aria-label={t("selectDateRange")}
           aria-modal="false"
-          className={`absolute left-0 top-[calc(100%+8px)] z-30 rounded-[12px] border border-[var(--track-border)] bg-[var(--track-surface)] p-4 shadow-[0_18px_48px_var(--track-shadow-elevated)] ${hasSidebar ? "w-[480px]" : "w-[320px]"}`}
+          className={`absolute left-0 top-[calc(100%+8px)] z-30 max-w-[calc(100vw-2rem)] rounded-[12px] border border-[var(--track-border)] bg-[var(--track-surface)] p-4 shadow-[0_18px_48px_var(--track-shadow-elevated)] ${hasSidebar ? "w-[480px]" : "w-[320px]"}`}
           data-testid="week-range-dialog"
           role="dialog"
         >

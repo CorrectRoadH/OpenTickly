@@ -24,7 +24,20 @@ export function AppProviders({ queryClient, router }: AppProvidersProps): ReactE
   );
 }
 
+// Keep phone toasts clear of the status bar and home indicator.
+const MOBILE_TOAST_OFFSET = {
+  bottom: "calc(16px + env(safe-area-inset-bottom))",
+  top: "calc(16px + env(safe-area-inset-top))",
+};
+
 function AppToaster(): ReactElement {
   const { resolvedTheme } = useTheme();
-  return <Toaster position="bottom-right" richColors theme={resolvedTheme} />;
+  return (
+    <Toaster
+      mobileOffset={MOBILE_TOAST_OFFSET}
+      position="bottom-right"
+      richColors
+      theme={resolvedTheme}
+    />
+  );
 }

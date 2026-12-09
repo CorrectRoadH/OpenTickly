@@ -3,6 +3,7 @@ import type { OrganizationSettingsSection } from "../url-state/organization-sett
 import { buildProjectsListPath } from "../url-state/projects-location.ts";
 import { buildWorkspaceSettingsPath } from "../url-state/workspace-settings-location.ts";
 import { buildOrganizationSettingsPath as _buildOrgSettingsPath } from "../url-state/organization-settings-location.ts";
+import { prefersMobileShell } from "./mobile-shell.ts";
 
 export function buildOverviewPath(): string {
   return "/overview";
@@ -60,7 +61,7 @@ export function buildOrganizationSettingsPathWithSection(
 export { buildOrganizationSettingsPath } from "../url-state/organization-settings-location.ts";
 
 export function resolveHomePath(): string {
-  if (typeof window !== "undefined" && window.innerWidth < 768) {
+  if (prefersMobileShell()) {
     return "/m/timer";
   }
   return buildTimerPath();

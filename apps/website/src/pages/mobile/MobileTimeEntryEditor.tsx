@@ -1,7 +1,7 @@
-import { useTranslation } from "react-i18next";
 import { type ReactElement, useState } from "react";
-import { toast } from "sonner";
+import { useTranslation } from "react-i18next";
 import { ChevronRight } from "lucide-react";
+import { toast } from "sonner";
 
 import type { GithubComTogglTogglApiInternalModelsTimeEntry } from "../../shared/api/generated/public-track/types.gen.ts";
 import { resolveTimeEntryProjectId } from "../../features/tracking/time-entry-ids.ts";
@@ -10,8 +10,8 @@ import { useUserPreferences } from "../../shared/query/useUserPreferences.ts";
 import {
   useDeleteTimeEntryMutation,
   useProjectsQuery,
-  useTasksQuery,
   useTagsQuery,
+  useTasksQuery,
   useUpdateTimeEntryMutation,
 } from "../../shared/query/web-shell.ts";
 import { useSession } from "../../shared/session/session-context.tsx";
@@ -111,8 +111,11 @@ export function MobileTimeEntryEditor({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col bg-[var(--track-surface)] pb-[env(safe-area-inset-bottom)] text-[var(--track-text)]"
+      aria-label={t("editEntry")}
+      aria-modal="true"
+      className="visual-viewport-frame safe-area-x z-50 flex flex-col bg-[var(--track-surface)] pb-[env(safe-area-inset-bottom)] text-[var(--track-text)] keyboard-open:pb-0"
       data-testid="mobile-time-entry-editor"
+      role="dialog"
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
       {projectPickerOpen ? (
@@ -172,11 +175,12 @@ export function MobileTimeEntryEditor({
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="border-b border-[var(--track-border)] px-4 py-3">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        {/* Description */}
+        <div className="border-b border-[var(--track-border)] px-4">
           <input
             aria-label={t("timeEntryDescription")}
-            className="w-full bg-transparent text-[15px] text-white placeholder-[var(--track-text-muted)] outline-none"
+            className="w-full bg-transparent py-3 text-[15px] text-white placeholder-[var(--track-text-muted)] outline-none"
             enterKeyHint="done"
             onChange={(e) => setDescription(e.target.value)}
             onKeyDown={(e) => {
@@ -192,7 +196,7 @@ export function MobileTimeEntryEditor({
 
         <FieldRow label={t("project")}>
           <button
-            className="flex min-w-0 flex-1 items-center justify-end gap-2"
+            className="flex min-w-0 flex-1 items-center justify-end gap-2 self-stretch transition active:opacity-70"
             data-testid="mobile-project-trigger"
             onClick={() => setProjectPickerOpen(true)}
             type="button"
@@ -218,7 +222,7 @@ export function MobileTimeEntryEditor({
 
         <FieldRow label={t("tags")}>
           <button
-            className="flex min-w-0 flex-1 items-center justify-end gap-2"
+            className="flex min-w-0 flex-1 items-center justify-end gap-2 self-stretch transition active:opacity-70"
             data-testid="mobile-tag-trigger"
             onClick={() => setTagPickerOpen(true)}
             type="button"
@@ -280,8 +284,8 @@ export function MobileTimeEntryEditor({
 
 function FieldRow({ children, label }: { children: ReactElement; label: string }): ReactElement {
   return (
-    <div className="flex items-center justify-between border-b border-[var(--track-border)] px-4 py-3">
-      <span className="text-[13px] text-[var(--track-text-muted)]">{label}</span>
+    <div className="flex min-h-12 items-center justify-between gap-3 border-b border-[var(--track-border)] px-4">
+      <span className="shrink-0 text-[13px] text-[var(--track-text-muted)]">{label}</span>
       {children}
     </div>
   );

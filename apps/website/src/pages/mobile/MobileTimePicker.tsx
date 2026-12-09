@@ -36,15 +36,22 @@ export function MobileTimePicker({
 
   return (
     <div
-      className="fixed inset-0 z-[70] flex flex-col justify-end bg-black/60"
+      className="visual-viewport-frame z-[70] flex flex-col justify-end overscroll-none bg-black/60"
       data-testid={testId}
       onClick={onClose}
       role="presentation"
     >
       <div
         className="flex flex-col rounded-t-[16px] border-t border-[var(--track-border)] bg-[var(--track-surface-raised)] shadow-[0_-8px_24px_rgba(0,0,0,0.45)]"
+        aria-label={title}
+        aria-modal="true"
         onClick={(e) => e.stopPropagation()}
-        style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+        role="dialog"
+        style={{
+          paddingBottom: "env(safe-area-inset-bottom)",
+          paddingLeft: "env(safe-area-inset-left)",
+          paddingRight: "env(safe-area-inset-right)",
+        }}
       >
         {/* Grab handle — visual affordance that this is a dismissible sheet */}
         <div className="flex h-2 shrink-0 items-center justify-center pt-2">
@@ -169,7 +176,7 @@ function WheelColumn({
   return (
     <div
       aria-label={ariaLabel}
-      className="relative w-[72px] overflow-y-auto [&::-webkit-scrollbar]:hidden"
+      className="relative w-[72px] overflow-y-auto overscroll-contain [&::-webkit-scrollbar]:hidden"
       data-testid={testId}
       onScroll={handleScroll}
       ref={ref}
