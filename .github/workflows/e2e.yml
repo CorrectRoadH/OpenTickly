@@ -72,6 +72,7 @@ jobs:
           REDIS_URL: redis://127.0.0.1:6379/0
           OPENTOGGL_FILESTORE_NAMESPACE: opentoggl
           OPENTOGGL_JOBS_QUEUE_NAME: default
+          OPENTOGGL_TOTP_ENCRYPTION_KEY: b3BlbnRpY2tseS1jaS1lMmUtdG90cC10ZXN0LWtleSE=
         run: |
           /tmp/opentoggl &
           sleep 5

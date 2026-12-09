@@ -69,9 +69,12 @@ func NewTOTPKey(email string) (*otp.Key, error) {
 func MatchTOTPStep(secret, code string, now time.Time, lastUsed *int64) (int64, bool) {
 	current := now.Unix() / totpPeriod
 	options := totp.ValidateOpts{Period: totpPeriod, Digits: otp.DigitsSix, Algorithm: otp.AlgorithmSHA1}
-	for _, step := range [...]int64{current, current + 1, current - 1} {
+	for _, step := range [...]int64{current - 1, current, current + 1} {
+		if lastUsed != nil && step <= *lastUsed {
+			continue
+		}
 		if valid, _ := totp.ValidateCustom(code, secret, time.Unix(step*totpPeriod, 0), options); valid {
-			return step, lastUsed == nil || step > *lastUsed
+			return step, true
 		}
 	}
 	return 0, false

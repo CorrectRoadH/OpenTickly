@@ -104,7 +104,11 @@ func (service *Service) LoginOrProvisionSSO(ctx context.Context, identity SSOIde
 	if err != nil {
 		return SSOLoginResult{}, err
 	}
-	return SSOLoginResult{Session: AuthenticatedSession{SessionID: sid, User: snapshotFromUser(stored.User)}, Provisioned: stored.Provisioned}, nil
+	snapshot, err := service.snapshotWithTwoFactor(ctx, stored.User)
+	if err != nil {
+		return SSOLoginResult{}, err
+	}
+	return SSOLoginResult{Session: AuthenticatedSession{SessionID: sid, User: snapshot}, Provisioned: stored.Provisioned}, nil
 }
 
 func (service *Service) newSSOUser(ctx context.Context, identity SSOIdentity) (*domain.User, error) {

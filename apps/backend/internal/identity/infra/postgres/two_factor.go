@@ -39,6 +39,11 @@ func (repo *TwoFactorRepository) Status(ctx context.Context, userID int64) (appl
 	return status, err
 }
 
+func (repo *TwoFactorRepository) DeleteChallengesByUserID(ctx context.Context, userID int64) error {
+	_, err := repo.pool.Exec(ctx, `delete from identity_two_factor_challenges where user_id = $1`, userID)
+	return err
+}
+
 func (repo *TwoFactorRepository) WithUser(ctx context.Context, userID int64, run func(*domain.User, application.TwoFactorTx) error) error {
 	return pgx.BeginFunc(ctx, repo.pool, func(tx pgx.Tx) error {
 		return withTwoFactorUser(ctx, tx, userID, "", run)
@@ -147,10 +152,23 @@ func (store twoFactorTx) ConsumeRecoveryCode(ctx context.Context, hash string, n
 	return tag.RowsAffected() == 1, err
 }
 
+const maxActiveChallengesPerUser = 5
+
 func (store twoFactorTx) CreateChallenge(ctx context.Context, hash string, now, expiresAt time.Time) error {
 	if _, err := store.tx.Exec(ctx, `
 		delete from identity_two_factor_challenges where user_id = $1 and expires_at <= $2
 	`, store.userID, now); err != nil {
+		return err
+	}
+	if _, err := store.tx.Exec(ctx, `
+		delete from identity_two_factor_challenges
+		where token_hash in (
+			select token_hash from identity_two_factor_challenges
+			where user_id = $1
+			order by created_at desc, token_hash desc
+			offset $2
+		)
+	`, store.userID, maxActiveChallengesPerUser-1); err != nil {
 		return err
 	}
 	_, err := store.tx.Exec(ctx, `

@@ -63,6 +63,7 @@ type TwoFactorRepository interface {
 	Status(context.Context, int64) (TwoFactorStatus, error)
 	WithUser(context.Context, int64, func(*domain.User, TwoFactorTx) error) error
 	WithChallenge(context.Context, string, func(*domain.User, TwoFactorTx) error) error
+	DeleteChallengesByUserID(context.Context, int64) error
 }
 
 type TwoFactorTx interface {
@@ -121,7 +122,7 @@ func (service *Service) SetupTwoFactor(ctx context.Context, userID int64, sessio
 
 func (service *Service) EnableTwoFactor(ctx context.Context, userID int64, sessionID, code string) ([]string, error) {
 	if service.totpBox == nil {
-		return nil, ErrTwoFactorSetupRequired
+		return nil, ErrTwoFactorUnavailable
 	}
 	var codes []string
 	err := service.manageTwoFactor(ctx, userID, sessionID, func(_ *domain.User, tx TwoFactorTx) error {
@@ -184,6 +185,9 @@ func (service *Service) RegenerateTwoFactorRecoveryCodes(ctx context.Context, us
 }
 
 func (service *Service) manageTwoFactor(ctx context.Context, userID int64, sessionID string, manage func(*domain.User, TwoFactorTx) error) error {
+	if service.twoFactor == nil {
+		return ErrTwoFactorUnavailable
+	}
 	return service.twoFactor.WithUser(ctx, userID, func(user *domain.User, tx TwoFactorTx) error {
 		if !user.CanAuthenticate() {
 			return ErrSessionNotFound

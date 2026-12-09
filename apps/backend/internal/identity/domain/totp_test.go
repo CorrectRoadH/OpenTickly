@@ -59,6 +59,42 @@ func TestTOTPSkewAndReplay(t *testing.T) {
 	}
 }
 
+func TestTOTPAdjacentStepCollision(t *testing.T) {
+	const (
+		secret             = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
+		firstStep    int64 = 910737
+		nextStep     int64 = 910738
+		expectedCode       = "911617"
+	)
+	firstCode, err := totp.GenerateCode(secret, time.Unix(firstStep*totpPeriod, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	nextCode, err := totp.GenerateCode(secret, time.Unix(nextStep*totpPeriod, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if firstCode != expectedCode || nextCode != expectedCode {
+		t.Fatalf("expected adjacent steps to collide on %s, got %s and %s", expectedCode, firstCode, nextCode)
+	}
+
+	atFirst := time.Unix(firstStep*totpPeriod, 0)
+	atNext := time.Unix(nextStep*totpPeriod, 0)
+
+	if step, ok := MatchTOTPStep(secret, expectedCode, atNext, nil); !ok || step != firstStep {
+		t.Fatalf("expected earliest matching step %d when unused, got (%d, %v)", firstStep, step, ok)
+	}
+	if step, ok := MatchTOTPStep(secret, expectedCode, atFirst, lo.ToPtr(firstStep)); !ok || step != nextStep {
+		t.Fatalf("expected next step %d when %d was already used at firstStep time, got (%d, %v)", nextStep, firstStep, step, ok)
+	}
+	if step, ok := MatchTOTPStep(secret, expectedCode, atNext, lo.ToPtr(firstStep)); !ok || step != nextStep {
+		t.Fatalf("expected next step %d when %d was already used at nextStep time, got (%d, %v)", nextStep, firstStep, step, ok)
+	}
+	if step, ok := MatchTOTPStep(secret, expectedCode, atNext, lo.ToPtr(nextStep)); ok {
+		t.Fatalf("expected replay rejection after step %d, got step %d", nextStep, step)
+	}
+}
+
 func TestRecoveryCodeNormalization(t *testing.T) {
 	codes := NewRecoveryCodes()
 	if len(codes) != 10 {

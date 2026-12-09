@@ -395,7 +395,7 @@ func (service *Service) ResolveBasicUser(ctx context.Context, credentials domain
 	if err != nil {
 		return UserSnapshot{}, err
 	}
-	if snapshot.TwoFactorEnabled && credentials.Password != "api_token" {
+	if snapshot.TwoFactorEnabled && !(credentials.Password == "api_token" && user.MatchesAPIToken(credentials.Username)) {
 		return UserSnapshot{}, ErrTwoFactorUseAPIToken
 	}
 	return snapshot, nil
@@ -474,7 +474,7 @@ func (service *Service) UpdateProfile(ctx context.Context, userID int64, update 
 		return UserSnapshot{}, err
 	}
 
-	return snapshotFromUser(user), nil
+	return service.snapshotWithTwoFactor(ctx, user)
 }
 
 func (service *Service) UpdateAvatar(ctx context.Context, userID int64, storageKey string) (UserSnapshot, error) {
@@ -486,7 +486,7 @@ func (service *Service) UpdateAvatar(ctx context.Context, userID int64, storageK
 	if err := service.users.Save(ctx, user); err != nil {
 		return UserSnapshot{}, err
 	}
-	return snapshotFromUser(user), nil
+	return service.snapshotWithTwoFactor(ctx, user)
 }
 
 func (service *Service) GetPreferences(ctx context.Context, userID int64, client string) (domain.Preferences, error) {
@@ -810,6 +810,15 @@ func (service *Service) ResetPassword(ctx context.Context, token string, newPass
 			"error", err.Error(),
 		)
 		return err
+	}
+	if service.twoFactor != nil {
+		if err := service.twoFactor.DeleteChallengesByUserID(ctx, user.ID()); err != nil {
+			service.logger.ErrorContext(ctx, "failed to revoke two-factor challenges after password reset",
+				"user_id", user.ID(),
+				"error", err.Error(),
+			)
+			return err
+		}
 	}
 
 	service.logger.InfoContext(ctx, "password reset complete",

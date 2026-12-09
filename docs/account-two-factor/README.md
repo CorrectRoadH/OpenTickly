@@ -17,7 +17,9 @@ are a later, separate change and must not be pre-modelled here.
   tells the client to use the API token), because it would bypass the second
   factor.
 - Email verification and password reset never disable 2FA and never issue a
-  session for a 2FA user without the second factor.
+  session for a 2FA user without the second factor. Full-session revocations
+  (password reset and SSO unlink) also delete any pending 2FA login challenges
+  for the user.
 - Enabling 2FA revokes every other session of the user (the current session
   stays). Disabling 2FA or regenerating recovery codes does not revoke sessions.
 - Accounts with an unknown random password (created through SSO) must set a
@@ -76,7 +78,8 @@ One new goose migration (next number after the current latest) plus the
    - 2FA enabled: `202 TwoFactorChallenge` `{challenge_token, expires_at,
      methods: ["totp","recovery_code"]}`, **no session cookie**. The token is 32
      random bytes, base64url, valid 5 minutes. Creating a challenge deletes that
-     user's expired challenges.
+     user's expired challenges and caps active challenges to at most 5 newest
+     per user (evicting older ones).
 2. `POST /web/v1/auth/login/two-factor` `{challenge_token, method: "totp" |
    "recovery_code", code}`.
    - Success: delete the challenge, record the TOTP step or consume the recovery
@@ -87,6 +90,14 @@ One new goose migration (next number after the current latest) plus the
    - Unknown/expired/exhausted challenge: `401 two_factor_challenge_expired`; the
      client returns to the password step.
    - The user state is rechecked (active, still 2FA-enabled) at completion.
+3. Rate limiting returns `429 rate_limited` on:
+   - `POST /web/v1/auth/login` (per-IP and per-account identifier) to throttle
+     credential stuffing and challenge minting.
+   - `POST /web/v1/auth/login/two-factor` (per-IP and per-challenge token hash)
+     to throttle second-factor verification attempts.
+   - `POST /web/v1/me/two-factor/{setup,enable,disable,recovery-codes}` (per-IP
+     and per-user/session) to throttle password and TOTP guessing from a stolen
+     session.
 
 ## Account management API (authenticated session)
 

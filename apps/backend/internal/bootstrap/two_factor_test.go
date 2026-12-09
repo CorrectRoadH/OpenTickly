@@ -138,6 +138,9 @@ func TestTwoFactorStartupWithoutKey(t *testing.T) {
 	password := webapi.TwoFactorPasswordRequest{Password: totpPassword}
 	twoFactorError(t, performJSONRequest(t, withoutKey, http.MethodPost, twoFactorAccount+"/setup", password, cookie),
 		http.StatusServiceUnavailable, "two_factor_unavailable")
+	twoFactorError(t, performJSONRequest(t, withoutKey, http.MethodPost, twoFactorAccount+"/enable",
+		webapi.TwoFactorCodeRequest{Code: "123456"}, cookie),
+		http.StatusServiceUnavailable, "two_factor_unavailable")
 	setup := twoFactorBody[webapi.TwoFactorSetup](t,
 		performJSONRequest(t, app, http.MethodPost, twoFactorAccount+"/setup", password, cookie), http.StatusOK)
 	code := generateTwoFactorTestCode(t, setup.Secret, time.Now())
