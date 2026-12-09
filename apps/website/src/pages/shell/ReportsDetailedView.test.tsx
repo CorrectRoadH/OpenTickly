@@ -42,5 +42,7 @@ describe("ReportsDetailedView", () => {
     expect(rows.map((row) => row.firstElementChild?.textContent)).toEqual(["Teammate", "Admin"]);
     expect(screen.getByRole("columnheader", { name: "member" })).toBeTruthy();
     expect(screen.getByTestId("reports-detailed-table").textContent).toContain("1:00:00");
+    const startCell = rows[0]?.children[5]?.textContent?.trim();
+    expect(startCell).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
   });
 });
