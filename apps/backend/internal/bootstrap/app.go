@@ -18,6 +18,7 @@ import (
 	httpapp "opentoggl/backend/apps/backend/internal/http"
 	identitydomain "opentoggl/backend/apps/backend/internal/identity/domain"
 	"opentoggl/backend/apps/backend/internal/log"
+	mcpserver "opentoggl/backend/apps/backend/internal/mcp"
 	"opentoggl/backend/apps/backend/internal/monitoring"
 	"opentoggl/backend/apps/backend/internal/platform"
 	"opentoggl/backend/apps/backend/internal/telemetry"
@@ -246,5 +247,28 @@ func newHTTPRouteRegistrar(cfg Config, platform *platform.Handles, pinger *telem
 		adminRoutes,
 		newFileRoutes(assembledHandlers),
 		newSAML2Routes(assembledHandlers),
+		newMCPRoutes(assembledHandlers),
 	), assembledHandlers.governanceApp, nil
+}
+
+func newMCPRoutes(handlers *routeHandlers) httpapp.RouteRegistrar {
+	return func(server *echo.Echo) {
+		mcpHandler := mcpserver.NewHandler(server, func(ctx context.Context, token string) (bool, error) {
+			_, err := handlers.identityApp.ResolveBasicUser(ctx, identitydomain.BasicCredentials{
+				Username: token,
+				Password: "api_token",
+			})
+			switch {
+			case err == nil:
+				return true, nil
+			case errors.Is(err, identitydomain.ErrInvalidCredentials),
+				errors.Is(err, identitydomain.ErrUserDeactivated),
+				errors.Is(err, identitydomain.ErrUserDeleted):
+				return false, nil
+			default:
+				return false, err
+			}
+		})
+		server.Any("/mcp", echo.WrapHandler(mcpHandler))
+	}
 }

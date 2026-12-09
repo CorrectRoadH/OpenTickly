@@ -1,0 +1,136 @@
+package mcpserver
+
+import (
+	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
+)
+
+type tokenTransport struct{ token string }
+
+func (transport tokenTransport) RoundTrip(request *http.Request) (*http.Response, error) {
+	copy := request.Clone(request.Context())
+	copy.Header.Set("Authorization", "Bearer "+transport.token)
+	return http.DefaultTransport.RoundTrip(copy)
+}
+
+func TestToolsUseExistingAPIWithCallerToken(t *testing.T) {
+	var gotMethod, gotPath, gotBody string
+	api := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		user, pass, ok := r.BasicAuth()
+		if !ok || user != "valid-token" || pass != "api_token" {
+			t.Error("API request lost caller credentials")
+		}
+		gotMethod, gotPath = r.Method, r.URL.RequestURI()
+		if r.Body != nil {
+			body, err := io.ReadAll(r.Body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			gotBody = string(body)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, `{"id":42}`)
+	})
+	handler := NewHandler(api, func(_ context.Context, token string) (bool, error) {
+		return token == "valid-token", nil
+	})
+	server := httptest.NewServer(handler)
+	defer server.Close()
+	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
+	session, err := client.Connect(t.Context(), &mcp.StreamableClientTransport{
+		Endpoint:             server.URL,
+		HTTPClient:           &http.Client{Transport: tokenTransport{token: "valid-token"}},
+		DisableStandaloneSSE: true,
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer session.Close()
+	tools, err := session.ListTools(t.Context(), nil)
+	if err != nil || len(tools.Tools) < 7 {
+		t.Fatalf("tools=%v err=%v", tools, err)
+	}
+	result, err := session.CallTool(t.Context(), &mcp.CallToolParams{
+		Name: "list_projects", Arguments: struct {
+			WorkspaceID int64 `json:"workspace_id"`
+		}{7},
+	})
+	if err != nil || result.IsError || gotMethod != http.MethodGet || gotPath != "/api/v9/workspaces/7/projects" {
+		t.Fatalf("result=%v err=%v forwarded=%s %s", result, err, gotMethod, gotPath)
+	}
+	result, err = session.CallTool(t.Context(), &mcp.CallToolParams{
+		Name: "start_timer", Arguments: struct {
+			WorkspaceID int64  `json:"workspace_id"`
+			Description string `json:"description"`
+		}{7, "Work"},
+	})
+	if err != nil || result.IsError || gotMethod != http.MethodPost || gotPath != "/api/v9/workspaces/7/time_entries" ||
+		!strings.Contains(gotBody, `"duration":-1`) || !strings.Contains(gotBody, `"created_with":"opentickly-mcp"`) {
+		t.Fatalf("start result=%v err=%v forwarded=%s %s body=%s", result, err, gotMethod, gotPath, gotBody)
+	}
+	result, err = session.CallTool(t.Context(), &mcp.CallToolParams{
+		Name: "stop_timer", Arguments: struct {
+			WorkspaceID int64 `json:"workspace_id"`
+			EntryID     int64 `json:"entry_id"`
+		}{7, 42},
+	})
+	if err != nil || result.IsError || gotMethod != http.MethodPatch || gotPath != "/api/v9/workspaces/7/time_entries/42/stop" {
+		t.Fatalf("stop result=%v err=%v forwarded=%s %s", result, err, gotMethod, gotPath)
+	}
+}
+
+func TestMCPRejectsMissingAndInvalidAPIToken(t *testing.T) {
+	handler := NewHandler(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Error("unauthenticated request reached API")
+	}), func(_ context.Context, token string) (bool, error) {
+		return token == "valid-token", nil
+	})
+	for _, test := range []struct{ user, password string }{
+		{"", ""}, {"valid-token", "wrong"}, {"wrong", "api_token"},
+	} {
+		request := httptest.NewRequest(http.MethodPost, "/mcp", nil)
+		if test.user != "" {
+			request.SetBasicAuth(test.user, test.password)
+		}
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		if response.Code != http.StatusUnauthorized {
+			t.Fatalf("status=%d, want 401", response.Code)
+		}
+	}
+}
+
+func TestMCPReturnsExistingAPIPermissionError(t *testing.T) {
+	api := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+	})
+	handler := NewHandler(api, func(_ context.Context, token string) (bool, error) {
+		return token == "valid-token", nil
+	})
+	server := httptest.NewServer(handler)
+	defer server.Close()
+	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
+	session, err := client.Connect(t.Context(), &mcp.StreamableClientTransport{
+		Endpoint:             server.URL,
+		HTTPClient:           &http.Client{Transport: tokenTransport{token: "valid-token"}},
+		DisableStandaloneSSE: true,
+	}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer session.Close()
+	result, err := session.CallTool(t.Context(), &mcp.CallToolParams{
+		Name: "list_clients", Arguments: struct {
+			WorkspaceID int64 `json:"workspace_id"`
+		}{7},
+	})
+	if err != nil || !result.IsError {
+		t.Fatalf("expected the API's 403 as an MCP tool error, result=%v err=%v", result, err)
+	}
+}
