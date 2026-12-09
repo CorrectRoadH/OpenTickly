@@ -74,9 +74,9 @@ export function useUpdateWorkspaceSettingsMutation(workspaceId: number) {
           },
         }),
       ),
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       queryClient.setQueryData(workspaceSettingsQueryKey(workspaceId), data);
-      void queryClient.invalidateQueries({
+      await queryClient.invalidateQueries({
         queryKey: sessionQueryKey,
       });
     },

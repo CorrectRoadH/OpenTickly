@@ -39,7 +39,15 @@ export function ProjectEditorDialog({
   const workspaceId = session.currentWorkspace.id;
 
   const [form, formDispatch] = useProjectForm(
-    mode === "edit" && project ? { type: "OPEN_EDIT", project } : { type: "OPEN_CREATE" },
+    mode === "edit" && project
+      ? { type: "OPEN_EDIT", project }
+      : {
+          type: "OPEN_CREATE",
+          defaults: {
+            billable: session.currentWorkspace.projectsBillableByDefault,
+            isPrivate: session.currentWorkspace.projectsPrivateByDefault,
+          },
+        },
   );
   const {
     name,
