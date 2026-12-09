@@ -7,6 +7,7 @@
 // navigation to any of these must reach the server and keep its own status.
 const SERVER_PATH_PREFIXES = [
   "/api/",
+  "/auth/",
   "/web/v1/",
   "/reports/api/",
   "/insights/api/",
@@ -16,7 +17,7 @@ const SERVER_PATH_PREFIXES = [
   "/files/",
 ] as const;
 
-const SERVER_EXACT_PATHS = new Set(["/healthz"]);
+const SERVER_EXACT_PATHS = new Set(["/healthz", "/readyz"]);
 
 /**
  * True when a navigation should be answered with the precached app shell.
@@ -55,17 +56,17 @@ export function classifyReplayResponse(status: number): ReplayOutcome {
   return "rejected";
 }
 
-export type QueueOwnership = "replay" | "keep";
+export type QueueOwnership = "replay" | "keep" | "drop";
 
 /**
  * A queued write is replayed only for the account that created it. Entries
- * from before ownership tagging carry no owner and follow the signed-in account.
+ * without an owner are dropped rather than replayed under an arbitrary account.
  */
 export function resolveQueueOwnership(
   ownerAccountId: number | undefined,
   currentAccountId: number | null,
 ): QueueOwnership {
+  if (ownerAccountId === undefined) return "drop";
   if (currentAccountId === null) return "keep";
-  if (ownerAccountId === undefined) return "replay";
   return ownerAccountId === currentAccountId ? "replay" : "keep";
 }

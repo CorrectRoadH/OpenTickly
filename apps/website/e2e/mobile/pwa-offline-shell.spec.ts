@@ -16,11 +16,23 @@ async function openLoginPage(page: Page): Promise<void> {
 }
 
 async function waitForControllingWorker(page: Page): Promise<void> {
-  const registered = await page.evaluate(async () => {
-    const registration = await navigator.serviceWorker.getRegistration();
-    return registration !== undefined;
+  await page.waitForLoadState("load");
+  // Confirm the build actually serves /sw.js (production preview does; Vite dev
+  // server does not) before waiting for registerServiceWorker() to register it.
+  const hasBuiltWorker = await page.evaluate(async () => {
+    if (!("serviceWorker" in navigator)) return false;
+    const existing = await navigator.serviceWorker.getRegistration();
+    if (existing) return true;
+    const response = await fetch("/sw.js", { cache: "no-store" }).catch(() => null);
+    const contentType = response?.headers.get("content-type") ?? "";
+    return Boolean(response?.ok && contentType.includes("javascript"));
   });
-  test.skip(!registered, "No service worker: run against a production build (vp preview).");
+  test.skip(!hasBuiltWorker, "No service worker: run against a production build (vp preview).");
+  await expect
+    .poll(() =>
+      page.evaluate(async () => (await navigator.serviceWorker.getRegistration()) !== undefined),
+    )
+    .toBe(true);
   // Resolves once the worker has installed (precached) and activated.
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;

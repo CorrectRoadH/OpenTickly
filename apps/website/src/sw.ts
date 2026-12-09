@@ -12,12 +12,7 @@ import { ExpirationPlugin } from "workbox-expiration";
 
 import type { ClientToWorkerMessage } from "./shared/pwa/sw-protocol.ts";
 import { switchAccount } from "./sw/account-store.ts";
-import {
-  broadcastSyncStatus,
-  countPendingForCurrentAccount,
-  queueFailedMutationPlugin,
-  replayMutations,
-} from "./sw/mutation-queue.ts";
+import { createWorkboxMutationQueue } from "./sw/mutation-queue.ts";
 import { isAppNavigationPath, isQueueableMutation } from "./sw/routing.ts";
 
 declare let self: ServiceWorkerGlobalScope;
@@ -79,7 +74,8 @@ cacheApi((p) => /^\/api\/v9\/workspaces\/\d+\/goals/.test(p), "api-goals");
 
 // ─── Offline writes: time-entry mutations are queued when the network fails ───
 
-const mutationStrategy = new NetworkOnly({ plugins: [queueFailedMutationPlugin] });
+const mutationQueue = createWorkboxMutationQueue();
+const mutationStrategy = new NetworkOnly({ plugins: [mutationQueue.plugin] });
 for (const method of ["POST", "PUT", "PATCH", "DELETE"] as const) {
   registerRoute(
     ({ url, request }) =>
@@ -98,20 +94,28 @@ async function handleMessage(message: ClientToWorkerMessage, port?: MessagePort)
       return;
     case "SET_ACCOUNT":
       await switchAccount(message.accountId);
-      await replayMutations().catch(() => {});
+      await mutationQueue.replayMutations().catch(() => {});
       return;
     case "SIGN_OUT":
-      await switchAccount(null);
-      await broadcastSyncStatus({ synced: 0, rejected: 0 });
+      try {
+        await switchAccount(null);
+        await mutationQueue.broadcastSyncStatus({ synced: 0, rejected: 0 });
+      } finally {
+        port?.postMessage({ type: "SIGN_OUT_ACK" });
+      }
       return;
     case "GET_SYNC_STATUS":
       port?.postMessage({
         type: "SYNC_STATUS",
-        status: { pending: await countPendingForCurrentAccount(), synced: 0, rejected: 0 },
+        status: {
+          pending: await mutationQueue.countPendingForCurrentAccount(),
+          synced: 0,
+          rejected: 0,
+        },
       });
       return;
     case "REPLAY_MUTATIONS":
-      await replayMutations().catch(() => {});
+      await mutationQueue.replayMutations().catch(() => {});
       return;
   }
 }

@@ -17,6 +17,8 @@ describe("isAppNavigationPath", () => {
 
   it.each([
     "/api/v9/me",
+    "/auth/saml2/login/1",
+    "/auth/oidc/callback",
     "/web/v1/session",
     "/reports/api/v3/workspace/1/weekly/time_entries",
     "/insights/api/v1/x",
@@ -25,6 +27,7 @@ describe("isAppNavigationPath", () => {
     "/webhooks/api/v1/subscriptions",
     "/files/avatars/1.png",
     "/healthz",
+    "/readyz",
   ])("lets server endpoint %s keep its own response", (path) => {
     expect(isAppNavigationPath(path)).toBe(false);
   });
@@ -83,12 +86,13 @@ describe("resolveQueueOwnership", () => {
     expect(resolveQueueOwnership(7, 8)).toBe("keep");
   });
 
-  it("keeps every write while nobody is signed in", () => {
+  it("keeps owned writes while nobody is signed in", () => {
     expect(resolveQueueOwnership(7, null)).toBe("keep");
-    expect(resolveQueueOwnership(undefined, null)).toBe("keep");
   });
 
-  it("lets untagged legacy writes follow the signed-in account", () => {
-    expect(resolveQueueOwnership(undefined, 7)).toBe("replay");
+  it("drops untagged ownerless writes so they never replay under another account", () => {
+    expect(resolveQueueOwnership(undefined, 7)).toBe("drop");
+    expect(resolveQueueOwnership(undefined, 8)).toBe("drop");
+    expect(resolveQueueOwnership(undefined, null)).toBe("drop");
   });
 });

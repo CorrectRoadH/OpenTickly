@@ -7,7 +7,7 @@
  */
 import type { QueryClient } from "@tanstack/react-query";
 
-import { announceAccount } from "./sw-client.ts";
+import { announceAccount, announceSignOut, onSignOutAnnounced } from "./sw-client.ts";
 import { onReplaySettled, startSyncStatusTracking } from "./sync-status.ts";
 import { setRunningTimerProbe } from "./unsaved-work.ts";
 
@@ -22,10 +22,33 @@ function readAccountId(data: unknown): number | null {
 export function connectQueryClientToPwa(client: QueryClient): void {
   let announcedAccount: number | null = null;
 
+  onSignOutAnnounced(() => {
+    announcedAccount = null;
+  });
+
   client.getQueryCache().subscribe((event) => {
-    if (event.type !== "updated" || event.query.queryHash !== SESSION_QUERY_HASH) return;
+    if (event.query.queryHash !== SESSION_QUERY_HASH) return;
+
+    if (event.type === "removed") {
+      if (announcedAccount !== null) {
+        announcedAccount = null;
+        void announceSignOut();
+      }
+      return;
+    }
+
+    if (event.type !== "updated") return;
+
     const accountId = readAccountId(event.query.state.data);
-    if (accountId === null || accountId === announcedAccount) return;
+    if (accountId === null) {
+      if (announcedAccount !== null) {
+        announcedAccount = null;
+        void announceSignOut();
+      }
+      return;
+    }
+
+    if (accountId === announcedAccount) return;
     announcedAccount = accountId;
     announceAccount(accountId);
   });

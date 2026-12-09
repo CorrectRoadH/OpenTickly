@@ -23,23 +23,32 @@ type WorkerClientsScope = {
 const workerScope = globalThis as unknown as WorkerClientsScope;
 
 type OwnerMetadata = { accountId?: number };
-// Workbox does not export its QueueEntry interface.
-type QueueEntry = Parameters<Queue["pushRequest"]>[0];
 
-const queue = new Queue(MUTATION_QUEUE_NAME, {
-  maxRetentionTime: 24 * 60, // minutes
-  onSync: () => replayMutations(),
-});
+export type QueueEntry = {
+  request: Request;
+  timestamp?: number;
+  metadata?: object;
+};
 
-let replayInFlight: Promise<void> | null = null;
+export type MutationQueueStore = {
+  getAll(): Promise<QueueEntry[]>;
+  pushRequest(entry: QueueEntry): Promise<void>;
+  shiftRequest(): Promise<QueueEntry | undefined>;
+  unshiftRequest(entry: QueueEntry): Promise<void>;
+};
 
-export const queueFailedMutationPlugin: WorkboxPlugin = {
-  fetchDidFail: async ({ request }) => {
-    const accountId = await readCurrentAccount();
-    const metadata: OwnerMetadata = accountId === null ? {} : { accountId };
-    await queue.pushRequest({ request, metadata });
-    await broadcastSyncStatus({ synced: 0, rejected: 0 });
-  },
+export type MutationQueueDeps = {
+  fetchRequest: (request: Request) => Promise<Pick<Response, "status">>;
+  postStatusToClients: (status: SyncStatus) => Promise<void>;
+  queue: MutationQueueStore;
+  readCurrentAccount: () => Promise<number | null>;
+};
+
+export type MutationQueueController = {
+  broadcastSyncStatus: (result: Pick<SyncStatus, "synced" | "rejected">) => Promise<void>;
+  countPendingForCurrentAccount: () => Promise<number>;
+  plugin: WorkboxPlugin;
+  replayMutations: () => Promise<void>;
 };
 
 function ownerOf(entry: QueueEntry): number | undefined {
@@ -47,74 +56,131 @@ function ownerOf(entry: QueueEntry): number | undefined {
   return typeof accountId === "number" ? accountId : undefined;
 }
 
-export async function countPendingForCurrentAccount(): Promise<number> {
-  const currentAccount = await readCurrentAccount();
-  const entries = await queue.getAll();
-  return entries.filter(
-    (entry) => resolveQueueOwnership(ownerOf(entry), currentAccount) === "replay",
-  ).length;
+export function createMutationQueue({
+  fetchRequest,
+  postStatusToClients,
+  queue,
+  readCurrentAccount: readAccount,
+}: MutationQueueDeps): MutationQueueController {
+  let replayInFlight: Promise<void> | null = null;
+
+  async function countPendingForCurrentAccount(): Promise<number> {
+    const currentAccount = await readAccount();
+    const entries = await queue.getAll();
+    return entries.filter(
+      (entry) => resolveQueueOwnership(ownerOf(entry), currentAccount) === "replay",
+    ).length;
+  }
+
+  async function broadcastSyncStatus(
+    result: Pick<SyncStatus, "synced" | "rejected">,
+  ): Promise<void> {
+    const status: SyncStatus = { pending: await countPendingForCurrentAccount(), ...result };
+    await postStatusToClients(status);
+  }
+
+  const plugin: WorkboxPlugin = {
+    fetchDidFail: async ({ request }) => {
+      const accountId = await readAccount();
+      // Never queue a write without a known account owner; otherwise it could
+      // never be attributed safely across account switches.
+      if (accountId === null) return;
+      const metadata: OwnerMetadata = { accountId };
+      await queue.pushRequest({ request, metadata });
+      await broadcastSyncStatus({ synced: 0, rejected: 0 });
+    },
+  };
+
+  async function replayOnce(): Promise<void> {
+    const currentAccount = await readAccount();
+    const snapshot = await queue.getAll();
+    const hasActionable = snapshot.some(
+      (entry) => resolveQueueOwnership(ownerOf(entry), currentAccount) !== "keep",
+    );
+    if (!hasActionable) {
+      await broadcastSyncStatus({ synced: 0, rejected: 0 });
+      return;
+    }
+
+    let synced = 0;
+    let rejected = 0;
+    let stopReason: string | null = null;
+    let remaining = snapshot.length;
+
+    while (remaining > 0) {
+      const entry = await queue.shiftRequest();
+      if (!entry) break;
+      remaining -= 1;
+
+      const ownership = resolveQueueOwnership(ownerOf(entry), currentAccount);
+      if (ownership === "drop") {
+        continue;
+      }
+      if (ownership === "keep") {
+        // Persist other accounts' writes back to IndexedDB immediately before
+        // any network await so SW termination mid-replay cannot lose them.
+        await queue.pushRequest(entry);
+        continue;
+      }
+
+      let status: number;
+      try {
+        status = (await fetchRequest(entry.request.clone())).status;
+      } catch {
+        await queue.unshiftRequest(entry);
+        stopReason = "network unavailable";
+        break;
+      }
+
+      const outcome = classifyReplayResponse(status);
+      if (outcome === "synced") synced += 1;
+      if (outcome === "rejected") rejected += 1;
+      if (outcome === "retry-later" || outcome === "auth-required") {
+        await queue.unshiftRequest(entry);
+        stopReason = `server responded ${status}`;
+        break;
+      }
+    }
+
+    await broadcastSyncStatus({ synced, rejected });
+    if (stopReason !== null) {
+      // Rejecting keeps the Background Sync registration alive for a retry.
+      throw new Error(`Offline mutation replay paused: ${stopReason}`);
+    }
+  }
+
+  /** Concurrent triggers (sync event + page request) share one replay pass. */
+  function replayMutations(): Promise<void> {
+    replayInFlight ??= replayOnce().finally(() => {
+      replayInFlight = null;
+    });
+    return replayInFlight;
+  }
+
+  return {
+    broadcastSyncStatus,
+    countPendingForCurrentAccount,
+    plugin,
+    replayMutations,
+  };
 }
 
-/** Concurrent triggers (sync event + page request) share one replay pass. */
-export function replayMutations(): Promise<void> {
-  replayInFlight ??= replayOnce().finally(() => {
-    replayInFlight = null;
+export function createWorkboxMutationQueue(): MutationQueueController {
+  let controller: MutationQueueController;
+  const queue = new Queue(MUTATION_QUEUE_NAME, {
+    maxRetentionTime: 24 * 60, // minutes
+    onSync: () => controller.replayMutations(),
   });
-  return replayInFlight;
-}
-
-async function replayOnce(): Promise<void> {
-  const currentAccount = await readCurrentAccount();
-  const otherAccounts: QueueEntry[] = [];
-  let synced = 0;
-  let rejected = 0;
-  let stopReason: string | null = null;
-
-  let entry: QueueEntry | undefined;
-  while ((entry = await queue.shiftRequest())) {
-    if (resolveQueueOwnership(ownerOf(entry), currentAccount) === "keep") {
-      otherAccounts.push(entry);
-      continue;
-    }
-
-    let status: number;
-    try {
-      status = (await fetch(entry.request.clone())).status;
-    } catch {
-      await queue.unshiftRequest(entry);
-      stopReason = "network unavailable";
-      break;
-    }
-
-    const outcome = classifyReplayResponse(status);
-    if (outcome === "synced") synced += 1;
-    if (outcome === "rejected") rejected += 1;
-    if (outcome === "retry-later" || outcome === "auth-required") {
-      await queue.unshiftRequest(entry);
-      stopReason = `server responded ${status}`;
-      break;
-    }
-  }
-
-  // Writes owned by another account wait until that account signs in again
-  // (or expire with maxRetentionTime); they are never sent under this session.
-  for (const kept of otherAccounts) {
-    await queue.pushRequest(kept);
-  }
-
-  await broadcastSyncStatus({ synced, rejected });
-  if (stopReason !== null) {
-    // Rejecting keeps the Background Sync registration alive for a retry.
-    throw new Error(`Offline mutation replay paused: ${stopReason}`);
-  }
-}
-
-export async function broadcastSyncStatus(
-  result: Pick<SyncStatus, "synced" | "rejected">,
-): Promise<void> {
-  const status: SyncStatus = { pending: await countPendingForCurrentAccount(), ...result };
-  const clients = await workerScope.clients.matchAll({ type: "window" });
-  for (const client of clients) {
-    client.postMessage({ type: "SYNC_STATUS", status });
-  }
+  controller = createMutationQueue({
+    fetchRequest: (request) => fetch(request),
+    postStatusToClients: async (status) => {
+      const clients = await workerScope.clients.matchAll({ type: "window" });
+      for (const client of clients) {
+        client.postMessage({ type: "SYNC_STATUS", status });
+      }
+    },
+    queue,
+    readCurrentAccount,
+  });
+  return controller;
 }

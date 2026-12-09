@@ -15,14 +15,14 @@ export async function postToWorker(message: ClientToWorkerMessage): Promise<void
   (await activeWorker())?.postMessage(message);
 }
 
-const STATUS_REPLY_TIMEOUT_MS = 2_000;
+const WORKER_REPLY_TIMEOUT_MS = 2_000;
 
 export async function requestSyncStatus(): Promise<SyncStatus | null> {
   const worker = await activeWorker();
   if (!worker) return null;
   const channel = new MessageChannel();
   return new Promise<SyncStatus | null>((resolve) => {
-    const timer = setTimeout(() => resolve(null), STATUS_REPLY_TIMEOUT_MS);
+    const timer = setTimeout(() => resolve(null), WORKER_REPLY_TIMEOUT_MS);
     channel.port1.onmessage = (event: MessageEvent<unknown>) => {
       clearTimeout(timer);
       resolve(isWorkerToClientMessage(event.data) ? event.data.status : null);
@@ -35,6 +35,7 @@ export async function requestSyncStatus(): Promise<SyncStatus | null> {
 
 let announcedAccountId: number | null = null;
 let resyncInstalled = false;
+const signOutListeners = new Set<() => void>();
 
 /*
  * On a first visit the session usually loads before the worker is active, so
@@ -52,6 +53,12 @@ function installAccountResync(): void {
   });
 }
 
+/** Notifies local bridges (e.g. query-bridge) when sign-out resets the active account. */
+export function onSignOutAnnounced(listener: () => void): () => void {
+  signOutListeners.add(listener);
+  return () => signOutListeners.delete(listener);
+}
+
 /** Tells the worker which account is signed in; a change drops cached private data. */
 export function announceAccount(accountId: number): void {
   announcedAccountId = accountId;
@@ -59,10 +66,28 @@ export function announceAccount(accountId: number): void {
   void postToWorker({ type: "SET_ACCOUNT", accountId });
 }
 
-/** Drops cached private API data. Queued writes stay owned by the signed-out account. */
-export function announceSignOut(): Promise<void> {
+/**
+ * Drops cached private API data and waits for the worker's ack (with a short
+ * timeout fallback) so private caches are cleared before logout finishes.
+ */
+export async function announceSignOut(): Promise<void> {
   announcedAccountId = null;
-  return postToWorker({ type: "SIGN_OUT" });
+  for (const listener of signOutListeners) listener();
+  const worker = await activeWorker();
+  if (!worker) return;
+  if (typeof MessageChannel === "undefined") {
+    worker.postMessage({ type: "SIGN_OUT" } satisfies ClientToWorkerMessage);
+    return;
+  }
+  const channel = new MessageChannel();
+  await new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, WORKER_REPLY_TIMEOUT_MS);
+    channel.port1.onmessage = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    worker.postMessage({ type: "SIGN_OUT" } satisfies ClientToWorkerMessage, [channel.port2]);
+  });
 }
 
 export function requestMutationReplay(): void {
