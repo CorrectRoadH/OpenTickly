@@ -15,6 +15,6 @@ or {
   `"bg-rose-900/40 text-rose-400"`,
   `"bg-amber-900/40 text-amber-400"`
 } where {
-  $filename <: r".*apps/website/src/(pages/members/WorkspaceMembersPage|features/settings/OrganizationMembersSection)\\.tsx"
+  $filename <: r".*apps/website/src/(pages/members/WorkspaceMembersPage|features/settings/OrganizationMembersSection)\.tsx"
 }
 ```

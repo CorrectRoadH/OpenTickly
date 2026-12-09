@@ -7,7 +7,10 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { MemberStatusBadge } from "./MemberStatusBadge.tsx";
 
-const tokens = readFileSync(resolve(process.cwd(), "packages/web-ui/src/tokens.css"), "utf8");
+const tokens = readFileSync(
+  resolve(import.meta.dirname, "../../../../../packages/web-ui/src/tokens.css"),
+  "utf8",
+);
 
 function colorValue(theme: "dark" | "light", token: string): string {
   const section =
