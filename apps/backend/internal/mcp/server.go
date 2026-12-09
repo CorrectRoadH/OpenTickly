@@ -186,7 +186,7 @@ func workspacePath(workspaceID int64, resource string) string {
 }
 
 func (client apiClient) toolResult(ctx context.Context, method, path string, body any) (*mcp.CallToolResult, any, error) {
-	var payload io.Reader
+	var payload io.Reader = http.NoBody
 	if body != nil {
 		encoded, err := json.Marshal(body)
 		if err != nil {

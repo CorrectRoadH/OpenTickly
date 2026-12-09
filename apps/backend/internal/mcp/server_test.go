@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/labstack/echo/v5"
+	"github.com/labstack/echo/v5/middleware"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -132,5 +134,24 @@ func TestMCPReturnsExistingAPIPermissionError(t *testing.T) {
 	})
 	if err != nil || !result.IsError {
 		t.Fatalf("expected the API's 403 as an MCP tool error, result=%v err=%v", result, err)
+	}
+}
+
+func TestReadToolUsesReadableEmptyRequestBody(t *testing.T) {
+	api := echo.New()
+	api.Use(middleware.BodyLimit(16 << 20))
+	api.GET("/api/v9/me/workspaces", func(c *echo.Context) error {
+		if c.Request().Body == nil {
+			t.Error("the existing API middleware requires a non-nil request body")
+			return c.NoContent(http.StatusInternalServerError)
+		}
+		if _, err := io.ReadAll(c.Request().Body); err != nil {
+			t.Errorf("read empty request body: %v", err)
+		}
+		return c.JSON(http.StatusOK, []int{})
+	})
+	client := apiClient{handler: api, token: "valid-token"}
+	if _, _, err := client.toolResult(t.Context(), http.MethodGet, "/api/v9/me/workspaces", nil); err != nil {
+		t.Fatal(err)
 	}
 }
