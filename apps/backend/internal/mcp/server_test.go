@@ -2,6 +2,7 @@ package mcpserver
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -23,7 +24,9 @@ func (transport tokenTransport) RoundTrip(request *http.Request) (*http.Response
 
 func TestToolsUseExistingAPIWithCallerToken(t *testing.T) {
 	var gotMethod, gotPath, gotBody string
+	var apiCalls int
 	api := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		apiCalls++
 		user, pass, ok := r.BasicAuth()
 		if !ok || user != "valid-token" || pass != "api_token" {
 			t.Error("API request lost caller credentials")
@@ -75,6 +78,52 @@ func TestToolsUseExistingAPIWithCallerToken(t *testing.T) {
 	if err != nil || result.IsError || gotMethod != http.MethodPost || gotPath != "/api/v9/workspaces/7/time_entries" ||
 		!strings.Contains(gotBody, `"duration":-1`) || !strings.Contains(gotBody, `"created_with":"opentickly-mcp"`) {
 		t.Fatalf("start result=%v err=%v forwarded=%s %s body=%s", result, err, gotMethod, gotPath, gotBody)
+	}
+	result, err = session.CallTool(t.Context(), &mcp.CallToolParams{
+		Name: "create_time_entry", Arguments: struct {
+			WorkspaceID     int64  `json:"workspace_id"`
+			Description     string `json:"description"`
+			Start           string `json:"start"`
+			DurationSeconds int    `json:"duration_seconds"`
+			ProjectID       int64  `json:"project_id"`
+		}{7, "Completed work", "2026-12-08T09:30:00+01:00", 5400, 12},
+	})
+	var created struct {
+		CreatedWith string `json:"created_with"`
+		Description string `json:"description"`
+		Start       string `json:"start"`
+		Duration    int    `json:"duration"`
+		ProjectID   int64  `json:"project_id"`
+		Stop        string `json:"stop"`
+	}
+	if err != nil || result.IsError || gotMethod != http.MethodPost || gotPath != "/api/v9/workspaces/7/time_entries" ||
+		json.Unmarshal([]byte(gotBody), &created) != nil || created.CreatedWith != "opentickly-mcp" ||
+		created.Description != "Completed work" || created.Start != "2026-12-08T08:30:00Z" ||
+		created.Duration != 5400 || created.ProjectID != 12 || created.Stop != "" {
+		t.Fatalf("create result=%v err=%v forwarded=%s %s body=%s", result, err, gotMethod, gotPath, gotBody)
+	}
+	for _, test := range []struct {
+		name     string
+		start    string
+		duration int
+	}{
+		{"zero duration", "2026-12-08T09:30:00+01:00", 0},
+		{"negative duration", "2026-12-08T09:30:00+01:00", -1},
+		{"missing timezone", "2026-12-08T09:30:00", 5400},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			before := apiCalls
+			invalid, err := session.CallTool(t.Context(), &mcp.CallToolParams{
+				Name: "create_time_entry", Arguments: struct {
+					WorkspaceID     int64  `json:"workspace_id"`
+					Start           string `json:"start"`
+					DurationSeconds int    `json:"duration_seconds"`
+				}{7, test.start, test.duration},
+			})
+			if err != nil || !invalid.IsError || apiCalls != before {
+				t.Fatalf("expected validation error without API call, result=%v err=%v calls=%d", invalid, err, apiCalls-before)
+			}
+		})
 	}
 	result, err = session.CallTool(t.Context(), &mcp.CallToolParams{
 		Name: "stop_timer", Arguments: struct {

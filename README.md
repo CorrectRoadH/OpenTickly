@@ -31,16 +31,17 @@ OpenTickly includes a [Model Context Protocol (MCP)](https://modelcontextprotoco
 
 Use HTTPS when accessing the endpoint over a network. Each person should connect with their own API token. MCP calls run with that user's existing OpenTickly permissions: workspace membership, project visibility, and time-entry ownership are enforced by the same API routes used by other clients. The MCP server does not grant admin access or bypass workspace permissions.
 
-| MCP tool            | What it does                                   |
-| ------------------- | ---------------------------------------------- |
-| `list_workspaces`   | List accessible workspaces.                    |
-| `list_projects`     | List projects in a workspace.                  |
-| `list_clients`      | List clients in a workspace.                   |
-| `list_tags`         | List tags in a workspace.                      |
-| `list_time_entries` | List your own entries between two dates.       |
-| `get_current_timer` | Get your running timer.                        |
-| `start_timer`       | Start a timer, optionally linked to a project. |
-| `stop_timer`        | Stop a running timer.                          |
+| MCP tool            | What it does                                          |
+| ------------------- | ----------------------------------------------------- |
+| `list_workspaces`   | List accessible workspaces.                           |
+| `list_projects`     | List projects in a workspace.                         |
+| `list_clients`      | List clients in a workspace.                          |
+| `list_tags`         | List tags in a workspace.                             |
+| `list_time_entries` | List your own entries between two dates.              |
+| `get_current_timer` | Get your running timer.                               |
+| `create_time_entry` | Record completed work with a start time and duration. |
+| `start_timer`       | Start a timer, optionally linked to a project.        |
+| `stop_timer`        | Stop a running timer.                                 |
 
 [MCP setup and tool details](docs/mcp/README.md)
 

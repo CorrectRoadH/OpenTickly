@@ -42,12 +42,20 @@ type startTimerInput struct {
 	ProjectID   *int64 `json:"project_id,omitempty" jsonschema:"optional project ID"`
 }
 
+type createTimeEntryInput struct {
+	WorkspaceID     int64  `json:"workspace_id" jsonschema:"the OpenTickly workspace ID"`
+	Description     string `json:"description" jsonschema:"description of the work"`
+	Start           string `json:"start" jsonschema:"entry start time in RFC3339 format, including timezone"`
+	DurationSeconds int    `json:"duration_seconds" jsonschema:"positive duration in seconds"`
+	ProjectID       *int64 `json:"project_id,omitempty" jsonschema:"optional project ID"`
+}
+
 type stopTimerInput struct {
 	WorkspaceID int64 `json:"workspace_id" jsonschema:"the OpenTickly workspace ID"`
 	EntryID     int64 `json:"entry_id" jsonschema:"ID of the running time entry"`
 }
 
-type runningEntry struct {
+type timeEntryPayload struct {
 	CreatedWith string `json:"created_with"`
 	Description string `json:"description"`
 	Duration    int64  `json:"duration"`
@@ -151,12 +159,31 @@ func newServer(client apiClient) *mcp.Server {
 		func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, any, error) {
 			return client.toolResult(ctx, http.MethodGet, "/api/v9/me/time_entries/current", nil)
 		})
+	mcp.AddTool(server, &mcp.Tool{Name: "create_time_entry", Description: "Record completed work for the authenticated user at a specified start time and duration in seconds."},
+		func(ctx context.Context, _ *mcp.CallToolRequest, input createTimeEntryInput) (*mcp.CallToolResult, any, error) {
+			if input.WorkspaceID <= 0 || (input.ProjectID != nil && *input.ProjectID <= 0) {
+				return nil, nil, errors.New("workspace_id and project_id must be positive")
+			}
+			if input.DurationSeconds <= 0 {
+				return nil, nil, errors.New("duration_seconds must be positive")
+			}
+			start, err := time.Parse(time.RFC3339, input.Start)
+			if err != nil {
+				return nil, nil, errors.New("start must be an RFC3339 timestamp with timezone")
+			}
+			entry := timeEntryPayload{
+				CreatedWith: "opentickly-mcp", Description: input.Description,
+				Duration: int64(input.DurationSeconds), Start: start.UTC().Format(time.RFC3339),
+				WorkspaceID: input.WorkspaceID, ProjectID: input.ProjectID,
+			}
+			return client.toolResult(ctx, http.MethodPost, workspacePath(input.WorkspaceID, "time_entries"), entry)
+		})
 	mcp.AddTool(server, &mcp.Tool{Name: "start_timer", Description: "Start a time entry for the authenticated user in a workspace."},
 		func(ctx context.Context, _ *mcp.CallToolRequest, input startTimerInput) (*mcp.CallToolResult, any, error) {
 			if input.WorkspaceID <= 0 || (input.ProjectID != nil && *input.ProjectID <= 0) {
 				return nil, nil, errors.New("workspace_id and project_id must be positive")
 			}
-			entry := runningEntry{
+			entry := timeEntryPayload{
 				CreatedWith: "opentickly-mcp", Description: input.Description,
 				Duration: -1, Start: time.Now().UTC().Format(time.RFC3339),
 				WorkspaceID: input.WorkspaceID, ProjectID: input.ProjectID,
