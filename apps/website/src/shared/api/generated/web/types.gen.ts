@@ -5,6 +5,59 @@ export type ClientOptions = {
   baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type TwoFactorMethod = "totp" | "recovery_code";
+
+export type TwoFactorChallenge = {
+  challenge_token: string;
+  expires_at: string;
+  methods: Array<TwoFactorMethod>;
+};
+
+export type TwoFactorLoginRequest = {
+  challenge_token: string;
+  method: TwoFactorMethod;
+  code: string;
+};
+
+export type TwoFactorPasswordRequest = {
+  password: string;
+};
+
+export type TwoFactorCodeRequest = {
+  code: string;
+};
+
+export type TwoFactorStatus = {
+  available: boolean;
+  enabled: boolean;
+  enabled_at?: string;
+  recovery_codes_remaining: number;
+};
+
+export type TwoFactorSetup = {
+  secret: string;
+  otpauth_uri: string;
+};
+
+export type TwoFactorRecoveryCodes = {
+  recovery_codes: Array<string>;
+};
+
+export type TwoFactorError = {
+  code: string;
+  message: string;
+};
+
+export type BrowserTelemetryConfig = {
+  sentry: BrowserSentryConfig;
+};
+
+export type BrowserSentryConfig = {
+  dsn: string;
+  environment: string;
+  release: string;
+};
+
 export type CapabilitySnapshot = OpentogglSharedOpenapiCapabilitySnapshot;
 
 export type CurrentUserProfile = {
@@ -489,6 +542,23 @@ export type OpentogglSharedOpenapiQuotaWindow = {
   total: number;
 };
 
+export type GetBrowserTelemetryConfigData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/web/v1/telemetry/config";
+};
+
+export type GetBrowserTelemetryConfigResponses = {
+  /**
+   * No-store public configuration; empty values disable monitoring
+   */
+  200: BrowserTelemetryConfig;
+};
+
+export type GetBrowserTelemetryConfigResponse =
+  GetBrowserTelemetryConfigResponses[keyof GetBrowserTelemetryConfigResponses];
+
 export type LoginWebUserData = {
   body: LoginRequest;
   path?: never;
@@ -501,9 +571,228 @@ export type LoginWebUserResponses = {
    * Authenticated session bootstrap
    */
   200: SessionBootstrap;
+  /**
+   * Second factor required; no session is issued
+   */
+  202: TwoFactorChallenge;
 };
 
 export type LoginWebUserResponse = LoginWebUserResponses[keyof LoginWebUserResponses];
+
+export type LoginWebUserTwoFactorData = {
+  body: TwoFactorLoginRequest;
+  path?: never;
+  query?: never;
+  url: "/web/v1/auth/login/two-factor";
+};
+
+export type LoginWebUserTwoFactorErrors = {
+  /**
+   * Invalid or expired challenge (two_factor_challenge_expired) or invalid code (invalid_two_factor_code)
+   */
+  401: TwoFactorError;
+  /**
+   * Internal error
+   */
+  500: TwoFactorError;
+};
+
+export type LoginWebUserTwoFactorError =
+  LoginWebUserTwoFactorErrors[keyof LoginWebUserTwoFactorErrors];
+
+export type LoginWebUserTwoFactorResponses = {
+  /**
+   * Complete password login with a second factor
+   */
+  200: SessionBootstrap;
+};
+
+export type LoginWebUserTwoFactorResponse =
+  LoginWebUserTwoFactorResponses[keyof LoginWebUserTwoFactorResponses];
+
+export type GetWebTwoFactorStatusData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/web/v1/me/two-factor";
+};
+
+export type GetWebTwoFactorStatusErrors = {
+  /**
+   * Authenticated session required (unauthorized)
+   */
+  401: TwoFactorError;
+  /**
+   * Internal error
+   */
+  500: TwoFactorError;
+};
+
+export type GetWebTwoFactorStatusError =
+  GetWebTwoFactorStatusErrors[keyof GetWebTwoFactorStatusErrors];
+
+export type GetWebTwoFactorStatusResponses = {
+  /**
+   * Read account two-factor status
+   */
+  200: TwoFactorStatus;
+};
+
+export type GetWebTwoFactorStatusResponse =
+  GetWebTwoFactorStatusResponses[keyof GetWebTwoFactorStatusResponses];
+
+export type SetupWebTwoFactorData = {
+  body: TwoFactorPasswordRequest;
+  path?: never;
+  query?: never;
+  url: "/web/v1/me/two-factor/setup";
+};
+
+export type SetupWebTwoFactorErrors = {
+  /**
+   * Authenticated session required (unauthorized)
+   */
+  401: TwoFactorError;
+  /**
+   * Invalid password (invalid_password)
+   */
+  403: TwoFactorError;
+  /**
+   * Two-factor authentication is already enabled (two_factor_already_enabled)
+   */
+  409: TwoFactorError;
+  /**
+   * Internal error
+   */
+  500: TwoFactorError;
+  /**
+   * Two-factor authentication unavailable (two_factor_unavailable)
+   */
+  503: TwoFactorError;
+};
+
+export type SetupWebTwoFactorError = SetupWebTwoFactorErrors[keyof SetupWebTwoFactorErrors];
+
+export type SetupWebTwoFactorResponses = {
+  /**
+   * Setup account two-factor authentication
+   */
+  200: TwoFactorSetup;
+};
+
+export type SetupWebTwoFactorResponse =
+  SetupWebTwoFactorResponses[keyof SetupWebTwoFactorResponses];
+
+export type EnableWebTwoFactorData = {
+  body: TwoFactorCodeRequest;
+  path?: never;
+  query?: never;
+  url: "/web/v1/me/two-factor/enable";
+};
+
+export type EnableWebTwoFactorErrors = {
+  /**
+   * Invalid code (invalid_two_factor_code)
+   */
+  400: TwoFactorError;
+  /**
+   * Authenticated session required (unauthorized)
+   */
+  401: TwoFactorError;
+  /**
+   * No pending setup (two_factor_setup_required) or already enabled (two_factor_already_enabled)
+   */
+  409: TwoFactorError;
+  /**
+   * Internal error
+   */
+  500: TwoFactorError;
+};
+
+export type EnableWebTwoFactorError = EnableWebTwoFactorErrors[keyof EnableWebTwoFactorErrors];
+
+export type EnableWebTwoFactorResponses = {
+  /**
+   * Enable account two-factor authentication
+   */
+  200: TwoFactorRecoveryCodes;
+};
+
+export type EnableWebTwoFactorResponse =
+  EnableWebTwoFactorResponses[keyof EnableWebTwoFactorResponses];
+
+export type DisableWebTwoFactorData = {
+  body: TwoFactorPasswordRequest;
+  path?: never;
+  query?: never;
+  url: "/web/v1/me/two-factor/disable";
+};
+
+export type DisableWebTwoFactorErrors = {
+  /**
+   * Authenticated session required (unauthorized)
+   */
+  401: TwoFactorError;
+  /**
+   * Invalid password (invalid_password)
+   */
+  403: TwoFactorError;
+  /**
+   * Internal error
+   */
+  500: TwoFactorError;
+};
+
+export type DisableWebTwoFactorError = DisableWebTwoFactorErrors[keyof DisableWebTwoFactorErrors];
+
+export type DisableWebTwoFactorResponses = {
+  /**
+   * Disable account two-factor authentication
+   */
+  204: void;
+};
+
+export type DisableWebTwoFactorResponse =
+  DisableWebTwoFactorResponses[keyof DisableWebTwoFactorResponses];
+
+export type RegenerateWebTwoFactorRecoveryCodesData = {
+  body: TwoFactorPasswordRequest;
+  path?: never;
+  query?: never;
+  url: "/web/v1/me/two-factor/recovery-codes";
+};
+
+export type RegenerateWebTwoFactorRecoveryCodesErrors = {
+  /**
+   * Authenticated session required (unauthorized)
+   */
+  401: TwoFactorError;
+  /**
+   * Invalid password (invalid_password)
+   */
+  403: TwoFactorError;
+  /**
+   * Two-factor authentication is disabled (two_factor_not_enabled)
+   */
+  409: TwoFactorError;
+  /**
+   * Internal error
+   */
+  500: TwoFactorError;
+};
+
+export type RegenerateWebTwoFactorRecoveryCodesError =
+  RegenerateWebTwoFactorRecoveryCodesErrors[keyof RegenerateWebTwoFactorRecoveryCodesErrors];
+
+export type RegenerateWebTwoFactorRecoveryCodesResponses = {
+  /**
+   * Regenerate account two-factor recovery codes
+   */
+  200: TwoFactorRecoveryCodes;
+};
+
+export type RegenerateWebTwoFactorRecoveryCodesResponse =
+  RegenerateWebTwoFactorRecoveryCodesResponses[keyof RegenerateWebTwoFactorRecoveryCodesResponses];
 
 export type LogoutWebUserData = {
   body?: never;

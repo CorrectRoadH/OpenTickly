@@ -7,8 +7,6 @@ import (
 	"opentoggl/backend/apps/backend/internal/http/httperror"
 
 	"github.com/labstack/echo/v5"
-	"github.com/labstack/echo/v5/middleware"
-	"golang.org/x/time/rate"
 )
 
 // authEmailRateLimitBurst is how many forgot-password / resend-verification
@@ -24,22 +22,18 @@ const authEmailRateLimitInterval = time.Minute
 // single address, so without a per-client cap these endpoints are an email
 // bombing amplifier against any address the caller can name.
 type authEmailRateLimiter struct {
-	store *middleware.RateLimiterMemoryStore
+	limiter *keyedRateLimiter
 }
 
 func newAuthEmailRateLimiter() *authEmailRateLimiter {
 	return &authEmailRateLimiter{
-		store: middleware.NewRateLimiterMemoryStoreWithConfig(middleware.RateLimiterMemoryStoreConfig{
-			Rate:      float64(rate.Every(authEmailRateLimitInterval)),
-			Burst:     authEmailRateLimitBurst,
-			ExpiresIn: time.Hour,
-		}),
+		limiter: newKeyedRateLimiter(authEmailRateLimitInterval, authEmailRateLimitBurst, time.Hour),
 	}
 }
 
 // allow returns nil when the request may proceed, or a 429 otherwise.
 func (limiter *authEmailRateLimiter) allow(ctx *echo.Context) error {
-	allowed, err := limiter.store.Allow(ctx.RealIP())
+	allowed, err := limiter.limiter.allow(ctx.RealIP())
 	if err != nil {
 		return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
 	}

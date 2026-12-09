@@ -18,12 +18,23 @@ import type {
   CompleteOnboardingResponses,
   DeleteOrganizationData,
   DeleteOrganizationResponses,
+  DisableWebTwoFactorData,
+  DisableWebTwoFactorErrors,
+  DisableWebTwoFactorResponses,
   DisableWorkspaceMemberData,
   DisableWorkspaceMemberResponses,
+  EnableWebTwoFactorData,
+  EnableWebTwoFactorErrors,
+  EnableWebTwoFactorResponses,
+  GetBrowserTelemetryConfigData,
+  GetBrowserTelemetryConfigResponses,
   GetOnboardingData,
   GetOnboardingResponses,
   GetWebSessionData,
   GetWebSessionResponses,
+  GetWebTwoFactorStatusData,
+  GetWebTwoFactorStatusErrors,
+  GetWebTwoFactorStatusResponses,
   GetWorkspaceCapabilitiesData,
   GetWorkspaceCapabilitiesResponses,
   GetWorkspaceInviteData,
@@ -51,8 +62,14 @@ import type {
   ListWorkspaceMembersResponses,
   LoginWebUserData,
   LoginWebUserResponses,
+  LoginWebUserTwoFactorData,
+  LoginWebUserTwoFactorErrors,
+  LoginWebUserTwoFactorResponses,
   LogoutWebUserData,
   LogoutWebUserResponses,
+  RegenerateWebTwoFactorRecoveryCodesData,
+  RegenerateWebTwoFactorRecoveryCodesErrors,
+  RegenerateWebTwoFactorRecoveryCodesResponses,
   RegisterWebUserData,
   RegisterWebUserResponses,
   RemoveWorkspaceMemberData,
@@ -75,6 +92,9 @@ import type {
   RestoreWorkspaceMemberResponses,
   SearchWorkspaceTimeEntriesData,
   SearchWorkspaceTimeEntriesResponses,
+  SetupWebTwoFactorData,
+  SetupWebTwoFactorErrors,
+  SetupWebTwoFactorResponses,
   TestWorkspaceSsoConfigData,
   TestWorkspaceSsoConfigResponses,
   UnlinkWorkspaceSsoIdentityData,
@@ -112,6 +132,17 @@ export type Options<
 };
 
 /**
+ * Read explicitly configured browser monitoring settings
+ */
+export const getBrowserTelemetryConfig = <ThrowOnError extends boolean = false>(
+  options?: Options<GetBrowserTelemetryConfigData, ThrowOnError>,
+): RequestResult<GetBrowserTelemetryConfigResponses, unknown, ThrowOnError> =>
+  (options?.client ?? client).get<GetBrowserTelemetryConfigResponses, unknown, ThrowOnError>({
+    url: "/web/v1/telemetry/config",
+    ...options,
+  });
+
+/**
  * Login through the web app shell
  */
 export const loginWebUser = <ThrowOnError extends boolean = false>(
@@ -119,6 +150,117 @@ export const loginWebUser = <ThrowOnError extends boolean = false>(
 ): RequestResult<LoginWebUserResponses, unknown, ThrowOnError> =>
   (options.client ?? client).post<LoginWebUserResponses, unknown, ThrowOnError>({
     url: "/web/v1/auth/login",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Complete password login with a second factor
+ */
+export const loginWebUserTwoFactor = <ThrowOnError extends boolean = false>(
+  options: Options<LoginWebUserTwoFactorData, ThrowOnError>,
+): RequestResult<LoginWebUserTwoFactorResponses, LoginWebUserTwoFactorErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    LoginWebUserTwoFactorResponses,
+    LoginWebUserTwoFactorErrors,
+    ThrowOnError
+  >({
+    url: "/web/v1/auth/login/two-factor",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Read account two-factor status
+ */
+export const getWebTwoFactorStatus = <ThrowOnError extends boolean = false>(
+  options?: Options<GetWebTwoFactorStatusData, ThrowOnError>,
+): RequestResult<GetWebTwoFactorStatusResponses, GetWebTwoFactorStatusErrors, ThrowOnError> =>
+  (options?.client ?? client).get<
+    GetWebTwoFactorStatusResponses,
+    GetWebTwoFactorStatusErrors,
+    ThrowOnError
+  >({ url: "/web/v1/me/two-factor", ...options });
+
+/**
+ * Setup account two-factor authentication
+ */
+export const setupWebTwoFactor = <ThrowOnError extends boolean = false>(
+  options: Options<SetupWebTwoFactorData, ThrowOnError>,
+): RequestResult<SetupWebTwoFactorResponses, SetupWebTwoFactorErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    SetupWebTwoFactorResponses,
+    SetupWebTwoFactorErrors,
+    ThrowOnError
+  >({
+    url: "/web/v1/me/two-factor/setup",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Enable account two-factor authentication
+ */
+export const enableWebTwoFactor = <ThrowOnError extends boolean = false>(
+  options: Options<EnableWebTwoFactorData, ThrowOnError>,
+): RequestResult<EnableWebTwoFactorResponses, EnableWebTwoFactorErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    EnableWebTwoFactorResponses,
+    EnableWebTwoFactorErrors,
+    ThrowOnError
+  >({
+    url: "/web/v1/me/two-factor/enable",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Disable account two-factor authentication
+ */
+export const disableWebTwoFactor = <ThrowOnError extends boolean = false>(
+  options: Options<DisableWebTwoFactorData, ThrowOnError>,
+): RequestResult<DisableWebTwoFactorResponses, DisableWebTwoFactorErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    DisableWebTwoFactorResponses,
+    DisableWebTwoFactorErrors,
+    ThrowOnError
+  >({
+    url: "/web/v1/me/two-factor/disable",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Regenerate account two-factor recovery codes
+ */
+export const regenerateWebTwoFactorRecoveryCodes = <ThrowOnError extends boolean = false>(
+  options: Options<RegenerateWebTwoFactorRecoveryCodesData, ThrowOnError>,
+): RequestResult<
+  RegenerateWebTwoFactorRecoveryCodesResponses,
+  RegenerateWebTwoFactorRecoveryCodesErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    RegenerateWebTwoFactorRecoveryCodesResponses,
+    RegenerateWebTwoFactorRecoveryCodesErrors,
+    ThrowOnError
+  >({
+    url: "/web/v1/me/two-factor/recovery-codes",
     ...options,
     headers: {
       "Content-Type": "application/json",

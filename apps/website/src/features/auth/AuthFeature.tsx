@@ -1,13 +1,18 @@
-import { type ReactElement, useEffect } from "react";
+import { AppInlineNotice } from "@opentickly/web-ui";
+import { type ReactElement, useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 
 import type { LoginRequestDto, RegisterRequestDto } from "../../shared/api/web-contract.ts";
-import type { RegistrationPendingVerification } from "../../shared/api/web/index.ts";
+import type {
+  RegistrationPendingVerification,
+  TwoFactorChallenge,
+} from "../../shared/api/web/index.ts";
 import { WebApiError } from "../../shared/api/web-client.ts";
 import { resolveHomePath } from "../../shared/lib/workspace-routing.ts";
 import { useLoginMutation, useRegisterMutation } from "../../shared/query/web-shell.ts";
+import { LoginTwoFactorForm } from "./LoginTwoFactorForm.tsx";
 import { AuthForm } from "./AuthForm.tsx";
 
 type AuthFeatureProps = {
@@ -26,6 +31,8 @@ function isVerificationPending(data: unknown): data is RegistrationPendingVerifi
 export function AuthFeature({ mode }: AuthFeatureProps): ReactElement {
   const { t } = useTranslation("auth");
   const navigate = useNavigate();
+  const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null);
+  const [expired, setExpired] = useState(false);
   const loginMutation = useLoginMutation();
   const registerMutation = useRegisterMutation();
 
@@ -57,7 +64,13 @@ export function AuthFeature({ mode }: AuthFeatureProps): ReactElement {
   async function handleSubmit(payload: LoginRequestDto | RegisterRequestDto) {
     try {
       if (mode === "login") {
-        await loginMutation.mutateAsync(payload as LoginRequestDto);
+        setExpired(false);
+        const result = await loginMutation.mutateAsync(payload as LoginRequestDto);
+        if ("challenge_token" in result) {
+          setChallenge(result);
+          loginMutation.reset();
+          return;
+        }
       } else {
         const result = await registerMutation.mutateAsync(payload as RegisterRequestDto);
         if (isVerificationPending(result.data)) {
@@ -77,12 +90,33 @@ export function AuthFeature({ mode }: AuthFeatureProps): ReactElement {
     }
   }
 
+  if (mode === "login" && challenge) {
+    return (
+      <LoginTwoFactorForm
+        challenge={challenge}
+        onBack={() => setChallenge(null)}
+        onExpired={() => {
+          setExpired(true);
+          setChallenge(null);
+        }}
+        onSuccess={() => void navigate({ to: resolveHomePath() })}
+      />
+    );
+  }
+
   return (
-    <AuthForm
-      isSubmitting={loginMutation.isPending || registerMutation.isPending}
-      mode={mode}
-      onSubmit={handleSubmit}
-    />
+    <>
+      {mode === "login" && expired && (
+        <AppInlineNotice className="mb-4" tone="error">
+          {t("twoFactor.expired")}
+        </AppInlineNotice>
+      )}
+      <AuthForm
+        isSubmitting={loginMutation.isPending || registerMutation.isPending}
+        mode={mode}
+        onSubmit={handleSubmit}
+      />
+    </>
   );
 }
 

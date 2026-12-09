@@ -56,6 +56,8 @@ type Config struct {
 	PasswordResetEmailer PasswordResetEmailer
 	Logger               log.Logger
 	SSO                  SSORepository
+	TwoFactor            TwoFactorRepository
+	TOTPBox              *domain.TOTPSecretBox
 }
 
 type UserRepository interface {
@@ -220,6 +222,8 @@ type Service struct {
 	now                  func() time.Time
 	logger               log.Logger
 	sso                  SSORepository
+	twoFactor            TwoFactorRepository
+	totpBox              *domain.TOTPSecretBox
 }
 
 func NewService(cfg Config) *Service {
@@ -249,6 +253,8 @@ func NewService(cfg Config) *Service {
 		now:                  time.Now,
 		logger:               logger,
 		sso:                  cfg.SSO,
+		twoFactor:            cfg.TwoFactor,
+		totpBox:              cfg.TOTPBox,
 	}
 }
 
@@ -327,7 +333,7 @@ func (service *Service) VerifyEmail(ctx context.Context, token string) (Authenti
 		)
 	}
 
-	session, err := service.issueSession(ctx, user)
+	session, err := service.finishLocalAuthentication(ctx, user, nil)
 	if err != nil {
 		return AuthenticatedSession{}, err
 	}
@@ -365,7 +371,7 @@ func (service *Service) LoginBasic(ctx context.Context, credentials domain.Basic
 		return AuthenticatedSession{}, err
 	}
 
-	session, err := service.issueSession(ctx, user)
+	session, err := service.finishLocalAuthentication(ctx, user, &credentials)
 	if err != nil {
 		return AuthenticatedSession{}, err
 	}
@@ -385,7 +391,14 @@ func (service *Service) ResolveBasicUser(ctx context.Context, credentials domain
 		return UserSnapshot{}, err
 	}
 
-	return snapshotFromUser(user), nil
+	snapshot, err := service.snapshotWithTwoFactor(ctx, user)
+	if err != nil {
+		return UserSnapshot{}, err
+	}
+	if snapshot.TwoFactorEnabled && !(credentials.Password == "api_token" && user.MatchesAPIToken(credentials.Username)) {
+		return UserSnapshot{}, ErrTwoFactorUseAPIToken
+	}
+	return snapshot, nil
 }
 
 func (service *Service) ResolveCurrentUser(ctx context.Context, sessionID string) (UserSnapshot, error) {
@@ -410,7 +423,7 @@ func (service *Service) ResolveCurrentUser(ctx context.Context, sessionID string
 		return UserSnapshot{}, user.AuthenticateBasic(domain.BasicCredentials{})
 	}
 
-	return snapshotFromUser(user), nil
+	return service.snapshotWithTwoFactor(ctx, user)
 }
 
 func (service *Service) Logout(ctx context.Context, sessionID string) (traceErr error) {
@@ -461,7 +474,7 @@ func (service *Service) UpdateProfile(ctx context.Context, userID int64, update 
 		return UserSnapshot{}, err
 	}
 
-	return snapshotFromUser(user), nil
+	return service.snapshotWithTwoFactor(ctx, user)
 }
 
 func (service *Service) UpdateAvatar(ctx context.Context, userID int64, storageKey string) (UserSnapshot, error) {
@@ -473,7 +486,7 @@ func (service *Service) UpdateAvatar(ctx context.Context, userID int64, storageK
 	if err := service.users.Save(ctx, user); err != nil {
 		return UserSnapshot{}, err
 	}
-	return snapshotFromUser(user), nil
+	return service.snapshotWithTwoFactor(ctx, user)
 }
 
 func (service *Service) GetPreferences(ctx context.Context, userID int64, client string) (domain.Preferences, error) {
@@ -797,6 +810,15 @@ func (service *Service) ResetPassword(ctx context.Context, token string, newPass
 			"error", err.Error(),
 		)
 		return err
+	}
+	if service.twoFactor != nil {
+		if err := service.twoFactor.DeleteChallengesByUserID(ctx, user.ID()); err != nil {
+			service.logger.ErrorContext(ctx, "failed to revoke two-factor challenges after password reset",
+				"user_id", user.ID(),
+				"error", err.Error(),
+			)
+			return err
+		}
 	}
 
 	service.logger.InfoContext(ctx, "password reset complete",

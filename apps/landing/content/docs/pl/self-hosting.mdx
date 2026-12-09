@@ -47,7 +47,7 @@ OPENTOGGL_POSTGRES_PASSWORD=postgres
 OPENTOGGL_REDIS_PASSWORD=opentoggl
 ```
 
-To **jedyne** trzy ustawienia, które możesz zmienić przez `.env`. Wszystko inne (nazwa bazy, użytkownik, obrazy, dane połączeń) jest celowo wpisane na stałe w pliku compose, żeby instalacje były proste i do siebie podobne. Jeśli chcesz zmienić coś więcej, edytuj bezpośrednio `docker-compose.yml`.
+Opcje wdrożenia ustaw w `.env`. Aby zmienić inne ustawienia, edytuj `docker-compose.yml`.
 
 <Callout type="warn">
   Zanim zaczniesz naprawdę korzystać, zmień oba hasła. Wartości domyślne nadają się tylko do
@@ -140,13 +140,14 @@ Poniższe platformy korzystają z tego samego procesu Docker Compose:
 
 ## Referencja konfiguracji
 
-Przez `.env` możesz zmienić trzy ustawienia:
+Docker Compose odczytuje te ustawienia z pliku `.env`.
 
-| Zmienna                       | Domyślna    | Opis                                           |
-| ----------------------------- | ----------- | ---------------------------------------------- |
-| `OPENTOGGL_PORT`              | `8080`      | Port, na którym działają Web UI i API          |
-| `OPENTOGGL_POSTGRES_PASSWORD` | `postgres`  | Hasło Postgres (na produkcji koniecznie zmień) |
-| `OPENTOGGL_REDIS_PASSWORD`    | `opentoggl` | Hasło Redis (na produkcji koniecznie zmień)    |
+| Zmienna                         | Domyślna    | Opis                                                                                                                                                 |
+| ------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OPENTOGGL_PORT`                | `8080`      | Port, na którym działają Web UI i API                                                                                                                |
+| `OPENTOGGL_POSTGRES_PASSWORD`   | `postgres`  | Hasło Postgres (na produkcji koniecznie zmień)                                                                                                       |
+| `OPENTOGGL_REDIS_PASSWORD`      | `opentoggl` | Hasło Redis (na produkcji koniecznie zmień)                                                                                                          |
+| `OPENTOGGL_TOTP_ENCRYPTION_KEY` |             | Opcjonalny klucz TOTP. Wygeneruj go poleceniem `openssl rand -base64 32`. Utwórz jego kopię wraz z bazą danych, aby uniknąć blokady dostępu do kont. |
 
 Wszystko inne (nazwa bazy, użytkownik, tagi obrazów, dane połączeń, nazwy wolumenów) jest ustawione bezpośrednio w `docker-compose.yml`. Jeśli chcesz to zmienić, edytuj ten plik.
 

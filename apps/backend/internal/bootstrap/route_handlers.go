@@ -82,9 +82,11 @@ type routeHandlers struct {
 	// authEmailLimiter caps the unauthenticated endpoints that mail a
 	// caller-supplied address.
 	authEmailLimiter *authEmailRateLimiter
+	// authLimiter caps login, two-factor verification, and two-factor management.
+	authLimiter *authRateLimiters
 }
 
-func newRouteHandlers(pool *pgxpool.Pool, platformHandles *platform.Handles, appLogger log.Logger, telemetryPinger *telemetryapplication.Pinger) (*routeHandlers, error) {
+func newRouteHandlers(pool *pgxpool.Pool, platformHandles *platform.Handles, appLogger log.Logger, telemetryPinger *telemetryapplication.Pinger, totpBox *identitydomain.TOTPSecretBox) (*routeHandlers, error) {
 	cache := platformHandles.Cache
 
 	referenceService, err := referenceapplication.NewReferenceService()
@@ -207,6 +209,8 @@ func newRouteHandlers(pool *pgxpool.Pool, platformHandles *platform.Handles, app
 		PasswordResetEmailer: passwordResetEmailer,
 		Logger:               appLogger,
 		SSO:                  identitypostgres.NewSSORepository(pool),
+		TwoFactor:            identitypostgres.NewTwoFactorRepository(pool),
+		TOTPBox:              totpBox,
 	})
 	userHomes := tenantpostgres.NewUserHomeRepository(pool)
 	shellProvider := newBillingBackedSessionShell(
@@ -239,6 +243,7 @@ func newRouteHandlers(pool *pgxpool.Pool, platformHandles *platform.Handles, app
 		samlConfig:       &samlConfigStore{pool: pool},
 		siteURL:          siteURLReader,
 		authEmailLimiter: newAuthEmailRateLimiter(),
+		authLimiter:      newAuthRateLimiters(),
 	}, nil
 }
 

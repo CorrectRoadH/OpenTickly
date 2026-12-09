@@ -175,6 +175,8 @@ func mapError(err error) Response {
 		return Response{StatusCode: 400, Body: "Unknown client"}
 	case errors.Is(err, domain.ErrPushServiceTokenRequired):
 		return Response{StatusCode: 400, Body: "Field 'fcm_registration_token' is required"}
+	case errors.Is(err, application.ErrTwoFactorUseAPIToken):
+		return Response{StatusCode: 403, Body: err.Error()}
 	case errors.Is(err, domain.ErrInvalidCredentials),
 		errors.Is(err, domain.ErrUserDeactivated),
 		errors.Is(err, domain.ErrUserDeleted),

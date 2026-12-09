@@ -147,6 +147,9 @@ func (repo *SSORepository) Unlink(ctx context.Context, input application.SSOUnli
 		if _, err := tx.Exec(ctx, `DELETE FROM identity_saml_bindings WHERE workspace_id=$1 AND user_id=$2`, input.WorkspaceID, input.UserID); err != nil {
 			return err
 		}
+		if _, err := tx.Exec(ctx, `DELETE FROM identity_two_factor_challenges WHERE user_id=$1`, input.UserID); err != nil {
+			return err
+		}
 		return (&SessionRepository{pool: tx}).DeleteByUserID(ctx, input.UserID)
 	})
 }

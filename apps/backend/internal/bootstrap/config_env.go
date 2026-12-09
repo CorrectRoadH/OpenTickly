@@ -23,6 +23,7 @@ func ConfigFromEnvironment(getEnv func(string) string) (Config, error) {
 		}
 	}
 
+	cfg.TOTPEncryptionKey = getEnv("OPENTOGGL_TOTP_ENCRYPTION_KEY")
 	cfg.BrowserSentry.DSN = getEnv("SENTRY_BROWSER_DSN")
 	cfg.BrowserSentry.Environment = getEnv("SENTRY_ENVIRONMENT")
 	applyStringOverride(&cfg.ServiceName, getEnv("OPENTOGGL_SERVICE_NAME"))

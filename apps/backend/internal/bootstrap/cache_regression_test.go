@@ -146,7 +146,7 @@ func TestCrossModuleWritesAreVisibleToCurrentReads(t *testing.T) {
 	services := newPlatformServices(app.Config)
 	t.Cleanup(services.Database.Close)
 	t.Cleanup(func() { _ = services.Cache.Close() })
-	routes, err := newRouteHandlers(pool, services, log.NewZapLogger(slog.Default()), nil)
+	routes, err := newRouteHandlers(pool, services, log.NewZapLogger(slog.Default()), nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

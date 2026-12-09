@@ -40,11 +40,21 @@ func (handlers *routeHandlers) verifyEmail(ctx *echo.Context) error {
 }
 
 func (handlers *routeHandlers) login(ctx *echo.Context) error {
+	if err := handlers.authLimiter.allowLoginIP(ctx); err != nil {
+		return err
+	}
 	var request identityweb.LoginRequest
 	if err := ctx.Bind(&request); err != nil {
 		return ctx.JSON(http.StatusBadRequest, "Bad Request")
 	}
-	return handlers.writeIdentityResponse(ctx, handlers.identity.Login(ctx.Request().Context(), request))
+	if err := handlers.authLimiter.allowLoginAccount(ctx, request.Email); err != nil {
+		return err
+	}
+	response := handlers.identity.Login(ctx.Request().Context(), request)
+	if response.StatusCode == http.StatusAccepted {
+		ctx.Response().Header().Set("Cache-Control", "no-store")
+	}
+	return handlers.writeIdentityResponse(ctx, response)
 }
 
 func (handlers *routeHandlers) logout(ctx *echo.Context) error {

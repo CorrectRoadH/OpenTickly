@@ -47,7 +47,7 @@ OPENTOGGL_POSTGRES_PASSWORD=postgres
 OPENTOGGL_REDIS_PASSWORD=opentoggl
 ```
 
-`.env` で変えられるのは、この 3 つ**だけ**です。それ以外（データベース名、ユーザー、イメージ、接続文字列）は、どの環境でもシンプルで同じ構成になるよう、あえて compose ファイルに直接書いてあります。もっと変えたい場合は `docker-compose.yml` を直接編集してください。
+`.env` でデプロイ設定を指定します。他の設定は `docker-compose.yml` を編集してください。
 
 <Callout type="warn">
   本格的に使う前に、両方のパスワードを必ず変えてください。デフォルト値はローカルで試すとき専用です。Postgres
@@ -140,13 +140,14 @@ Synology DSM 7.2 以降は、**Container Manager** で Docker Compose が使え�
 
 ## 設定リファレンス
 
-`.env` で変えられる設定は 3 つです。
+Docker Compose は次の設定を `.env` から読み込みます。
 
-| 変数                          | デフォルト値 | 説明                                      |
-| ----------------------------- | ------------ | ----------------------------------------- |
-| `OPENTOGGL_PORT`              | `8080`       | Web UI と API を公開するポート            |
-| `OPENTOGGL_POSTGRES_PASSWORD` | `postgres`   | Postgres のパスワード（本番では必ず変更） |
-| `OPENTOGGL_REDIS_PASSWORD`    | `opentoggl`  | Redis のパスワード（本番では必ず変更）    |
+| 変数                            | デフォルト値 | 説明                                                                                                                                                         |
+| ------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `OPENTOGGL_PORT`                | `8080`       | Web UI と API を公開するポート                                                                                                                               |
+| `OPENTOGGL_POSTGRES_PASSWORD`   | `postgres`   | Postgres のパスワード（本番では必ず変更）                                                                                                                    |
+| `OPENTOGGL_REDIS_PASSWORD`      | `opentoggl`  | Redis のパスワード（本番では必ず変更）                                                                                                                       |
+| `OPENTOGGL_TOTP_ENCRYPTION_KEY` |              | オプションの TOTP キー。`openssl rand -base64 32` で生成します。アカウントにアクセスできなくなるのを防ぐため、データベースと一緒にバックアップしてください。 |
 
 それ以外（データベース名、ユーザー、イメージタグ、接続文字列、ボリューム名）は `docker-compose.yml` に直接書いてあります。変えたい場合はファイルを編集してください。
 

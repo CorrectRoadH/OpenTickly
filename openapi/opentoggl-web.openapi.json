@@ -55,6 +55,367 @@
                 }
               }
             }
+          },
+          "202": {
+            "description": "Second factor required; no session is issued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorChallenge"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/v1/auth/login/two-factor": {
+      "post": {
+        "summary": "Complete password login with a second factor",
+        "operationId": "login-web-user-two-factor",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorLoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Complete password login with a second factor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionBootstrap"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or expired challenge (two_factor_challenge_expired) or invalid code (invalid_two_factor_code)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/v1/me/two-factor": {
+      "get": {
+        "summary": "Read account two-factor status",
+        "operationId": "get-web-two-factor-status",
+        "responses": {
+          "200": {
+            "description": "Read account two-factor status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authenticated session required (unauthorized)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/v1/me/two-factor/setup": {
+      "post": {
+        "summary": "Setup account two-factor authentication",
+        "operationId": "setup-web-two-factor",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorPasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Setup account two-factor authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorSetup"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authenticated session required (unauthorized)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid password (invalid_password)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Two-factor authentication is already enabled (two_factor_already_enabled)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Two-factor authentication unavailable (two_factor_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/v1/me/two-factor/enable": {
+      "post": {
+        "summary": "Enable account two-factor authentication",
+        "operationId": "enable-web-two-factor",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorCodeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Enable account two-factor authentication",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorRecoveryCodes"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authenticated session required (unauthorized)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorError"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid code (invalid_two_factor_code)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No pending setup (two_factor_setup_required) or already enabled (two_factor_already_enabled)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/v1/me/two-factor/disable": {
+      "post": {
+        "summary": "Disable account two-factor authentication",
+        "operationId": "disable-web-two-factor",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorPasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Disable account two-factor authentication"
+          },
+          "401": {
+            "description": "Authenticated session required (unauthorized)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid password (invalid_password)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/v1/me/two-factor/recovery-codes": {
+      "post": {
+        "summary": "Regenerate account two-factor recovery codes",
+        "operationId": "regenerate-web-two-factor-recovery-codes",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TwoFactorPasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Regenerate account two-factor recovery codes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorRecoveryCodes"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authenticated session required (unauthorized)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Invalid password (invalid_password)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Two-factor authentication is disabled (two_factor_not_enabled)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TwoFactorError"
+                }
+              }
+            }
           }
         }
       }
@@ -1200,6 +1561,149 @@
   },
   "components": {
     "schemas": {
+      "TwoFactorMethod": {
+        "type": "string",
+        "enum": [
+          "totp",
+          "recovery_code"
+        ],
+        "x-enum-varnames": [
+          "TwoFactorMethodTOTP",
+          "TwoFactorMethodRecoveryCode"
+        ]
+      },
+      "TwoFactorChallenge": {
+        "type": "object",
+        "required": [
+          "challenge_token",
+          "expires_at",
+          "methods"
+        ],
+        "properties": {
+          "challenge_token": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "methods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TwoFactorMethod"
+            }
+          }
+        }
+      },
+      "TwoFactorLoginRequest": {
+        "type": "object",
+        "required": [
+          "challenge_token",
+          "method",
+          "code"
+        ],
+        "properties": {
+          "challenge_token": {
+            "type": "string"
+          },
+          "method": {
+            "$ref": "#/components/schemas/TwoFactorMethod"
+          },
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "TwoFactorPasswordRequest": {
+        "type": "object",
+        "required": [
+          "password"
+        ],
+        "properties": {
+          "password": {
+            "type": "string"
+          }
+        }
+      },
+      "TwoFactorCodeRequest": {
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "TwoFactorStatus": {
+        "type": "object",
+        "required": [
+          "available",
+          "enabled",
+          "recovery_codes_remaining"
+        ],
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "enabled_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recovery_codes_remaining": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "TwoFactorSetup": {
+        "type": "object",
+        "required": [
+          "secret",
+          "otpauth_uri"
+        ],
+        "properties": {
+          "secret": {
+            "type": "string"
+          },
+          "otpauth_uri": {
+            "type": "string"
+          }
+        }
+      },
+      "TwoFactorRecoveryCodes": {
+        "type": "object",
+        "required": [
+          "recovery_codes"
+        ],
+        "properties": {
+          "recovery_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "TwoFactorError": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
       "BrowserTelemetryConfig": {
         "type": "object",
         "additionalProperties": false,
