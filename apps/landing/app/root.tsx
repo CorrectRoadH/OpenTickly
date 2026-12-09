@@ -1,3 +1,4 @@
+import { shouldInitLandingSentry } from "./lib/client-runtime.ts";
 import { officialSentryDsn } from "./lib/sentry-dsn.ts";
 import { initBrowser, captureException } from "@opentickly/monitoring/browser";
 import {
@@ -18,7 +19,13 @@ import NotFound from "./routes/not-found";
 import { i18n } from "@/lib/i18n";
 import { useCallback, useEffect, useMemo } from "react";
 
-if (typeof window !== "undefined" && import.meta.env.PROD)
+if (
+  typeof window !== "undefined" &&
+  shouldInitLandingSentry({
+    prod: import.meta.env.PROD,
+    hostname: window.location.hostname,
+  })
+)
   initBrowser("landing", {
     dsn: officialSentryDsn,
     environment: import.meta.env.VITE_SENTRY_ENVIRONMENT || "production",

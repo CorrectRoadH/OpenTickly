@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import * as Sentry from "@sentry/cloudflare";
 import type { ErrorEvent } from "@sentry/cloudflare";
-import { captureUpdateError, monitorWorker, sentryOptions } from "../src/sentry.ts";
+import {
+  attachResponseErrorCause,
+  captureUpdateError,
+  monitorWorker,
+  sentryOptions,
+} from "../src/sentry.ts";
 import type { WorkerEnv } from "../src/types.ts";
 
 afterEach(async () => {
@@ -65,6 +70,107 @@ describe("Worker real SDK request boundary", () => {
     );
     expect(fetch).not.toHaveBeenCalled();
     expect(Sentry.getClient()).toBeUndefined();
+  });
+  it("disables Sentry for CI, non-production preview environments, and localhost requests", async () => {
+    expect(sentryOptions({ GITHUB_REPO: "test/repo", CI: "true" }, true)).toBeUndefined();
+    expect(sentryOptions({ GITHUB_REPO: "test/repo", CI: "1" }, true)).toBeUndefined();
+    expect(
+      sentryOptions({ GITHUB_REPO: "test/repo", SENTRY_ENVIRONMENT: "preview" }, true),
+    ).toBeUndefined();
+    expect(
+      sentryOptions({ GITHUB_REPO: "test/repo", SENTRY_ENVIRONMENT: "development" }, true),
+    ).toBeUndefined();
+
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    const handler = monitorWorker(
+      {
+        async fetch() {
+          return new Response("failed", { status: 503 });
+        },
+      },
+      (env) => sentryOptions(env, true),
+    );
+    const response = await handler.fetch(
+      new Request("http://localhost:8787/"),
+      { GITHUB_REPO: "test/repo" },
+      { waitUntil() {} } as unknown as ExecutionContext,
+    );
+    expect(response.status).toBe(503);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(Sentry.getClient()).toBeUndefined();
+  });
+  it("preserves caught error causes when synthesizing HTTP 5xx events", async () => {
+    const errors: ErrorEvent[] = [];
+    const pending: Promise<unknown>[] = [];
+    const context = {
+      waitUntil(value: Promise<unknown>) {
+        pending.push(value);
+      },
+      passThroughOnException() {},
+    } as unknown as ExecutionContext;
+    const handler = monitorWorker(
+      {
+        async fetch() {
+          try {
+            throwUpstreamReportError();
+          } catch (error) {
+            return attachResponseErrorCause(
+              new Response("upstream unavailable", {
+                status: 503,
+                statusText: "Service Unavailable",
+              }),
+              error,
+            );
+          }
+          return new Response("ok");
+        },
+      },
+      (env) => ({
+        ...sentryOptions(env, true),
+        cacheClient: false,
+        transport: () => ({
+          async send(envelope) {
+            for (const [header, payload] of envelope[1]) {
+              if (header.type === "event") errors.push(payload as ErrorEvent);
+            }
+            return { statusCode: 200 };
+          },
+          async flush() {
+            return true;
+          },
+        }),
+      }),
+    );
+
+    const response = await handler.fetch(
+      new Request("https://update.example/"),
+      { GITHUB_REPO: "test/repo" },
+      context,
+    );
+    expect(response.status).toBe(503);
+    await Promise.all(pending);
+
+    expect(errors).toHaveLength(1);
+    expect(JSON.stringify(errors[0])).not.toContain("SENSITIVE");
+    expect(errors[0]?.exception?.values).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: "Error",
+          value: "HTTP 503 Service Unavailable",
+        }),
+        expect.objectContaining({
+          type: "UpstreamReportError",
+          value: "load report.tsv: Bearer [Filtered]",
+          mechanism: expect.objectContaining({ source: "cause" }),
+        }),
+        expect.objectContaining({
+          type: "SyntaxError",
+          value: "Invalid report metadata: Bearer [Filtered]",
+          mechanism: expect.objectContaining({ source: "cause" }),
+        }),
+      ]),
+    );
   });
   it("reports 5xx and thrown errors with request status, and skips rejects and client aborts", async () => {
     const errors: unknown[] = [];

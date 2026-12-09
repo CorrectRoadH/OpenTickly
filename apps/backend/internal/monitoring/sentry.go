@@ -45,7 +45,7 @@ func Options(dsn, environment, release string, transport sentry.Transport) sentr
 	release = label(release)
 	credentials := newCredentialFilter(dsn)
 	return sentry.ClientOptions{Dsn: dsn, Environment: label(environment), Release: label(release), Transport: transport,
-		EnableTracing: true, TracesSampleRate: 0.1, SendDefaultPII: false, MaxBreadcrumbs: -1,
+		EnableTracing: true, TracesSampleRate: 0.1, AttachStacktrace: true, SendDefaultPII: false, MaxBreadcrumbs: -1,
 		BeforeSendLog:    func(log *sentry.Log) *sentry.Log { return sanitizeLog(log, environment, release) },
 		BeforeSendMetric: func(metric *sentry.Metric) *sentry.Metric { return sanitizeMetric(metric, environment, release) },
 		BeforeSend: func(e *sentry.Event, hint *sentry.EventHint) *sentry.Event {
@@ -92,7 +92,7 @@ func Middleware(client *sentry.Client) echo.MiddlewareFunc {
 			})
 
 			ctx := sentry.SetHubOnContext(request.Context(), hub)
-			transaction := sentry.StartTransaction(ctx, operation, sentry.WithOpName("http.server"), sentry.ContinueFromHeaders(incomingTrace(request.Header.Get("sentry-trace")), ""))
+			transaction := sentry.StartTransaction(ctx, operation, sentry.WithOpName("http.server"), sentry.ContinueFromHeaders(incomingTrace(request.Header.Get("sentry-trace")), request.Header.Get("baggage")))
 			transaction.SetDynamicSamplingContext(sentry.DynamicSamplingContextFromTransaction(transaction))
 			c.SetRequest(request.WithContext(transaction.Context()))
 			defer func() {

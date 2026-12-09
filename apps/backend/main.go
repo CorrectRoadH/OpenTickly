@@ -28,6 +28,8 @@ import (
 var version = "dev"
 
 func main() {
+	bootstrap.ConfigureDefaultLogger()
+
 	v := version
 	if len(v) > 0 && v[0] == 'v' {
 		v = v[1:]

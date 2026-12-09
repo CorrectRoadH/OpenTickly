@@ -56,7 +56,7 @@ func newHTTPErrorHandler(logger *slog.Logger) echo.HTTPErrorHandler {
 			if status >= http.StatusInternalServerError {
 				logger.ErrorContext(c.Request().Context(), "http handler error", fields...)
 			} else {
-				logger.WarnContext(c.Request().Context(), "http handler error", fields...)
+				logger.InfoContext(c.Request().Context(), "http handler error", fields...)
 			}
 		}
 

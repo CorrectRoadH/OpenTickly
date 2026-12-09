@@ -58,6 +58,7 @@ export interface UpdateResponse {
  * rate limit isn't enough. Configure it in the Worker dashboard.
  */
 export interface WorkerEnv {
+  CI?: string;
   SENTRY_ENVIRONMENT?: string;
   SENTRY_RELEASE?: string;
   UPDATE_REQUESTS?: AnalyticsEngineDataset;

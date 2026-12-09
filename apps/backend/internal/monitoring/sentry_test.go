@@ -1,10 +1,12 @@
 package monitoring
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -206,5 +208,78 @@ func TestRequestErrorReporting(t *testing.T) {
 				t.Fatalf("lost panic details: %+v", exception)
 			}
 		})
+	}
+}
+
+func TestOptionsEnablesAttachStacktrace(t *testing.T) {
+	options := Options("https://public@example.com/1", "production", "api@test", &captureTransport{})
+	if !options.AttachStacktrace {
+		t.Fatal("expected AttachStacktrace to be enabled in Sentry client options")
+	}
+}
+
+func TestMiddlewareHonorsIncomingBaggageOrgIDBoundary(t *testing.T) {
+	transport := &captureTransport{}
+	options := Options("https://public@o111.ingest.sentry.io/1", "production", "api@test", transport)
+	options.TracesSampleRate = 1
+	client, err := sentry.NewClient(options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	const incomingTraceID = "0123456789abcdef0123456789abcdef"
+	server := echo.New()
+	server.Use(Middleware(client))
+	server.GET("/ping", func(c *echo.Context) error {
+		return c.NoContent(http.StatusNoContent)
+	})
+
+	req := httptest.NewRequest(http.MethodGet, "https://track.opentoggl.com/ping", nil)
+	req.Header.Set("sentry-trace", incomingTraceID+"-0123456789abcdef-1")
+	req.Header.Set("baggage", "sentry-org_id=222")
+	server.ServeHTTP(httptest.NewRecorder(), req)
+	client.Flush(time.Second)
+
+	if len(transport.events) != 1 {
+		t.Fatalf("expected one transaction, got %d", len(transport.events))
+	}
+	traceCtx := transport.events[0].Contexts["trace"]
+	if traceID, _ := traceCtx["trace_id"].(string); traceID == incomingTraceID {
+		t.Fatalf("expected mismatched org_id in incoming baggage to start a new trace, got %q", traceID)
+	}
+}
+
+func TestNewJSONLoggerEmitsStructuredJSONWithSentryTraceContext(t *testing.T) {
+	transport := &captureTransport{}
+	options := Options("https://public@example.com/1", "production", "api@test", transport)
+	options.TracesSampleRate = 1
+	client, err := sentry.NewClient(options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+
+	var logs bytes.Buffer
+	logger := NewJSONLogger(&logs)
+
+	ctx := BackgroundContext(context.Background(), client)
+	span := sentry.StartTransaction(ctx, "http.server", sentry.WithOpName("http.server"))
+	defer span.Finish()
+
+	logger.InfoContext(span.Context(), "correlated message", slog.String("component", "test"))
+
+	var record map[string]any
+	if err := json.Unmarshal(bytes.TrimSpace(logs.Bytes()), &record); err != nil {
+		t.Fatalf("expected valid json log, got %q: %v", logs.String(), err)
+	}
+	if record["msg"] != "correlated message" {
+		t.Fatalf("unexpected msg: %#v", record["msg"])
+	}
+	if record["trace_id"] != span.TraceID.String() {
+		t.Fatalf("expected trace_id %q, got %#v", span.TraceID.String(), record["trace_id"])
+	}
+	if record["span_id"] != span.SpanID.String() {
+		t.Fatalf("expected span_id %q, got %#v", span.SpanID.String(), record["span_id"])
 	}
 }

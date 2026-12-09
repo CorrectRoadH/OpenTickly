@@ -1,6 +1,9 @@
 import { startTransition, StrictMode, type ComponentProps } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { HydratedRouter } from "react-router/dom";
+import { installStaleChunkRecovery } from "./lib/client-runtime.ts";
+
+installStaleChunkRecovery();
 
 const fetchNavigationData: NonNullable<
   ComponentProps<typeof HydratedRouter>["unstable_fetch"]

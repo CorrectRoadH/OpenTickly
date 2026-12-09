@@ -6,11 +6,49 @@ import { wrapRequestHandler } from "@sentry/cloudflare/request";
 import { privacyOptions, telemetryConfig } from "@opentickly/monitoring/policy";
 import type { WorkerEnv } from "./types.ts";
 
-export function sentryOptions(
-  env: WorkerEnv,
-  production = typeof __SENTRY_UPDATE_PRODUCTION__ !== "undefined" && __SENTRY_UPDATE_PRODUCTION__,
-) {
-  if (!production) return;
+const NON_PRODUCTION_ENVIRONMENTS = new Set([
+  "ci",
+  "dev",
+  "development",
+  "local",
+  "preview",
+  "test",
+]);
+
+function isTruthyCI(value: unknown): boolean {
+  if (typeof value !== "string") return false;
+  const normalized = value.trim().toLowerCase();
+  return normalized === "true" || normalized === "1";
+}
+
+function isLocalHostname(hostname: string): boolean {
+  const normalized = hostname.trim().toLowerCase();
+  return (
+    normalized === "localhost" ||
+    normalized === "127.0.0.1" ||
+    normalized === "[::1]" ||
+    normalized === "::1" ||
+    normalized.endsWith(".localhost")
+  );
+}
+
+function isNonProductionEnvironment(env: WorkerEnv, checkProcessCI: boolean): boolean {
+  if (isTruthyCI(env.CI)) return true;
+  if (checkProcessCI && typeof process !== "undefined" && isTruthyCI(process.env?.CI)) {
+    return true;
+  }
+  const environment = env.SENTRY_ENVIRONMENT?.trim().toLowerCase();
+  if (environment && NON_PRODUCTION_ENVIRONMENTS.has(environment)) return true;
+  return false;
+}
+
+export function sentryOptions(env: WorkerEnv, production?: boolean) {
+  const explicitProduction = production !== undefined;
+  const enabled =
+    production ??
+    (typeof __SENTRY_UPDATE_PRODUCTION__ !== "undefined" && __SENTRY_UPDATE_PRODUCTION__);
+  if (!enabled) return;
+  if (isNonProductionEnvironment(env, !explicitProduction)) return;
   const config = telemetryConfig({
     dsn: officialSentryDsn,
     environment: env.SENTRY_ENVIRONMENT,
@@ -32,6 +70,17 @@ export function sentryOptions(
     defaultIntegrations: false as const,
   };
 }
+const responseErrorCauses = new WeakMap<Response, unknown>();
+
+/**
+ * Associates a caught error cause with an HTTP 5xx Response so monitorWorker's
+ * synthesized `HTTP 5xx` Sentry event preserves the original error chain.
+ */
+export function attachResponseErrorCause<T extends Response>(response: T, cause: unknown): T {
+  responseErrorCauses.set(response, cause);
+  return response;
+}
+
 export function captureUpdateError(error: unknown, status: number) {
   if (status >= 400 && status < 500) return;
   Sentry.captureException(error, { tags: { "http.status_code": String(status) } });
@@ -72,8 +121,11 @@ export function monitorWorker(
           const response = await handler.fetch(original, env, ctx);
           responseStatus = response.status;
           if (responseStatus >= 500) {
+            const cause = responseErrorCauses.get(response);
+            responseErrorCauses.delete(response);
+            const message = `HTTP ${responseStatus} ${response.statusText}`.trimEnd();
             captureUpdateError(
-              new Error(`HTTP ${responseStatus} ${response.statusText}`.trimEnd()),
+              cause !== undefined ? new Error(message, { cause }) : new Error(message),
               responseStatus,
             );
           }
@@ -87,7 +139,9 @@ export function monitorWorker(
   return {
     ...handler,
     fetch(request: Request, env: WorkerEnv, ctx: ExecutionContext) {
-      if (!optionsForEnv(env)) return handler.fetch(request, env, ctx);
+      if (isLocalHostname(new URL(request.url).hostname) || !optionsForEnv(env)) {
+        return handler.fetch(request, env, ctx);
+      }
       const headers = new Headers(request.headers);
       const trace = headers.get("sentry-trace") ?? "";
       const match = trace.match(/^([a-f0-9]{32})-([a-f0-9]{16})(?:-([01]))?$/);

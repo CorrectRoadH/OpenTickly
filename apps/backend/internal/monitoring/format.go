@@ -19,7 +19,7 @@ func telemetryAttributes(raw map[string]attribute.Value, environment, release st
 	}
 	if value := raw["scheduler"]; value.Type() == attribute.STRING {
 		switch value.AsString() {
-		case "dream", "shared_pages", "media_cleanup", "audit_cleanup", "update_check":
+		case "audit_cleanup", "update_check":
 			clean["scheduler"] = value
 		}
 	}

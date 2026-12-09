@@ -203,6 +203,7 @@ function readLastChunkReload(): number | null {
 export function recoverFromStaleChunks(options?: ServiceWorkerLifecycleOptions): () => void {
   const reload = options?.reload ?? defaultReload;
   const onPreloadError = (event: Event) => {
+    event.preventDefault();
     const now = Date.now();
     const shouldReload = shouldReloadAfterChunkError({
       hasUnsavedWork: hasUnsavedWork(),
@@ -215,7 +216,6 @@ export function recoverFromStaleChunks(options?: ServiceWorkerLifecycleOptions):
       });
       return;
     }
-    event.preventDefault();
     try {
       sessionStorage.setItem(CHUNK_RELOAD_KEY, String(now));
     } catch {

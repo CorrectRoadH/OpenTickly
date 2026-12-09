@@ -184,3 +184,22 @@ func TestUnsampledOperationAndActualSchedulerCounts(t *testing.T) {
 		t.Fatalf("count=%d scheduler=%d", counts, ticks)
 	}
 }
+
+func TestTelemetryAttributesAllowOnlyOpenTicklySchedulers(t *testing.T) {
+	for _, allowed := range []string{"audit_cleanup", "update_check"} {
+		clean := telemetryAttributes(map[string]attribute.Value{
+			"scheduler": attribute.StringValue(allowed),
+		}, "production", "api@test")
+		if got := clean["scheduler"].AsString(); got != allowed {
+			t.Fatalf("expected scheduler %q to be preserved, got %q", allowed, got)
+		}
+	}
+	for _, disallowed := range []string{"dream", "shared_pages", "media_cleanup"} {
+		clean := telemetryAttributes(map[string]attribute.Value{
+			"scheduler": attribute.StringValue(disallowed),
+		}, "production", "api@test")
+		if _, exists := clean["scheduler"]; exists {
+			t.Fatalf("expected unused scheduler %q to be dropped", disallowed)
+		}
+	}
+}

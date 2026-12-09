@@ -28,6 +28,23 @@ import (
 	"github.com/labstack/echo/v5"
 )
 
+var defaultSystemLogger = slog.Default()
+
+// ConfigureDefaultLogger installs the structured JSON slog logger with Sentry
+// trace correlation as the process-wide slog default.
+func ConfigureDefaultLogger() *slog.Logger {
+	logger := monitoring.NewJSONLogger(os.Stderr)
+	slog.SetDefault(logger)
+	return logger
+}
+
+func ensureDefaultLogger() *slog.Logger {
+	if slog.Default() == defaultSystemLogger {
+		return ConfigureDefaultLogger()
+	}
+	return slog.Default()
+}
+
 type App struct {
 	sentryClient    *sentry.Client
 	Config          Config
@@ -39,6 +56,7 @@ type App struct {
 }
 
 func NewAppFromEnvironment(getEnv func(string) string) (*App, error) {
+	ensureDefaultLogger()
 	cfg, err := ConfigFromEnvironment(getEnv)
 	if err != nil {
 		return nil, err
@@ -51,6 +69,7 @@ func NewAppFromEnvironment(getEnv func(string) string) (*App, error) {
 }
 
 func NewApp(cfg Config) (*App, error) {
+	logger := ensureDefaultLogger()
 	cfg = withDefaults(cfg)
 	if err := validateRequiredStartupConfig(cfg); err != nil {
 		logStartupAssemblyFailure(cfg, err)
@@ -80,19 +99,21 @@ func NewApp(cfg Config) (*App, error) {
 		RedisURL:    platform.Redis.Address(),
 	})
 
+	sentryClient := monitoring.New(cfg.Sentry.DSN, cfg.Sentry.Environment, cfg.Sentry.Release)
 	app := &App{
-		Config: cfg,
+		sentryClient: sentryClient,
+		Config:       cfg,
 		HTTP: httpapp.NewServerWithOptions(health, routeRegistrar, httpapp.ServerOptions{
+			Logger:           logger,
 			Readiness:        readiness,
 			BrowserTelemetry: publicBrowserTelemetry(cfg.BrowserSentry, web.FrontendSentryRelease()),
+			SentryClient:     sentryClient,
 		}),
 		Platform:        platform,
 		Modules:         modules,
 		governanceApp:   governanceService,
 		telemetryPinger: telemetryPinger,
 	}
-	app.sentryClient = monitoring.New(cfg.Sentry.DSN, cfg.Sentry.Environment, cfg.Sentry.Release)
-	app.HTTP.Use(monitoring.Middleware(app.sentryClient))
 	logStartupSuccess(cfg, moduleNames)
 	return app, nil
 }

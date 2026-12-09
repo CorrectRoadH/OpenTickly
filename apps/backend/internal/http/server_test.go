@@ -2,6 +2,7 @@ package httpapp
 
 import (
 	"cmp"
+	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -141,8 +142,12 @@ func TestServerAssignsRequestIDAndLogsRequestFields(t *testing.T) {
 		slog.SetDefault(previousLogger)
 	})
 
-	server := NewServer(web.NewHealthSnapshot("opentoggl", []string{"identity"}), nil)
-	request := httptest.NewRequest(http.MethodGet, "/healthz", nil)
+	server := NewServer(web.NewHealthSnapshot("opentoggl", []string{"identity"}), func(server *echo.Echo) {
+		server.GET("/ping", func(c *echo.Context) error {
+			return c.NoContent(http.StatusOK)
+		})
+	})
+	request := httptest.NewRequest(http.MethodGet, "/ping", nil)
 	recorder := httptest.NewRecorder()
 
 	server.ServeHTTP(recorder, request)
@@ -165,8 +170,8 @@ func TestServerAssignsRequestIDAndLogsRequestFields(t *testing.T) {
 		t.Fatalf("expected request log method %q, got %#v", http.MethodGet, record["method"])
 	}
 
-	if record["path"] != "/healthz" {
-		t.Fatalf("expected request log path /healthz, got %#v", record["path"])
+	if record["path"] != "/ping" {
+		t.Fatalf("expected request log path /ping, got %#v", record["path"])
 	}
 
 	if status, ok := record["status"].(float64); !ok || int(status) != http.StatusOK {
@@ -182,6 +187,28 @@ func TestServerAssignsRequestIDAndLogsRequestFields(t *testing.T) {
 	}
 }
 
+func TestServerSuppressesHealthyProbeAccessLogs(t *testing.T) {
+	var logs strings.Builder
+	logger := slog.New(slog.NewJSONHandler(&logs, nil))
+	server := NewServerWithOptions(
+		web.NewHealthSnapshot("opentoggl", []string{"identity"}),
+		nil,
+		ServerOptions{Logger: logger},
+	)
+
+	for _, path := range []string{"/healthz", "/readyz"} {
+		recorder := httptest.NewRecorder()
+		server.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, path, nil))
+		if recorder.Code != http.StatusOK {
+			t.Fatalf("expected %s to return 200, got %d", path, recorder.Code)
+		}
+	}
+
+	if strings.TrimSpace(logs.String()) != "" {
+		t.Fatalf("expected healthy /healthz and /readyz requests to suppress INFO access logs, got %q", logs.String())
+	}
+}
+
 func TestServerLogsTraceCorrelationFieldsWhenPresent(t *testing.T) {
 	var logs strings.Builder
 	previousLogger := slog.Default()
@@ -190,8 +217,12 @@ func TestServerLogsTraceCorrelationFieldsWhenPresent(t *testing.T) {
 		slog.SetDefault(previousLogger)
 	})
 
-	server := NewServer(web.NewHealthSnapshot("opentoggl", []string{"identity"}), nil)
-	request := httptest.NewRequest(http.MethodGet, "/healthz", nil)
+	server := NewServer(web.NewHealthSnapshot("opentoggl", []string{"identity"}), func(server *echo.Echo) {
+		server.GET("/ping", func(c *echo.Context) error {
+			return c.NoContent(http.StatusOK)
+		})
+	})
+	request := httptest.NewRequest(http.MethodGet, "/ping", nil)
 	request.Header.Set("Traceparent", "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01")
 	recorder := httptest.NewRecorder()
 
@@ -213,6 +244,98 @@ func TestServerLogsTraceCorrelationFieldsWhenPresent(t *testing.T) {
 	if record["span_id"] != "00f067aa0ba902b7" {
 		t.Fatalf("expected request log span_id, got %#v", record["span_id"])
 	}
+}
+
+type nopSentryTransport struct{}
+
+func (*nopSentryTransport) Configure(sentry.ClientOptions)        {}
+func (*nopSentryTransport) SendEvent(*sentry.Event)               {}
+func (*nopSentryTransport) Flush(time.Duration) bool              { return true }
+func (*nopSentryTransport) FlushWithContext(context.Context) bool { return true }
+func (*nopSentryTransport) Close()                                {}
+
+func TestServerCorrelatesJSONLogsWithSentrySpanAndSentryTraceHeader(t *testing.T) {
+	t.Run("prefers active Sentry span from middleware context", func(t *testing.T) {
+		var logs strings.Builder
+		logger := monitoring.NewJSONLogger(&logs)
+		options := monitoring.Options("https://public@example.invalid/1", "production", "api@test", &nopSentryTransport{})
+		options.TracesSampleRate = 1
+		client, err := sentry.NewClient(options)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer client.Close()
+
+		var capturedTraceID, capturedSpanID string
+		server := NewServerWithOptions(
+			web.NewHealthSnapshot("opentoggl", []string{"identity"}),
+			func(server *echo.Echo) {
+				server.GET("/traced", func(c *echo.Context) error {
+					span := sentry.SpanFromContext(c.Request().Context())
+					if span == nil {
+						t.Error("expected Sentry span in handler context")
+						return c.NoContent(http.StatusInternalServerError)
+					}
+					capturedTraceID = span.TraceID.String()
+					capturedSpanID = span.SpanID.String()
+					return c.NoContent(http.StatusOK)
+				})
+			},
+			ServerOptions{
+				Logger:       logger,
+				SentryClient: client,
+			},
+		)
+
+		request := httptest.NewRequest(http.MethodGet, "/traced", nil)
+		request.Header.Set("sentry-trace", "0123456789abcdef0123456789abcdef-fedcba9876543210-1")
+		recorder := httptest.NewRecorder()
+		server.ServeHTTP(recorder, request)
+
+		if recorder.Code != http.StatusOK {
+			t.Fatalf("expected 200, got %d", recorder.Code)
+		}
+		var record map[string]any
+		if err := json.Unmarshal([]byte(strings.TrimSpace(logs.String())), &record); err != nil {
+			t.Fatalf("expected valid json log, got %q: %v", logs.String(), err)
+		}
+		if record["trace_id"] != "0123456789abcdef0123456789abcdef" || record["trace_id"] != capturedTraceID {
+			t.Fatalf("expected Sentry trace_id %q, got %#v", capturedTraceID, record["trace_id"])
+		}
+		if record["span_id"] != capturedSpanID || capturedSpanID == "" || capturedSpanID == "fedcba9876543210" {
+			t.Fatalf("expected server Sentry span_id %q, got %#v", capturedSpanID, record["span_id"])
+		}
+	})
+
+	t.Run("falls back to sentry-trace header when no Sentry span is in context", func(t *testing.T) {
+		var logs strings.Builder
+		logger := slog.New(slog.NewJSONHandler(&logs, nil))
+		server := NewServerWithOptions(
+			web.NewHealthSnapshot("opentoggl", []string{"identity"}),
+			func(server *echo.Echo) {
+				server.GET("/fallback", func(c *echo.Context) error {
+					return c.NoContent(http.StatusOK)
+				})
+			},
+			ServerOptions{Logger: logger},
+		)
+
+		request := httptest.NewRequest(http.MethodGet, "/fallback", nil)
+		request.Header.Set("sentry-trace", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-bbbbbbbbbbbbbbbb-1")
+		request.Header.Set("Traceparent", "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01")
+		server.ServeHTTP(httptest.NewRecorder(), request)
+
+		var record map[string]any
+		if err := json.Unmarshal([]byte(strings.TrimSpace(logs.String())), &record); err != nil {
+			t.Fatalf("expected valid json log, got %q: %v", logs.String(), err)
+		}
+		if record["trace_id"] != "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" {
+			t.Fatalf("expected sentry-trace trace_id fallback, got %#v", record["trace_id"])
+		}
+		if record["span_id"] != "bbbbbbbbbbbbbbbb" {
+			t.Fatalf("expected sentry-trace span_id fallback, got %#v", record["span_id"])
+		}
+	})
 }
 
 func TestServerRejectsCrossOriginCookieMutations(t *testing.T) {
@@ -299,6 +422,9 @@ func TestServerLogsHandlerErrorsWithInternalCause(t *testing.T) {
 	if errorRecord["msg"] != "http handler error" {
 		t.Fatalf("expected first log message to be handler error, got %#v", errorRecord["msg"])
 	}
+	if errorRecord["level"] != "ERROR" {
+		t.Fatalf("expected 5xx handler error to log at ERROR level, got %#v", errorRecord["level"])
+	}
 	if errorRecord["error"] != "boom cause" {
 		t.Fatalf("expected handler error cause to be logged, got %#v", errorRecord["error"])
 	}
@@ -356,6 +482,9 @@ func TestServerLogsClientErrorsWithInternalCauseAndReturnsRealMessage(t *testing
 
 	if errorRecord["msg"] != "http handler error" {
 		t.Fatalf("expected first log message to be handler error, got %#v", errorRecord["msg"])
+	}
+	if errorRecord["level"] != "INFO" {
+		t.Fatalf("expected 4xx client error to log at INFO level, got %#v", errorRecord["level"])
 	}
 	if errorRecord["error"] != "tracking time entry values are inconsistent" {
 		t.Fatalf("expected client error cause to be logged, got %#v", errorRecord["error"])

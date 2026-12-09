@@ -4,12 +4,15 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 
 	webapi "opentoggl/backend/apps/backend/internal/http/generated/web"
+	"opentoggl/backend/apps/backend/internal/monitoring"
 	"opentoggl/backend/apps/backend/internal/platform/websession"
 	"opentoggl/backend/apps/backend/internal/web"
 
+	"github.com/getsentry/sentry-go"
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
 )
@@ -18,6 +21,7 @@ type ServerOptions struct {
 	BrowserTelemetry webapi.BrowserSentryConfig
 	Logger           *slog.Logger
 	Readiness        web.ReadinessProbe
+	SentryClient     *sentry.Client
 }
 
 type RouteRegistrar func(*echo.Echo)
@@ -37,6 +41,8 @@ func NewServer(health web.HealthSnapshot, registerRoutes RouteRegistrar) *echo.E
 	return NewServerWithOptions(health, registerRoutes, ServerOptions{})
 }
 
+var defaultSystemLogger = slog.Default()
+
 func NewServerWithOptions(
 	health web.HealthSnapshot,
 	registerRoutes RouteRegistrar,
@@ -45,7 +51,11 @@ func NewServerWithOptions(
 	server := echo.New()
 	logger := options.Logger
 	if logger == nil {
-		logger = slog.Default()
+		if slog.Default() == defaultSystemLogger {
+			logger = monitoring.NewJSONLogger(os.Stderr)
+		} else {
+			logger = slog.Default()
+		}
 	}
 	server.HTTPErrorHandler = newHTTPErrorHandler(logger)
 	readiness := options.Readiness
@@ -54,6 +64,9 @@ func NewServerWithOptions(
 	}
 
 	server.Use(middleware.RequestID())
+	if options.SentryClient != nil {
+		server.Use(monitoring.Middleware(options.SentryClient))
+	}
 	server.Use(newRequestLogMiddleware(logger))
 	server.Use(newSecureHeadersMiddleware())
 	server.Use(newCookieOriginMiddleware())
@@ -93,8 +106,11 @@ func newRequestLogMiddleware(logger *slog.Logger) echo.MiddlewareFunc {
 		LogRequestID: true,
 		HandleError:  true,
 		LogValuesFunc: func(c *echo.Context, values middleware.RequestLoggerValues) error {
-			correlation := requestCorrelationFromRequest(c.Request(), values.RequestID)
 			requestPath := c.Request().URL.Path
+			if isHealthProbePath(requestPath) && values.Status < http.StatusBadRequest {
+				return nil
+			}
+			correlation := requestCorrelationFromRequest(c.Request(), values.RequestID)
 			fields := []any{
 				"method", values.Method,
 				"path", requestPath,
@@ -102,7 +118,7 @@ func newRequestLogMiddleware(logger *slog.Logger) echo.MiddlewareFunc {
 				"duration", values.Latency.String(),
 			}
 			fields = append(fields, correlation.logFields()...)
-			logger.Info("http request", fields...)
+			logger.InfoContext(c.Request().Context(), "http request", fields...)
 			return nil
 		},
 	})
@@ -139,21 +155,41 @@ type requestCorrelation struct {
 	spanID      string
 }
 
+func isHealthProbePath(path string) bool {
+	return path == "/healthz" || path == "/readyz"
+}
+
 func requestCorrelationFromRequest(request *http.Request, requestID string) requestCorrelation {
 	correlation := requestCorrelation{
-		requestID: strings.TrimSpace(requestID),
+		requestID:   strings.TrimSpace(requestID),
+		traceparent: strings.TrimSpace(request.Header.Get("Traceparent")),
 	}
 
-	traceparent := strings.TrimSpace(request.Header.Get("Traceparent"))
-	if traceparent == "" {
+	if span := sentry.SpanFromContext(request.Context()); span != nil {
+		traceID := span.TraceID.String()
+		spanID := span.SpanID.String()
+		if isValidTraceID(traceID) {
+			correlation.traceID = traceID
+		}
+		if isValidSpanID(spanID) {
+			correlation.spanID = spanID
+		}
+		if correlation.traceID != "" || correlation.spanID != "" {
+			return correlation
+		}
+	}
+
+	if traceID, spanID, ok := parseSentryTrace(request.Header.Get("sentry-trace")); ok {
+		correlation.traceID = traceID
+		correlation.spanID = spanID
 		return correlation
 	}
 
-	correlation.traceparent = traceparent
-	traceID, spanID, ok := parseTraceparent(traceparent)
-	if ok {
-		correlation.traceID = traceID
-		correlation.spanID = spanID
+	if correlation.traceparent != "" {
+		if traceID, spanID, ok := parseTraceparent(correlation.traceparent); ok {
+			correlation.traceID = traceID
+			correlation.spanID = spanID
+		}
 	}
 
 	return correlation
@@ -188,22 +224,38 @@ func requestIDFromContext(c *echo.Context) string {
 	return ""
 }
 
+func parseSentryTrace(header string) (traceID string, spanID string, ok bool) {
+	parts := strings.Split(strings.TrimSpace(header), "-")
+	if len(parts) != 2 && len(parts) != 3 {
+		return "", "", false
+	}
+	if len(parts) == 3 && parts[2] != "0" && parts[2] != "1" {
+		return "", "", false
+	}
+	if !isValidTraceID(parts[0]) || !isValidSpanID(parts[1]) {
+		return "", "", false
+	}
+	return parts[0], parts[1], true
+}
+
 func parseTraceparent(header string) (traceID string, spanID string, ok bool) {
 	parts := strings.Split(strings.TrimSpace(header), "-")
 	if len(parts) != 4 {
 		return "", "", false
 	}
-	if len(parts[1]) != 32 || len(parts[2]) != 16 {
-		return "", "", false
-	}
-	if !isLowerHex(parts[1]) || !isLowerHex(parts[2]) {
-		return "", "", false
-	}
-	if parts[1] == strings.Repeat("0", 32) || parts[2] == strings.Repeat("0", 16) {
+	if !isValidTraceID(parts[1]) || !isValidSpanID(parts[2]) {
 		return "", "", false
 	}
 
 	return parts[1], parts[2], true
+}
+
+func isValidTraceID(value string) bool {
+	return len(value) == 32 && isLowerHex(value) && value != strings.Repeat("0", 32)
+}
+
+func isValidSpanID(value string) bool {
+	return len(value) == 16 && isLowerHex(value) && value != strings.Repeat("0", 16)
 }
 
 func isLowerHex(value string) bool {

@@ -197,8 +197,28 @@ describe("recoverFromStaleChunks", () => {
     const reload = vi.fn();
     cleanups.push(recoverFromStaleChunks({ reload }));
 
-    window.dispatchEvent(new Event("vite:preloadError", { cancelable: true }));
+    const event = new Event("vite:preloadError", { cancelable: true });
+    window.dispatchEvent(event);
 
+    expect(event.defaultPrevented).toBe(true);
     await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+  });
+
+  it("prevents default and prompts instead of reloading during cooldown or unsaved work", () => {
+    const container = makeFakeSwContainer(makeFakeWorker("activated"));
+    container.getRegistration.mockResolvedValue({ waiting: null });
+    vi.stubGlobal("navigator", { serviceWorker: container });
+
+    sessionStorage.setItem("opentickly:chunk-reload-at", String(Date.now()));
+
+    const reload = vi.fn();
+    cleanups.push(recoverFromStaleChunks({ reload }));
+
+    const event = new Event("vite:preloadError", { cancelable: true });
+    window.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(toast).toHaveBeenCalledTimes(1);
+    expect(reload).not.toHaveBeenCalled();
   });
 });
