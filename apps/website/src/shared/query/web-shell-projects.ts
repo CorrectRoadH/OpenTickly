@@ -7,6 +7,7 @@ import type {
   ModelsSimpleWorkspaceUser,
 } from "../api/generated/public-track/types.gen.ts";
 import { unwrapWebApiResult } from "../api/web-client.ts";
+import { fetchAllPages } from "./fetch-all-pages.ts";
 import {
   deleteWorkspaceProject,
   getProjects,
@@ -33,22 +34,25 @@ export function useProjectsQuery(workspaceId: number, status: ProjectListStatusF
   return useQuery({
     queryFn: () =>
       traceOperation("project.list", () =>
-        unwrapWebApiResult(
-          getProjects({
-            path: {
-              workspace_id: workspaceId,
-            },
-            query: {
-              active: status === "all" ? undefined : status === "active",
-              name: "",
-              only_templates: false,
-              page: 1,
-              search: "",
-              sort_field: "name",
-              sort_order: "ASC",
-              sort_pinned: true,
-            },
-          }),
+        fetchAllPages((page, perPage) =>
+          unwrapWebApiResult(
+            getProjects({
+              path: {
+                workspace_id: workspaceId,
+              },
+              query: {
+                active: status === "all" ? undefined : status === "active",
+                name: "",
+                only_templates: false,
+                page,
+                per_page: perPage,
+                search: "",
+                sort_field: "name",
+                sort_order: "ASC",
+                sort_pinned: true,
+              },
+            }),
+          ),
         ),
       ),
     queryKey: projectsQueryKey(workspaceId, status),
