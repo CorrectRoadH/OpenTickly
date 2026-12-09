@@ -1,3 +1,4 @@
+import { AppInlineNotice } from "@opentickly/web-ui";
 import { type ReactElement, useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -106,9 +107,9 @@ export function AuthFeature({ mode }: AuthFeatureProps): ReactElement {
   return (
     <>
       {mode === "login" && expired && (
-        <p className="mb-4 text-sm" role="alert">
+        <AppInlineNotice className="mb-4" tone="error">
           {t("twoFactor.expired")}
-        </p>
+        </AppInlineNotice>
       )}
       <AuthForm
         isSubmitting={loginMutation.isPending || registerMutation.isPending}

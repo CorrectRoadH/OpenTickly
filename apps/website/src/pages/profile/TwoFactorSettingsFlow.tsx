@@ -225,8 +225,15 @@ function CopyButton({ label, value }: { label: string; value: string }) {
 }
 
 function downloadRecoveryCodes(text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
   const link = document.createElement("a");
-  link.href = `data:text/plain;charset=utf-8,${encodeURIComponent(text)}`;
-  link.download = "opentickly-recovery-codes.txt";
-  link.click();
+  try {
+    link.href = url;
+    link.download = "opentickly-recovery-codes.txt";
+    document.body.appendChild(link);
+    link.click();
+  } finally {
+    link.remove();
+    URL.revokeObjectURL(url);
+  }
 }
