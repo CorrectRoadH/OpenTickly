@@ -27,9 +27,9 @@
   "devDependencies": {
     "@babel/parser": "catalog:",
     "@hey-api/openapi-ts": "catalog:",
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.65.2",
     "@sentry/vite-plugin": "catalog:",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "execa": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"
