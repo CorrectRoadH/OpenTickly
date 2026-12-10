@@ -1,16 +1,18 @@
 ---
 title: AI Integration
-description: Let Claude, Cursor, and other AI agents track your time, start and stop timers, and manage projects and tags through toggl-cli.
+description: Let Claude, Cursor, and other AI agents track your time through the built-in MCP endpoint or toggl-cli.
 ---
 
 [`toggl-cli`](https://github.com/CorrectRoadH/toggl-cli) lets Claude Code, OpenClaw, Hermes Agent, Codex, Cursor, and other AI agents use OpenTickly from the command line. They can track time, start and stop timers, and manage projects and tags for you.
+
+OpenTickly also has a built-in MCP endpoint at `https://your-instance.com/mcp` for clients that support Streamable HTTP. Authenticate with your API token as `Authorization: Bearer <API_TOKEN>`. It provides workspace, project, client, tag, and time-entry tools, including starting and stopping timers. Each call uses your existing OpenTickly permissions. See [MCP server](https://github.com/CorrectRoadH/OpenTickly/blob/main/docs/mcp/README.md) for the tool list and setup details.
 
 It comes in two parts:
 
 - `toggl`: the command-line tool itself
 - `SKILL.md`: a skill file that teaches your agent how to use it
 
-## Install
+## Install toggl-cli
 
 ```bash
 npm install -g @correctroadh/toggl-cli

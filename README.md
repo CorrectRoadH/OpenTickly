@@ -21,7 +21,33 @@ OpenTickly works like Toggl, so you can move your data over and back again witho
 
 ## AI Integration
 
-Use OpenTickly with [`toggl-cli`](https://github.com/CorrectRoadH/toggl-cli) and your AI agent can track, organize, and review your time for you. Combine it with the Lyubishchev time-tracking method to see where your day actually goes.
+### Built-in MCP server
+
+OpenTickly includes a [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server. Deploy an OpenTickly version that includes MCP using the normal [self-hosting instructions](https://opentoggl.com/docs/self-hosting); no separate MCP package, container, or server configuration is needed.
+
+1. In OpenTickly, open your avatar menu → **Profile** → **API Token** and copy your token.
+2. In your MCP client, choose **Streamable HTTP** and enter `https://your-instance.example/mcp` (replace the domain with your OpenTickly domain).
+3. Configure the `Authorization` header as `Bearer <YOUR_API_TOKEN>`. Keep the token in your client's secret store or an environment variable, not in a committed config file.
+
+Use HTTPS when accessing the endpoint over a network. Each person should connect with their own API token. MCP calls run with that user's existing OpenTickly permissions: workspace membership, project visibility, and time-entry ownership are enforced by the same API routes used by other clients. The MCP server does not grant admin access or bypass workspace permissions.
+
+| MCP tool            | What it does                                          |
+| ------------------- | ----------------------------------------------------- |
+| `list_workspaces`   | List accessible workspaces.                           |
+| `list_projects`     | List projects in a workspace.                         |
+| `list_clients`      | List clients in a workspace.                          |
+| `list_tags`         | List tags in a workspace.                             |
+| `list_time_entries` | List your own entries between two dates.              |
+| `get_current_timer` | Get your running timer.                               |
+| `create_time_entry` | Record completed work with a start time and duration. |
+| `start_timer`       | Start a timer, optionally linked to a project.        |
+| `stop_timer`        | Stop a running timer.                                 |
+
+[MCP setup and tool details](docs/mcp/README.md)
+
+### toggl-cli
+
+You can also use OpenTickly with [`toggl-cli`](https://github.com/CorrectRoadH/toggl-cli) so your AI agent can track, organize, and review your time. Combine it with the Lyubishchev time-tracking method to see where your day actually goes.
 
 Read the full docs [here](https://opentoggl.com/docs/ai-integration).
 
