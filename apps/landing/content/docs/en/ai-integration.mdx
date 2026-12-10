@@ -158,6 +158,8 @@ For parameters and return values, see the [MCP server reference](https://github.
 
 **The client was working and now asks you to sign in again.** Its access was revoked, either by you, by a password or 2FA change, or by an admin. Connect again.
 
+**MCP clients stopped working after the domain or Site URL changed.** OAuth connections are tied to the Site URL, so changing it disconnects every client that signed in with OAuth. Connect each client again using the new `/mcp` address. Clients that use an API token only need the new address.
+
 ## toggl-cli
 
 [`toggl-cli`](https://github.com/CorrectRoadH/toggl-cli) lets Claude Code, OpenClaw, Hermes Agent, Codex, Cursor, and other AI agents use OpenTickly from the command line. They can track time, start and stop timers, and manage projects and tags for you.

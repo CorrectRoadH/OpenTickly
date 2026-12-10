@@ -7,15 +7,15 @@ El correo (SMTP) se configura una sola vez para toda la instancia. El inicio de 
 
 ## Configura la URL pública del sitio
 
-Inicia sesión como administrador de la instancia y abre **Administración de la instancia → Configuración**. En **URL del sitio**, pon la dirección que tus usuarios escriben en el navegador, por ejemplo `https://time.example.com`.
+Inicia sesión como administrador de la instancia y abre **Administración de instancia → Configuración**. En **URL del sitio**, pon la dirección que tus usuarios escriben en el navegador, por ejemplo `https://time.example.com`.
 
-No uses un nombre de host interno de Docker ni añadas `/api` ni ninguna otra ruta. Si más adelante cambias de dominio, comprueba que los enlaces de los correos siguen funcionando y actualiza los ajustes de SSO en tu proveedor de identidad.
+No uses un nombre de host interno de Docker ni añadas `/api` ni ninguna otra ruta. Si más adelante cambias de dominio, comprueba que los enlaces de los correos siguen funcionando y actualiza los ajustes de SSO en tu proveedor de identidad. Cambiar la URL del sitio también desconecta todos los clientes MCP que iniciaron sesión con OAuth, así que cada usuario tendrá que volver a conectarlos.
 
 Los clientes MCP también necesitan la URL del sitio para conectarse con OAuth (consulta [Integración con IA](/es/docs/ai-integration)). Hasta que la configures, solo podrán conectarse con un token de API.
 
 ## Configura el correo saliente (SMTP)
 
-En **Administración de la instancia → Configuración → Correo / SMTP**, rellena:
+En **Administración de instancia → Configuración → Correo electrónico / SMTP**, rellena:
 
 | Campo                | Qué poner                                                               |
 | -------------------- | ----------------------------------------------------------------------- |
@@ -41,10 +41,10 @@ Las invitaciones, la recuperación de contraseña y la verificación de correo n
 
 Tu proveedor de identidad (IdP) es el servicio con el que tu equipo ya inicia sesión, como Okta, Microsoft Entra ID, Google Workspace o Keycloak.
 
-Como administrador del espacio de trabajo, abre **Ajustes del espacio → Inicio de sesión único**.
+Como administrador del espacio de trabajo, abre **Configuración → Inicio de sesión único**.
 
 1. Escribe un nombre y el dominio de correo de tu empresa (por ejemplo `example.com`).
-2. En tu IdP, crea una aplicación SAML nueva y pega el **Entity ID**, la **ACS URL**, la **URL de inicio** y la **Metadata URL** que te muestra OpenTickly.
+2. En tu IdP, crea una aplicación SAML nueva y pega el **ID de entidad**, la **URL de ACS**, la **URL de inicio de sesión** y la **URL de metadatos** que te muestra OpenTickly.
 3. De vuelta en OpenTickly, pega la URL de metadatos del IdP. Si tu IdP no te da una, introduce a mano su URL de acceso, su Entity ID y su certificado de firma X.509.
 4. Pulsa **Probar configuración** antes de activar el SSO.
 5. Pulsa **Probar inicio de sesión** y entra con alguien que tenga ese dominio de correo. Comprueba que el correo, el nombre y los demás datos llegan bien.

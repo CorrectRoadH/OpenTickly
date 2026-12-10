@@ -158,6 +158,8 @@ Parametry i zwracane wartości opisuje [dokumentacja serwera MCP](https://github
 
 **Klient działał, a teraz znowu prosi o logowanie.** Jego dostęp został cofnięty: przez Ciebie, przez zmianę hasła lub weryfikacji dwuetapowej albo przez administratora. Połącz go ponownie.
 
+**Klienci MCP przestali działać po zmianie domeny albo adresu URL witryny.** Połączenia OAuth są powiązane z adresem URL witryny, więc jego zmiana odłącza wszystkich klientów zalogowanych przez OAuth. Połącz każdego klienta ponownie, używając nowego adresu `/mcp`. Klientom korzystającym z tokenu API wystarczy zmienić adres.
+
 ## toggl-cli
 
 [`toggl-cli`](https://github.com/CorrectRoadH/toggl-cli) pozwala Claude Code, OpenClaw, Hermes Agent, Codexowi, Cursorowi i innym agentom AI korzystać z OpenTickly z wiersza poleceń. Mogą za Ciebie rejestrować czas, włączać i zatrzymywać timer oraz zarządzać projektami i tagami.

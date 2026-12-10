@@ -3,15 +3,15 @@ title: 配置 SMTP 邮件与 SAML SSO
 description: 给自托管的 OpenTickly 配置发邮件（邀请、重置密码、邮箱验证）和 SAML 单点登录。
 ---
 
-发邮件（SMTP）整个实例只配一次；单点登录（SAML 2.0）每个工作区单独配。先设置 Site URL，因为邮件里的链接和 SSO 用到的地址都是根据它生成的。
+发邮件（SMTP）整个实例只配一次；单点登录（SAML 2.0）每个工作区单独配。先设置站点 URL，因为邮件里的链接和 SSO 用到的地址都是根据它生成的。
 
-## 设置 Site URL
+## 设置站点 URL
 
-用实例管理员账号打开 **实例管理 → 配置**，把 **Site URL** 填成用户在浏览器里访问的地址，例如 `https://time.example.com`。
+用实例管理员账号打开 **实例管理 → 配置**，把 **站点 URL** 填成用户在浏览器里访问的地址，例如 `https://time.example.com`。
 
-不要填 Docker 内部的主机名，也不要在后面加 `/api` 之类的路径。以后换了域名，要检查邮件链接是否正常，并在身份提供商那边更新 SSO 配置。
+不要填 Docker 内部的主机名，也不要在后面加 `/api` 之类的路径。以后换了域名，要检查邮件链接是否正常，并在身份提供商那边更新 SSO 配置。改了站点 URL 后，所有通过 OAuth 连接的 MCP 客户端也会断开，每个用户都要重新连接。
 
-MCP 客户端用 OAuth 连接时也依赖 Site URL（见 [AI 集成](/zh/docs/ai-integration)）。没设置之前，它们只能用 API 令牌连接。
+MCP 客户端用 OAuth 连接时也依赖站点 URL（见 [AI 集成](/zh/docs/ai-integration)）。没设置之前，它们只能用 API 令牌连接。
 
 ## 配置 SMTP 发信
 
@@ -19,7 +19,7 @@ MCP 客户端用 OAuth 连接时也依赖 Site URL（见 [AI 集成](/zh/docs/ai
 
 | 字段        | 含义                                         |
 | ----------- | -------------------------------------------- |
-| 发件人名称  | 邮件中展示的名称                             |
+| 发件人姓名  | 邮件中展示的名称                             |
 | 发件人邮箱  | 邮件服务商允许你用来发信的地址               |
 | SMTP 主机   | 邮件服务器主机名                             |
 | SMTP 端口   | 通常 `587` 使用 STARTTLS，`465` 使用隐式 TLS |
@@ -40,11 +40,11 @@ MCP 客户端用 OAuth 连接时也依赖 Site URL（见 [AI 集成](/zh/docs/ai
 
 身份提供商（IdP）就是你们团队平时统一登录用的服务，比如 Okta、Microsoft Entra ID、Google Workspace、Keycloak。
 
-用工作区管理员账号打开 **工作区设置 → 单点登录**。
+用工作区管理员账号打开 **设置 → 单点登录**。
 
 1. 填一个配置名称，以及公司的邮箱域名（例如 `example.com`）。
-2. 在 IdP 里新建一个 SAML 应用，把 OpenTickly 页面上显示的 **Entity ID**、**ACS URL**、**登录 URL** 和 **Metadata URL** 填进去。
-3. 回到 OpenTickly，填上 IdP 的 Metadata URL。如果 IdP 没提供，就手动填它的登录 URL、Entity ID 和 X.509 签名证书。
+2. 在 IdP 里新建一个 SAML 应用，把 OpenTickly 页面上显示的 **实体 ID**、**ACS URL**、**登录 URL** 和 **元数据 URL** 填进去。
+3. 回到 OpenTickly，填上 IdP 的元数据 URL。如果 IdP 没提供，就手动填它的登录 URL、实体 ID 和 X.509 签名证书。
 4. 打开 SSO 之前，先点 **测试配置**。
 5. 点 **测试登录**，用这个邮箱域名下的账号登录一次，看看返回的邮箱、姓名等信息对不对。
 6. 保存，然后打开单点登录。
@@ -59,7 +59,7 @@ MCP 客户端用 OAuth 连接时也依赖 Site URL（见 [AI 集成](/zh/docs/ai
 - 先拿一个测试账号试，别一上来就让全公司用。
 - 确认 IdP 里填的 Entity ID 和 ACS URL 和 OpenTickly 显示的一字不差。
 - 确认用户和 IdP 都能通过 HTTPS 访问到 OpenTickly。
-- 改了 Site URL、反向代理、证书或 IdP 配置之后，再测一遍。
+- 改了站点 URL、反向代理、证书或 IdP 配置之后，再测一遍。
 - 至少有另一位管理员用 SSO 登录成功之前，别关掉密码登录。
 
 部署和反向代理见[自托管](/zh/docs/self-hosting)，API Token 和脚本见 [Toggl API 兼容接入](/zh/docs/api-compatibility)。

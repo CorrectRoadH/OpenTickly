@@ -9,7 +9,7 @@ L'e-mail (SMTP) se configure une seule fois pour toute l'instance. L'authentific
 
 Connectez-vous en tant qu'administrateur de l'instance et ouvrez **Administration de l'instance → Configuration**. Dans **URL du site**, mettez l'adresse que vos utilisateurs tapent dans leur navigateur, par exemple `https://time.example.com`.
 
-N'utilisez pas un nom d'hôte Docker interne et n'ajoutez ni `/api` ni aucun autre chemin. Si vous changez de domaine plus tard, vérifiez que les liens des e-mails fonctionnent toujours et mettez à jour les réglages SSO chez votre fournisseur d'identité.
+N'utilisez pas un nom d'hôte Docker interne et n'ajoutez ni `/api` ni aucun autre chemin. Si vous changez de domaine plus tard, vérifiez que les liens des e-mails fonctionnent toujours et mettez à jour les réglages SSO chez votre fournisseur d'identité. Changer l'URL du site déconnecte aussi tous les clients MCP connectés via OAuth : chaque utilisateur devra les reconnecter.
 
 Les clients MCP ont eux aussi besoin de l'URL du site pour se connecter via OAuth (voir [Intégration IA](/fr/docs/ai-integration)). Tant qu'elle n'est pas définie, ils ne peuvent se connecter qu'avec un jeton API.
 
@@ -41,7 +41,7 @@ Les invitations, la réinitialisation du mot de passe et la vérification de l'a
 
 Votre fournisseur d'identité (IdP) est le service avec lequel votre équipe se connecte déjà, comme Okta, Microsoft Entra ID, Google Workspace ou Keycloak.
 
-En tant qu'administrateur de l'espace de travail, ouvrez **Paramètres de l'espace → Authentification unique**.
+En tant qu'administrateur de l'espace de travail, ouvrez **Paramètres → Authentification unique**.
 
 1. Saisissez un nom et le domaine e-mail de votre entreprise (par exemple `example.com`).
 2. Dans votre IdP, créez une nouvelle application SAML et collez-y l'**ID d'entité**, l'**URL ACS**, l'**URL de connexion** et l'**URL des métadonnées** affichés par OpenTickly.

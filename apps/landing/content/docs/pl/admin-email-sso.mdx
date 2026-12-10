@@ -3,34 +3,34 @@ title: Konfiguracja SMTP i SAML SSO
 description: Skonfiguruj pocztę (do zaproszeń, resetu hasła i weryfikacji adresu) oraz logowanie jednokrotne SAML w samodzielnie hostowanym OpenTickly.
 ---
 
-Pocztę (SMTP) ustawiasz raz dla całej instancji. Logowanie jednokrotne (SAML 2.0) ustawiasz osobno dla każdego obszaru roboczego. Zacznij od Site URL, bo z niego powstają linki w mailach i adresy SSO.
+Pocztę (SMTP) ustawiasz raz dla całej instancji. Logowanie jednokrotne (SAML 2.0) ustawiasz osobno dla każdego obszaru roboczego. Zacznij od adresu URL witryny, bo z niego powstają linki w mailach i adresy SSO.
 
-## Ustaw publiczny Site URL
+## Ustaw publiczny adres URL witryny
 
-Zaloguj się jako administrator instancji i otwórz **Administracja instancją → Konfiguracja**. W polu **Site URL** wpisz adres, który Twoi użytkownicy wpisują w przeglądarce, np. `https://time.example.com`.
+Zaloguj się jako administrator instancji i otwórz **Administracja instancji → Konfiguracja**. W polu **Adres URL witryny** wpisz adres, który Twoi użytkownicy wpisują w przeglądarce, np. `https://time.example.com`.
 
-Nie podawaj wewnętrznej nazwy hosta z Dockera i nie dopisuj `/api` ani żadnej innej ścieżki. Jeśli później zmienisz domenę, sprawdź, czy linki w mailach nadal działają, i zaktualizuj ustawienia SSO u dostawcy tożsamości.
+Nie podawaj wewnętrznej nazwy hosta z Dockera i nie dopisuj `/api` ani żadnej innej ścieżki. Jeśli później zmienisz domenę, sprawdź, czy linki w mailach nadal działają, i zaktualizuj ustawienia SSO u dostawcy tożsamości. Zmiana adresu URL witryny odłącza też wszystkich klientów MCP połączonych przez OAuth, więc każdy użytkownik musi połączyć ich ponownie.
 
-Klienci MCP również potrzebują Site URL, żeby połączyć się przez OAuth (zobacz [Integracja z AI](/pl/docs/ai-integration)). Dopóki go nie ustawisz, mogą łączyć się tylko tokenem API.
+Klienci MCP również potrzebują adresu URL witryny, żeby połączyć się przez OAuth (zobacz [Integracja z AI](/pl/docs/ai-integration)). Dopóki go nie ustawisz, mogą łączyć się tylko tokenem API.
 
 ## Skonfiguruj wysyłkę poczty SMTP
 
-W **Administracja instancją → Konfiguracja → E-mail / SMTP** podaj:
+W **Administracja instancji → Konfiguracja → E-mail / SMTP** podaj:
 
 | Pole          | Co wpisać                                                          |
 | ------------- | ------------------------------------------------------------------ |
-| Sender Name   | Nazwa nadawcy widoczna w wiadomościach                             |
-| Sender Email  | Adres nadawcy, z którego Twój dostawca poczty pozwala wysyłać      |
-| SMTP Host     | Adres serwera pocztowego                                           |
-| SMTP Port     | Port od dostawcy; zwykle `587` (STARTTLS) albo `465` (TLS od razu) |
-| SMTP Username | Login do serwera pocztowego                                        |
-| SMTP Password | Hasło albo hasło aplikacji wygenerowane u dostawcy                 |
+| Nazwa nadawcy | Nazwa nadawcy widoczna w wiadomościach                             |
+| E-mail nadawcy | Adres nadawcy, z którego Twój dostawca poczty pozwala wysyłać      |
+| Host SMTP     | Adres serwera pocztowego                                           |
+| Port SMTP     | Port od dostawcy; zwykle `587` (STARTTLS) albo `465` (TLS od razu) |
+| Nazwa użytkownika SMTP | Login do serwera pocztowego                                        |
+| Hasło SMTP    | Hasło albo hasło aplikacji wygenerowane u dostawcy                 |
 
 Na porcie 465 OpenTickly łączy się od razu przez TLS. Na pozostałych portach przechodzi na STARTTLS, jeśli serwer to obsługuje.
 
-Zapisz, wpisz adres w **Send Test Email** i wyślij wiadomość testową. Jeśli się nie uda, komunikat błędu powie, czy nie udało się połączyć, login był zły, odbiorca został odrzucony, czy minął limit czasu. Wiesz wtedy, czy szukać problemu w ustawieniach dostawcy, czy w firewallu.
+Zapisz, wpisz adres w **Wyślij testowy e-mail** i wyślij wiadomość testową. Jeśli się nie uda, komunikat błędu powie, czy nie udało się połączyć, login był zły, odbiorca został odrzucony, czy minął limit czasu. Wiesz wtedy, czy szukać problemu w ustawieniach dostawcy, czy w firewallu.
 
-Zaproszenia, reset hasła i weryfikacja adresu wymagają działającego SMTP. Gdy testowy mail dotrze, możesz włączyć **Email Verification**, żeby nowi użytkownicy musieli potwierdzić swój adres.
+Zaproszenia, reset hasła i weryfikacja adresu wymagają działającego SMTP. Gdy testowy mail dotrze, możesz włączyć **Weryfikacja e-mail**, żeby nowi użytkownicy musieli potwierdzić swój adres.
 
 <Callout type="warn">
   Nie pokazuj hasła SMTP na zrzutach ekranu, w zgłoszeniach, w gicie ani we wspólnej historii
@@ -41,13 +41,13 @@ Zaproszenia, reset hasła i weryfikacja adresu wymagają działającego SMTP. Gd
 
 Dostawca tożsamości (IdP) to usługa, przez którą Twój zespół już się loguje, np. Okta, Microsoft Entra ID, Google Workspace albo Keycloak.
 
-Jako administrator obszaru otwórz **Ustawienia obszaru → Single Sign-On**.
+Jako administrator obszaru otwórz **Ustawienia → Single Sign On**.
 
 1. Wpisz nazwę i domenę e-mail firmy (np. `example.com`).
-2. W IdP utwórz nową aplikację SAML i wklej do niej **Entity ID**, **ACS URL**, **Sign-in URL** i **Metadata URL** pokazane w OpenTickly.
+2. W IdP utwórz nową aplikację SAML i wklej do niej **Identyfikator encji**, **Adres URL ACS**, **Adres URL logowania** i **Adres URL metadanych** pokazane w OpenTickly.
 3. Wróć do OpenTickly i wklej URL metadanych z IdP. Jeśli Twój IdP go nie udostępnia, wpisz ręcznie jego adres logowania, Entity ID i certyfikat podpisu X.509.
-4. Zanim włączysz SSO, kliknij **Test configuration**.
-5. Kliknij **Test login** i zaloguj się jako ktoś z tą domeną e-mail. Sprawdź, czy adres, imię i nazwisko oraz pozostałe dane wracają poprawnie.
+4. Zanim włączysz SSO, kliknij **Przetestuj konfigurację**.
+5. Kliknij **Testuj logowanie** i zaloguj się jako ktoś z tą domeną e-mail. Sprawdź, czy adres, imię i nazwisko oraz pozostałe dane wracają poprawnie.
 6. Zapisz, a potem włącz logowanie jednokrotne.
 
 Gdy ktoś kliknie przycisk **SSO** na stronie logowania, OpenTickly patrzy na domenę jego adresu e-mail i na tej podstawie wybiera obszar roboczy. Dlatego jedna domena może należeć tylko do jednego obszaru. IdP musi przesyłać adres e-mail użytkownika, jako atrybut e-mail albo jako NameID.
@@ -60,7 +60,7 @@ Gdy ktoś kliknie przycisk **SSO** na stronie logowania, OpenTickly patrzy na do
 - Najpierw spróbuj na użytkowniku testowym, a nie na całym zespole.
 - Upewnij się, że Entity ID i ACS URL w IdP są dokładnie takie, jak pokazuje OpenTickly.
 - Upewnij się, że zarówno użytkownicy, jak i IdP mogą połączyć się z OpenTickly przez HTTPS.
-- Przetestuj ponownie po każdej zmianie Site URL, reverse proxy, certyfikatu albo ustawień IdP.
+- Przetestuj ponownie po każdej zmianie adresu URL witryny, reverse proxy, certyfikatu albo ustawień IdP.
 - Nie wyłączaj logowania hasłem, dopóki przynajmniej jeden inny administrator nie zaloguje się przez SSO.
 
 Wdrożenie i reverse proxy opisuje [Samodzielny hosting](/pl/docs/self-hosting). Tokeny API i skrypty opisuje [Zgodność z API Toggl](/pl/docs/api-compatibility).

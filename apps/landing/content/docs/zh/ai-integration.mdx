@@ -158,6 +158,8 @@ scope 只会限制应用能做什么。应用仍然以你的身份、按你的�
 
 **客户端原本好好的，现在又要求登录。** 它的访问权限被撤销了：可能是你自己撤销的，也可能是改了密码或两步验证，或者被管理员撤销。重新连接即可。
 
+**换了域名或站点 URL 之后，MCP 客户端连不上了。** OAuth 连接和站点 URL 绑定，改了站点 URL 会让所有通过 OAuth 登录的客户端断开。用新的 `/mcp` 地址在每个客户端里重新连接即可。用 API 令牌的客户端只需要换成新地址。
+
 ## toggl-cli
 
 [`toggl-cli`](https://github.com/CorrectRoadH/toggl-cli) 可以让 Claude Code、OpenClaw、Hermes Agent、Codex、Cursor 等 AI Agent 在命令行里操作 OpenTickly，帮你记录时间、开始和停止计时、管理项目与标签。

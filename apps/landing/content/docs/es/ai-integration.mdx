@@ -158,6 +158,8 @@ Para los parámetros y los valores que devuelven, consulta la [referencia del se
 
 **El cliente funcionaba y ahora te pide iniciar sesión otra vez.** Se revocó su acceso: lo hiciste tú, cambiaste la contraseña o la verificación en dos pasos, o lo hizo un administrador. Vuelve a conectarlo.
 
+**Los clientes MCP dejaron de funcionar después de cambiar el dominio o la URL del sitio.** Las conexiones OAuth están ligadas a la URL del sitio, así que cambiarla desconecta todos los clientes que iniciaron sesión con OAuth. Vuelve a conectar cada cliente con la nueva dirección de `/mcp`. A los clientes que usan un token de API solo hay que cambiarles la dirección.
+
 ## toggl-cli
 
 [`toggl-cli`](https://github.com/CorrectRoadH/toggl-cli) permite que Claude Code, OpenClaw, Hermes Agent, Codex, Cursor y otros agentes de IA usen OpenTickly desde la línea de comandos. Pueden registrar tiempo, iniciar y parar temporizadores y gestionar proyectos y etiquetas por ti.

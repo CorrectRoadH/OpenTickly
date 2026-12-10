@@ -7,15 +7,15 @@ O e-mail (SMTP) é configurado uma vez só, para a instância inteira. Já o log
 
 ## Configure a URL pública do site
 
-Entre como administrador da instância e abra **Administração da instância → Configuração**. Em **URL do site**, coloque o endereço que seus usuários digitam no navegador, por exemplo `https://time.example.com`.
+Entre como administrador da instância e abra **Admin da Instância → Configuração**. Em **URL do Site**, coloque o endereço que seus usuários digitam no navegador, por exemplo `https://time.example.com`.
 
-Não use um hostname interno do Docker e não acrescente `/api` nem nenhum outro caminho. Se mudar o domínio depois, confira se os links dos e-mails continuam funcionando e atualize as configurações de SSO no seu provedor de identidade.
+Não use um hostname interno do Docker e não acrescente `/api` nem nenhum outro caminho. Se mudar o domínio depois, confira se os links dos e-mails continuam funcionando e atualize as configurações de SSO no seu provedor de identidade. Mudar a URL do Site também desconecta todos os clientes MCP que entraram com OAuth, então cada usuário vai precisar conectá-los de novo.
 
 Os clientes MCP também precisam da URL do site para se conectar com OAuth (veja [Integração com IA](/pt/docs/ai-integration)). Enquanto ela não estiver configurada, só conseguem se conectar com um token da API.
 
 ## Configure o envio de e-mail por SMTP
 
-Em **Administração da instância → Configuração → E-mail / SMTP**, preencha:
+Em **Admin da Instância → Configuração → E-mail / SMTP**, preencha:
 
 | Campo               | O que é                                                                    |
 | ------------------- | -------------------------------------------------------------------------- |
@@ -41,7 +41,7 @@ Convites, recuperação de senha e verificação de e-mail dependem do SMTP. Qua
 
 O provedor de identidade (IdP) é o serviço que sua equipe já usa para fazer login, como Okta, Microsoft Entra ID, Google Workspace ou Keycloak.
 
-Como administrador do espaço de trabalho, abra **Configurações do espaço → Single Sign-On**.
+Como administrador do espaço de trabalho, abra **Configurações → Single Sign On**.
 
 1. Dê um nome e informe o domínio de e-mail da empresa (por exemplo `example.com`).
 2. No seu IdP, crie um novo app SAML e cole o **ID da entidade**, a **URL do ACS**, a **URL de login** e a **URL de metadados** que o OpenTickly mostra.

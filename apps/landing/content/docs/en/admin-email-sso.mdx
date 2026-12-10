@@ -7,15 +7,15 @@ Email (SMTP) is set up once for the whole instance. Single sign-on (SAML 2.0) is
 
 ## Configure the public Site URL
 
-Sign in as an instance admin and open **Instance Admin → Configuration**. Set **Site URL** to the address your users type into the browser, for example `https://time.example.com`.
+Sign in as an instance admin and open **Instance Admin → Config**. Set **Site URL** to the address your users type into the browser, for example `https://time.example.com`.
 
-Don't use an internal Docker hostname, and don't add `/api` or any other path. If you change the domain later, check that email links still work and update the SSO settings in your identity provider.
+Don't use an internal Docker hostname, and don't add `/api` or any other path. If you change the domain later, check that email links still work and update the SSO settings in your identity provider. Changing the Site URL also disconnects every MCP client that signed in with OAuth, so each user has to connect them again.
 
 MCP clients also need the Site URL to connect with OAuth (see [AI Integration](/docs/ai-integration)). Until it is set, they can only connect with an API token.
 
 ## Configure outgoing SMTP email
 
-In **Instance Admin → Configuration → Email / SMTP**, enter:
+In **Instance Admin → Config → Email / SMTP**, enter:
 
 | Field         | Meaning                                                              |
 | ------------- | -------------------------------------------------------------------- |
@@ -41,7 +41,7 @@ Invites, password resets, and email verification all need SMTP. Once the test em
 
 Your identity provider (IdP) is the service your team already logs in with, such as Okta, Microsoft Entra ID, Google Workspace, or Keycloak.
 
-As a workspace admin, open **Workspace Settings → Single Sign-On**.
+As a workspace admin, open **Settings → Single Sign On**.
 
 1. Enter a name and your company's email domain (for example `example.com`).
 2. In your IdP, create a new SAML app and paste in the **Entity ID**, **ACS URL**, **Sign-in URL**, and **Metadata URL** that OpenTickly shows.
