@@ -26,6 +26,7 @@ const ssoErrorMessageKeys: Record<string, string> = {
   email_not_allowed: "ssoEmailNotAllowed",
   email_unverified: "ssoEmailUnverified",
   identity_taken: "ssoIdentityTaken",
+  link_not_allowed: "ssoLinkNotAllowed",
 };
 
 type AuthFeatureProps = {

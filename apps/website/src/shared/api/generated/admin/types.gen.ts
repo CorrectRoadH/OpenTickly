@@ -164,6 +164,10 @@ export type InstanceOidcConfig = {
   allowed_email_domains: Array<string>;
   auto_provision: boolean;
   /**
+   * Explicit confirmation that `auto_provision` with an empty `allowed_email_domains` is intended.
+   */
+  allow_any_email_domain: boolean;
+  /**
    * `{site_url}/auth/oidc/callback`; empty until a Site URL is configured.
    */
   redirect_url: string;
@@ -187,6 +191,10 @@ export type UpdateInstanceOidcConfigRequest = {
   client_secret?: string;
   allowed_email_domains: Array<string>;
   auto_provision: boolean;
+  /**
+   * Required to be true to save `auto_provision` with an empty `allowed_email_domains`; otherwise the save is rejected with 400.
+   */
+  allow_any_email_domain: boolean;
 };
 
 export type OidcDiscoveryRequest = {

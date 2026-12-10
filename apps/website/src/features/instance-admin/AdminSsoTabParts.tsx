@@ -32,6 +32,37 @@ export function Toggle({
   );
 }
 
+/**
+ * Shown when accounts are created automatically with no domain allow-list: on
+ * a public provider that lets anyone in, so saving needs this confirmation.
+ */
+export function OpenProvisioningConfirmation({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+}): ReactElement {
+  const { t } = useTranslation();
+  return (
+    <div
+      className="mt-3 rounded-[8px] border border-[var(--track-state-warning-border,var(--track-border))] p-3 text-[12px] text-[var(--track-text)]"
+      role="alert"
+    >
+      <p>{t("instanceAdmin:oidcAnyDomainWarning")}</p>
+      <label className="mt-2 flex items-start gap-2 font-medium">
+        <input
+          checked={checked}
+          className="mt-0.5"
+          onChange={(event) => onChange(event.target.checked)}
+          type="checkbox"
+        />
+        <span>{t("instanceAdmin:oidcAnyDomainConfirm")}</span>
+      </label>
+    </div>
+  );
+}
+
 export function DiscoveryResult({ result }: { result: OidcDiscoveryResult }): ReactElement {
   const { t } = useTranslation();
   return (

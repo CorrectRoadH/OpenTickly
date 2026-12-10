@@ -145,14 +145,14 @@ Les plateformes suivantes suivent la même procédure Docker Compose :
 
 Docker Compose lit ces réglages dans `.env`.
 
-| Variable                        | Par défaut  | Description                                                                                                                                 |
-| ------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OPENTOGGL_PORT`                | `8080`      | Port de l'interface web et de l'API                                                                                                         |
-| `OPENTOGGL_POSTGRES_PASSWORD`   | `postgres`  | Mot de passe Postgres (à changer en production)                                                                                             |
-| `OPENTOGGL_REDIS_PASSWORD`      | `opentoggl` | Mot de passe Redis (à changer en production)                                                                                                |
-| `OPENTOGGL_TOTP_ENCRYPTION_KEY` |             | Clé TOTP facultative. Générez-la avec `openssl rand -base64 32`. Sauvegardez-la avec la base de données pour éviter de bloquer les comptes. |
-| `OPENTOGGL_OIDC_ENCRYPTION_KEY` | | Chiffre le secret client OpenID Connect. Obligatoire pour configurer l’authentification unique. Générez-la avec `openssl rand -base64 32` et sauvegardez-la avec la base de données. |
-| `OPENTOGGL_OIDC_ALLOW_PRIVATE_TARGETS` | `false` | Définissez `true` uniquement si le fournisseur OpenID Connect se trouve sur votre réseau privé. Par défaut, les fournisseurs sur des adresses locales ou privées sont refusés. |
+| Variable                               | Par défaut  | Description                                                                                                                                                                          |
+| -------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `OPENTOGGL_PORT`                       | `8080`      | Port de l'interface web et de l'API                                                                                                                                                  |
+| `OPENTOGGL_POSTGRES_PASSWORD`          | `postgres`  | Mot de passe Postgres (à changer en production)                                                                                                                                      |
+| `OPENTOGGL_REDIS_PASSWORD`             | `opentoggl` | Mot de passe Redis (à changer en production)                                                                                                                                         |
+| `OPENTOGGL_TOTP_ENCRYPTION_KEY`        |             | Clé TOTP facultative. Générez-la avec `openssl rand -base64 32`. Sauvegardez-la avec la base de données pour éviter de bloquer les comptes.                                          |
+| `OPENTOGGL_OIDC_ENCRYPTION_KEY`        |             | Chiffre le secret client OpenID Connect. Obligatoire pour configurer l’authentification unique. Générez-la avec `openssl rand -base64 32` et sauvegardez-la avec la base de données. |
+| `OPENTOGGL_OIDC_ALLOW_PRIVATE_TARGETS` | `false`     | Définissez `true` uniquement si le fournisseur OpenID Connect se trouve sur votre réseau privé. Par défaut, les fournisseurs sur des adresses locales ou privées sont refusés.       |
 
 Tout le reste (nom de la base, utilisateur, tags d'image, chaînes de connexion, noms de volumes) est défini directement dans `docker-compose.yml`. Pour le changer, modifiez le fichier.
 

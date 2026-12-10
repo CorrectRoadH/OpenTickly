@@ -122,5 +122,7 @@
   "oidcProviderSetup": "Configuração no provedor",
   "oidcProviderSetupDescription": "Cadastre esta URI de redirecionamento no provedor de identidade e solicite os escopos openid, email e profile.",
   "oidcRedirectUrl": "URI de redirecionamento",
-  "oidcRedirectUrlPending": "Configure a URL do Site primeiro"
+  "oidcRedirectUrlPending": "Configure a URL do Site primeiro",
+  "oidcAnyDomainWarning": "Sem domínios de e-mail permitidos, qualquer usuário deste provedor de identidade pode criar uma conta aqui. Em um provedor público como o Google, isso significa qualquer pessoa, mesmo com o registro fechado.",
+  "oidcAnyDomainConfirm": "Entendi. Criar contas para qualquer e-mail verificado por este provedor."
 }

@@ -144,14 +144,14 @@ As plataformas abaixo seguem exatamente o mesmo fluxo de Docker Compose:
 
 O Docker Compose lê estas configurações de `.env`.
 
-| Variável                        | Padrão      | Descrição                                                                                                                             |
-| ------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `OPENTOGGL_PORT`                | `8080`      | Porta externa da interface web e da API                                                                                               |
-| `OPENTOGGL_POSTGRES_PASSWORD`   | `postgres`  | Senha do Postgres (obrigatório trocar em produção)                                                                                    |
-| `OPENTOGGL_REDIS_PASSWORD`      | `opentoggl` | Senha do Redis (obrigatório trocar em produção)                                                                                       |
-| `OPENTOGGL_TOTP_ENCRYPTION_KEY` |             | Chave TOTP opcional. Gere com `openssl rand -base64 32`. Faça backup da chave com o banco de dados para evitar o bloqueio das contas. |
-| `OPENTOGGL_OIDC_ENCRYPTION_KEY` | | Criptografa o segredo do cliente OpenID Connect. Obrigatória para configurar o logon único. Gere com `openssl rand -base64 32` e faça backup da chave com o banco de dados. |
-| `OPENTOGGL_OIDC_ALLOW_PRIVATE_TARGETS` | `false` | Defina como `true` somente se o provedor OpenID Connect estiver na sua rede privada. Por padrão, provedores em endereços locais ou privados são recusados. |
+| Variável                               | Padrão      | Descrição                                                                                                                                                                   |
+| -------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OPENTOGGL_PORT`                       | `8080`      | Porta externa da interface web e da API                                                                                                                                     |
+| `OPENTOGGL_POSTGRES_PASSWORD`          | `postgres`  | Senha do Postgres (obrigatório trocar em produção)                                                                                                                          |
+| `OPENTOGGL_REDIS_PASSWORD`             | `opentoggl` | Senha do Redis (obrigatório trocar em produção)                                                                                                                             |
+| `OPENTOGGL_TOTP_ENCRYPTION_KEY`        |             | Chave TOTP opcional. Gere com `openssl rand -base64 32`. Faça backup da chave com o banco de dados para evitar o bloqueio das contas.                                       |
+| `OPENTOGGL_OIDC_ENCRYPTION_KEY`        |             | Criptografa o segredo do cliente OpenID Connect. Obrigatória para configurar o logon único. Gere com `openssl rand -base64 32` e faça backup da chave com o banco de dados. |
+| `OPENTOGGL_OIDC_ALLOW_PRIVATE_TARGETS` | `false`     | Defina como `true` somente se o provedor OpenID Connect estiver na sua rede privada. Por padrão, provedores em endereços locais ou privados são recusados.                  |
 
 Todo o resto (nome do banco, usuário, tags das imagens, strings de conexão, nomes de volume) é definido direto no `docker-compose.yml`. Para mudar, edite o arquivo.
 

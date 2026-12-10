@@ -123,5 +123,7 @@
   "oidcProviderSetup": "Provider setup",
   "oidcProviderSetupDescription": "Register this redirect URI at the identity provider and request the openid, email and profile scopes.",
   "oidcRedirectUrl": "Redirect URI",
-  "oidcRedirectUrlPending": "Configure the Site URL first"
+  "oidcRedirectUrlPending": "Configure the Site URL first",
+  "oidcAnyDomainWarning": "With no allowed email domains, every user of this identity provider can create an account here. On a public provider such as Google that means anyone, even while registration is closed.",
+  "oidcAnyDomainConfirm": "I understand. Create accounts for any verified email from this provider."
 }

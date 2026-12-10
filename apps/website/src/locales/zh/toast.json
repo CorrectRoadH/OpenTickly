@@ -51,5 +51,7 @@
   "verificationEmailResent": "验证邮件已发送，请检查收件箱。",
   "appUpdateAvailable": "OpenTickly 有新版本",
   "appUpdateAvailableDescription": "完成当前编辑后再刷新即可。",
-  "appUpdateReload": "刷新"
+  "appUpdateReload": "刷新",
+  "ssoSettingsUpdated": "单点登录设置已保存。",
+  "failedToUpdateSsoSettings": "无法保存单点登录设置。"
 }

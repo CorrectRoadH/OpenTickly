@@ -10,12 +10,19 @@ import {
   useTestInstanceOidcConfigMutation,
   useUpdateInstanceOidcConfigMutation,
 } from "../../shared/query/instance-admin.ts";
-import { DiscoveryResult, Toggle } from "./AdminSsoTabParts.tsx";
+import { DiscoveryResult, OpenProvisioningConfirmation, Toggle } from "./AdminSsoTabParts.tsx";
 
 const inputClassName =
   "w-full rounded-[8px] border border-[var(--track-border)] bg-[var(--track-surface)] px-3 py-2 text-[14px] text-[var(--track-text)] placeholder:text-[var(--track-text-muted)] focus:border-[var(--track-accent)] focus:outline-none";
 
 const labelClassName = "mb-1 block text-[12px] font-medium text-[var(--track-text-muted)]";
+
+function parseDomains(value: string): string[] {
+  return value
+    .split(/[,\s]+/)
+    .map((domain) => domain.trim())
+    .filter((domain) => domain.length > 0);
+}
 
 export function AdminSsoTab(): ReactElement {
   const { t } = useTranslation();
@@ -63,7 +70,13 @@ function OidcForm({ config }: { config: InstanceOidcConfig }): ReactElement {
   const [showSecret, setShowSecret] = useState(false);
   const [domains, setDomains] = useState(config.allowed_email_domains.join(", "));
   const [autoProvision, setAutoProvision] = useState(config.auto_provision);
+  const [allowAnyEmailDomain, setAllowAnyEmailDomain] = useState(config.allow_any_email_domain);
   const [discovery, setDiscovery] = useState<OidcDiscoveryResult | null>(null);
+
+  const allowedDomains = parseDomains(domains);
+  // Without a domain allow-list, every user of the provider could create an
+  // account here, so that combination needs an explicit confirmation.
+  const provisionsAnyDomain = autoProvision && allowedDomains.length === 0;
 
   function save(): void {
     updateMutation.mutate(
@@ -74,11 +87,9 @@ function OidcForm({ config }: { config: InstanceOidcConfig }): ReactElement {
         issuer_url: issuerUrl,
         client_id: clientId,
         client_secret: clientSecret.length > 0 ? clientSecret : undefined,
-        allowed_email_domains: domains
-          .split(/[,\s]+/)
-          .map((domain) => domain.trim())
-          .filter((domain) => domain.length > 0),
+        allowed_email_domains: allowedDomains,
         auto_provision: autoProvision,
+        allow_any_email_domain: provisionsAnyDomain && allowAnyEmailDomain,
       },
       {
         onSuccess: () => toast.success(t("toast:ssoSettingsUpdated")),
@@ -210,10 +221,17 @@ function OidcForm({ config }: { config: InstanceOidcConfig }): ReactElement {
             />
           </div>
 
+          {provisionsAnyDomain ? (
+            <OpenProvisioningConfirmation
+              checked={allowAnyEmailDomain}
+              onChange={setAllowAnyEmailDomain}
+            />
+          ) : null}
+
           <div className="mt-5 flex flex-wrap items-center gap-3">
             <button
               className="rounded-[8px] bg-[var(--track-accent)] px-4 py-2 text-[14px] font-medium text-white disabled:opacity-50"
-              disabled={updateMutation.isPending}
+              disabled={updateMutation.isPending || (provisionsAnyDomain && !allowAnyEmailDomain)}
               onClick={save}
               type="button"
             >

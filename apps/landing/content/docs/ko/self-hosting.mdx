@@ -144,14 +144,14 @@ Synology DSM 7.2+는 **Container Manager**를 통해 Docker Compose를 지원합
 
 Docker Compose는 다음 설정을 `.env`에서 읽습니다.
 
-| 변수                            | 기본값      | 설명                                                                                                                      |
-| ------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `OPENTOGGL_PORT`                | `8080`      | Web UI 와 API 의 외부 노출 포트                                                                                           |
-| `OPENTOGGL_POSTGRES_PASSWORD`   | `postgres`  | Postgres 비밀번호 (운영 시 필수)                                                                                          |
-| `OPENTOGGL_REDIS_PASSWORD`      | `opentoggl` | Redis 비밀번호 (운영 시 필수)                                                                                             |
-| `OPENTOGGL_TOTP_ENCRYPTION_KEY` |             | 선택 사항인 TOTP 키입니다. `openssl rand -base64 32`로 생성하세요. 계정 잠금을 방지하려면 데이터베이스와 함께 백업하세요. |
-| `OPENTOGGL_OIDC_ENCRYPTION_KEY` | | OpenID Connect 클라이언트 시크릿을 암호화합니다. 싱글 사인온을 설정하려면 필요합니다. `openssl rand -base64 32`로 생성하고 데이터베이스와 함께 백업하세요. |
-| `OPENTOGGL_OIDC_ALLOW_PRIVATE_TARGETS` | `false` | OpenID Connect 공급자가 사설 네트워크에 있을 때만 `true`로 설정하세요. 기본적으로 루프백 또는 사설 주소의 공급자는 거부됩니다. |
+| 변수                                   | 기본값      | 설명                                                                                                                                                       |
+| -------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OPENTOGGL_PORT`                       | `8080`      | Web UI 와 API 의 외부 노출 포트                                                                                                                            |
+| `OPENTOGGL_POSTGRES_PASSWORD`          | `postgres`  | Postgres 비밀번호 (운영 시 필수)                                                                                                                           |
+| `OPENTOGGL_REDIS_PASSWORD`             | `opentoggl` | Redis 비밀번호 (운영 시 필수)                                                                                                                              |
+| `OPENTOGGL_TOTP_ENCRYPTION_KEY`        |             | 선택 사항인 TOTP 키입니다. `openssl rand -base64 32`로 생성하세요. 계정 잠금을 방지하려면 데이터베이스와 함께 백업하세요.                                  |
+| `OPENTOGGL_OIDC_ENCRYPTION_KEY`        |             | OpenID Connect 클라이언트 시크릿을 암호화합니다. 싱글 사인온을 설정하려면 필요합니다. `openssl rand -base64 32`로 생성하고 데이터베이스와 함께 백업하세요. |
+| `OPENTOGGL_OIDC_ALLOW_PRIVATE_TARGETS` | `false`     | OpenID Connect 공급자가 사설 네트워크에 있을 때만 `true`로 설정하세요. 기본적으로 루프백 또는 사설 주소의 공급자는 거부됩니다.                             |
 
 나머지(데이터베이스 이름, 사용자, 이미지 태그, 연결 주소, 볼륨 이름)는 `docker-compose.yml`에 직접 적혀 있습니다. 바꾸려면 이 파일을 수정하세요.
 

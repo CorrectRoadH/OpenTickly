@@ -51,5 +51,7 @@
   "verificationEmailResent": "E-mail de vérification envoyé. Vérifiez votre boîte de réception.",
   "appUpdateAvailable": "Une nouvelle version d'OpenTickly est disponible",
   "appUpdateAvailableDescription": "Rechargez une fois votre modification en cours terminée.",
-  "appUpdateReload": "Recharger"
+  "appUpdateReload": "Recharger",
+  "ssoSettingsUpdated": "Paramètres d’authentification unique enregistrés.",
+  "failedToUpdateSsoSettings": "Impossible d’enregistrer les paramètres d’authentification unique."
 }
