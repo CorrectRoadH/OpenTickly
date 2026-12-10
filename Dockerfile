@@ -19,7 +19,8 @@ COPY --chown=vp:vp packages/web-ui/package.json ./packages/web-ui/
 COPY --chown=vp:vp packages/shared-contracts/package.json ./packages/shared-contracts/
 COPY --chown=vp:vp packages/monitoring/package.json ./packages/monitoring/
 
-RUN vp install --filter opentoggl --filter @opentickly/website... --frozen-lockfile --ignore-scripts
+RUN --mount=type=cache,id=opentoggl-pnpm,target=/home/vp/.local/share/pnpm/store,uid=1000,gid=1000 \
+    vp install --filter opentoggl --filter @opentickly/website... --frozen-lockfile --ignore-scripts
 
 COPY --chown=vp:vp apps/website ./apps/website
 COPY --chown=vp:vp packages ./packages
@@ -30,31 +31,36 @@ RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN vp run @opent
 
 FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine AS builder
 
-ARG OPENTOGGL_VERSION=dev
 ARG TARGETOS
 ARG TARGETARCH
 
 WORKDIR /workspace
 
 COPY go.mod go.sum ./
-RUN go mod download
+RUN --mount=type=cache,id=opentoggl-gomod,target=/go/pkg/mod \
+    go mod download
 COPY apps ./apps
 COPY --from=website-builder /workspace/apps/website/dist ./apps/backend/internal/web/dist
 
-RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
+ARG OPENTOGGL_VERSION=dev
+RUN --mount=type=cache,id=opentoggl-gomod,target=/go/pkg/mod \
+    --mount=type=cache,id=opentoggl-gobuild,target=/root/.cache/go-build \
+    CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
     go build -trimpath -ldflags="-s -w -X main.version=${OPENTOGGL_VERSION}" \
     -o /out/opentoggl ./apps/backend
 
 FROM alpine:3.22 AS release
-ARG SOURCE_SHA
-ENV SENTRY_RELEASE=api@${SOURCE_SHA}
-
 WORKDIR /app
 
-COPY --from=builder /out/opentoggl /usr/local/bin/opentoggl
-COPY --chmod=0755 apps/backend/opentoggl-entrypoint.sh /usr/local/bin/opentoggl-entrypoint
+RUN apk add --no-cache ca-certificates tzdata \
+    && printf '# required by current bootstrap env loader for runtime startup\n' > /app/.env.local \
+    && adduser -D -u 10001 opentoggl
 
-RUN apk add --no-cache ca-certificates tzdata
+COPY --link --chmod=0755 apps/backend/opentoggl-entrypoint.sh /usr/local/bin/opentoggl-entrypoint
+COPY --link --from=builder /out/opentoggl /usr/local/bin/opentoggl
+
+ARG SOURCE_SHA
+ENV SENTRY_RELEASE=api@${SOURCE_SHA}
 
 ARG OPENTOGGL_VERSION=dev
 LABEL org.opencontainers.image.title="OpenTickly" \
@@ -62,8 +68,6 @@ LABEL org.opencontainers.image.title="OpenTickly" \
       org.opencontainers.image.source="https://github.com/CorrectRoadH/OpenTickly" \
       org.opencontainers.image.version="${OPENTOGGL_VERSION}"
 
-RUN printf '# required by current bootstrap env loader for runtime startup\n' > /app/.env.local \
-    && adduser -D -u 10001 opentoggl
 USER opentoggl
 
 EXPOSE 8080

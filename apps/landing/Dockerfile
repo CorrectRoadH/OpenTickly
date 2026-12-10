@@ -17,14 +17,15 @@ COPY --chown=vp:vp apps/update-worker/package.json ./apps/update-worker/
 COPY --chown=vp:vp packages/web-ui/package.json ./packages/web-ui/
 COPY --chown=vp:vp packages/shared-contracts/package.json ./packages/shared-contracts/
 COPY --chown=vp:vp packages/monitoring/package.json ./packages/monitoring/
-RUN vp install --filter opentoggl --filter @opentickly/landing... --frozen-lockfile --ignore-scripts
+RUN --mount=type=cache,id=opentoggl-pnpm,target=/home/vp/.local/share/pnpm/store,uid=1000,gid=1000 \
+    vp install --filter opentoggl --filter @opentickly/landing... --frozen-lockfile --ignore-scripts
 COPY --chown=vp:vp apps/landing ./apps/landing
 COPY --chown=vp:vp packages ./packages
 COPY --chown=vp:vp tools ./tools
 ENV NODE_OPTIONS="--dns-result-order=ipv4first"
 ARG SOURCE_SHA
-ARG PREVIOUS_LANDING_IMAGE
 RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN vp run @opentickly/landing#build
+ARG PREVIOUS_LANDING_IMAGE
 # Copy only serve and its runtime dependencies, preserving dependency resolution.
 # Hoist a version once; conflicting versions remain local to their consumer.
 RUN --mount=from=previous-landing,source=/,target=/previous vp exec node --input-type=module <<'JS'
