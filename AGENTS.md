@@ -44,6 +44,14 @@ This repo is implemented from `docs/` and `openapi/`.
 - Code, dependencies, module boundaries, naming, and API contracts that differ from docs must be fixed in code.
 - Structure fixes take priority over feature expansion.
 
+## Product Scope: Toggl Parity
+
+OpenTickly is a self-hostable Toggl Track implementation. Every feature decision follows these rules:
+
+- **Toggl features only.** Do not build product features that Toggl Track itself does not have (e.g. leave approval, holiday calendars, overtime balances). Close such requests as not planned.
+- **Add, never modify.** Additive capabilities that leave Toggl behavior untouched are allowed (e.g. the built-in MCP endpoint, self-hosting and SSO). Changing the behavior or semantics of Toggl-compatible APIs, UI flows, or data is not.
+- **Data must round-trip to Toggl.** Do not make changes that let user data become incompatible with Toggl or block migrating back to Toggl. Extra data may exist only where losing it on export does not change the meaning of the tracked time.
+
 ## OpenAPI File Ownership
 
 Files in `openapi/` fall into two categories:
