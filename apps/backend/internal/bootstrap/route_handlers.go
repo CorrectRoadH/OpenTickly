@@ -27,6 +27,7 @@ import (
 	identityweb "opentoggl/backend/apps/backend/internal/identity/transport/http/web"
 	importingapplication "opentoggl/backend/apps/backend/internal/importing/application"
 	importingpostgres "opentoggl/backend/apps/backend/internal/importing/infra/postgres"
+	instanceadminpostgres "opentoggl/backend/apps/backend/internal/instance-admin/infra/postgres"
 	"opentoggl/backend/apps/backend/internal/log"
 	membershipapplication "opentoggl/backend/apps/backend/internal/membership/application"
 	membershippostgres "opentoggl/backend/apps/backend/internal/membership/infra/postgres"
@@ -80,6 +81,8 @@ type routeHandlers struct {
 	telemetryPinger *telemetryapplication.Pinger // nil when OPENTOGGL_TELEMETRY=off
 	samlManager     *identitysaml.Manager
 	samlConfig      *samlConfigStore
+	oidcConfig      *instanceadminpostgres.Store
+	oidcProviders   *oidcProviderCache
 	siteURL         *siteURLReaderFromDB
 	// authEmailLimiter caps the unauthenticated endpoints that mail a
 	// caller-supplied address.
@@ -215,6 +218,7 @@ func newRouteHandlers(pool *pgxpool.Pool, platformHandles *platform.Handles, app
 		TwoFactor:            identitypostgres.NewTwoFactorRepository(pool),
 		TOTPBox:              totpBox,
 		OAuthGrants:          oauthService,
+		OIDC:                 identitypostgres.NewOIDCRepository(pool),
 	})
 	oauthUsers.identity = identityService
 	userHomes := tenantpostgres.NewUserHomeRepository(pool)
@@ -247,6 +251,8 @@ func newRouteHandlers(pool *pgxpool.Pool, platformHandles *platform.Handles, app
 		telemetryPinger:  telemetryPinger,
 		samlManager:      identitysaml.NewManager(),
 		samlConfig:       &samlConfigStore{pool: pool},
+		oidcConfig:       instanceadminpostgres.NewStore(pool).WithOIDCSecretBox(platformHandles.OIDC.SecretBox),
+		oidcProviders:    newOIDCProviderCache(platformHandles.OIDC.HTTPClient()),
 		siteURL:          siteURLReader,
 		authEmailLimiter: newAuthEmailRateLimiter(),
 		authLimiter:      newAuthRateLimiters(),

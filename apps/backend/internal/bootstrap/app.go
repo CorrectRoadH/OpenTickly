@@ -22,6 +22,7 @@ import (
 	"opentoggl/backend/apps/backend/internal/monitoring"
 	oauthapplication "opentoggl/backend/apps/backend/internal/oauthserver/application"
 	"opentoggl/backend/apps/backend/internal/platform"
+	"opentoggl/backend/apps/backend/internal/secretbox"
 	"opentoggl/backend/apps/backend/internal/telemetry"
 	telemetryapplication "opentoggl/backend/apps/backend/internal/telemetry/application"
 	"opentoggl/backend/apps/backend/internal/web"
@@ -83,8 +84,14 @@ func NewApp(cfg Config) (*App, error) {
 		logStartupAssemblyFailure(cfg, err)
 		return nil, err
 	}
+	oidcSecretBox, err := secretbox.New("OPENTOGGL_OIDC_ENCRYPTION_KEY", cfg.OIDC.EncryptionKey)
+	if err != nil {
+		logStartupAssemblyFailure(cfg, err)
+		return nil, err
+	}
 	modules := defaultModules()
 	platform := newPlatformServices(cfg)
+	platform.OIDC.SecretBox = oidcSecretBox
 	telemetryPinger := newTelemetryPinger(cfg, platform)
 	routeRegistrar, assembledHandlers, err := newHTTPRouteRegistrar(cfg, platform, telemetryPinger, totpBox)
 	if err != nil {
@@ -144,6 +151,9 @@ func newTelemetryPinger(cfg Config, p *platform.Handles) *telemetry.Pinger {
 func (app *App) Start() error {
 	if app.Platform != nil {
 		if err := verifyTOTPStartup(app.Config, app.Platform.Database.Pool()); err != nil {
+			return err
+		}
+		if err := verifyOIDCStartup(app.Platform); err != nil {
 			return err
 		}
 	}
@@ -255,6 +265,7 @@ func newHTTPRouteRegistrar(cfg Config, platform *platform.Handles, pinger *telem
 		newSAML2Routes(assembledHandlers),
 		newMCPRoutes(assembledHandlers),
 		newOAuthRoutes(assembledHandlers),
+		newOIDCRoutes(assembledHandlers),
 	), assembledHandlers, nil
 }
 

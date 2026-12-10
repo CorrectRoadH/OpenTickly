@@ -1880,6 +1880,24 @@
           }
         }
       }
+    },
+    "/web/v1/auth/sso-providers": {
+      "get": {
+        "summary": "List the single sign-on entry points the login page may offer",
+        "operationId": "get-sso-providers",
+        "responses": {
+          "200": {
+            "description": "Available single sign-on providers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SsoProviders"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3445,6 +3463,37 @@
             "type": "string"
           }
         }
+      },
+      "SsoProviders": {
+        "type": "object",
+        "description": "Public, pre-session view of instance single sign-on. Only what the login page needs to render a button; never credentials.",
+        "properties": {
+          "oidc": {
+            "$ref": "#/components/schemas/InstanceOidcProvider"
+          }
+        },
+        "required": [
+          "oidc"
+        ]
+      },
+      "InstanceOidcProvider": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "provider_name": {
+            "type": "string"
+          },
+          "login_path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "provider_name",
+          "login_path"
+        ]
       }
     }
   }

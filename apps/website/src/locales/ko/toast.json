@@ -51,5 +51,7 @@
   "verificationEmailResent": "인증 이메일이 전송되었습니다. 받은 편지함을 확인하세요.",
   "appUpdateAvailable": "OpenTickly 새 버전이 있습니다",
   "appUpdateAvailableDescription": "현재 편집을 마친 후 새로고침하세요.",
-  "appUpdateReload": "새로고침"
+  "appUpdateReload": "새로고침",
+  "ssoSettingsUpdated": "싱글 사인온 설정을 저장했습니다.",
+  "failedToUpdateSsoSettings": "싱글 사인온 설정을 저장하지 못했습니다."
 }

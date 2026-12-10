@@ -144,12 +144,14 @@ The following platforms follow the same Docker Compose flow:
 
 Docker Compose reads these settings from `.env`.
 
-| Variable                        | Default     | Description                                                                                                          |
-| ------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------- |
-| `OPENTOGGL_PORT`                | `8080`      | Exposed port for the web UI and API                                                                                  |
-| `OPENTOGGL_POSTGRES_PASSWORD`   | `postgres`  | Postgres password (must change in production)                                                                        |
-| `OPENTOGGL_REDIS_PASSWORD`      | `opentoggl` | Redis password (must change in production)                                                                           |
-| `OPENTOGGL_TOTP_ENCRYPTION_KEY` |             | Optional TOTP key. Generate with `openssl rand -base64 32`. Back it up with the database to prevent account lockout. |
+| Variable                               | Default     | Description                                                                                                                                                            |
+| -------------------------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OPENTOGGL_PORT`                       | `8080`      | Exposed port for the web UI and API                                                                                                                                    |
+| `OPENTOGGL_POSTGRES_PASSWORD`          | `postgres`  | Postgres password (must change in production)                                                                                                                          |
+| `OPENTOGGL_REDIS_PASSWORD`             | `opentoggl` | Redis password (must change in production)                                                                                                                             |
+| `OPENTOGGL_TOTP_ENCRYPTION_KEY`        |             | Optional TOTP key. Generate with `openssl rand -base64 32`. Back it up with the database to prevent account lockout.                                                   |
+| `OPENTOGGL_OIDC_ENCRYPTION_KEY`        |             | Encrypts the OpenID Connect client secret. Required before single sign-on can be configured. Generate with `openssl rand -base64 32` and back it up with the database. |
+| `OPENTOGGL_OIDC_ALLOW_PRIVATE_TARGETS` | `false`     | Set to `true` only when the OpenID Connect provider runs on your private network. By default, providers on loopback or private addresses are refused.                  |
 
 Everything else (database name, user, image tags, connection strings, volume names) is set directly in `docker-compose.yml`. To change it, edit the file.
 

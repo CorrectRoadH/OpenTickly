@@ -51,5 +51,7 @@
   "verificationEmailResent": "E-mail de verificação enviado. Verifique sua caixa de entrada.",
   "appUpdateAvailable": "Há uma nova versão do OpenTickly",
   "appUpdateAvailableDescription": "Recarregue quando terminar a edição atual.",
-  "appUpdateReload": "Recarregar"
+  "appUpdateReload": "Recarregar",
+  "ssoSettingsUpdated": "Configurações de logon único salvas.",
+  "failedToUpdateSsoSettings": "Falha ao salvar as configurações de logon único."
 }
