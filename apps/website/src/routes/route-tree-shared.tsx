@@ -1,4 +1,4 @@
-import { Navigate, useRouterState } from "@tanstack/react-router";
+import { Navigate, useNavigate, useRouterState } from "@tanstack/react-router";
 import { LoaderCircle } from "lucide-react";
 import { lazy, useEffect, type ComponentType, type LazyExoticComponent } from "react";
 import { useTranslation } from "react-i18next";
@@ -92,4 +92,16 @@ export function SessionExpiredRedirect() {
   }, [t]);
 
   return <Navigate replace to="/login" />;
+}
+
+// Replace-navigates to an already-sanitized same-site href (path + search),
+// which `<Navigate>` cannot take because it requires a typed `to`.
+export function NavigateToHref({ href }: { href: string }) {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    void navigate({ href, replace: true });
+  }, [href, navigate]);
+
+  return pageSpinner;
 }

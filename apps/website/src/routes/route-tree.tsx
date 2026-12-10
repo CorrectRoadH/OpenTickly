@@ -53,6 +53,7 @@ import {
   legacyOrganizationSettingsRoute,
   instanceAdminRoute,
 } from "./route-tree-settings.tsx";
+import { oauthConsentRoute } from "./route-tree-oauth.tsx";
 import {
   mobileLayoutRoute,
   mobileIndexRoute,
@@ -64,6 +65,7 @@ import {
 
 export const routeTree = rootRoute.addChildren([
   loginRoute,
+  oauthConsentRoute,
   loginSsoRoute,
   registerRoute,
   verifyEmailRoute,

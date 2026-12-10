@@ -1,15 +1,18 @@
 import { Navigate, Outlet, createRoute, useRouterState } from "@tanstack/react-router";
-import { Suspense } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 import { AuthenticatedAppFrame } from "../app/AuthenticatedAppFrame.tsx";
 import { useSessionBootstrapQuery } from "../shared/query/web-shell.ts";
 import { resolveHomePath } from "../shared/lib/workspace-routing.ts";
 import { parseAcceptInviteSearch } from "../shared/url-state/accept-invite-location.ts";
+import { clearPendingReturnPath, readPendingReturnPath } from "../shared/lib/return-path.ts";
+import { parseLoginSearch } from "../shared/url-state/login-location.ts";
 import { parseInviteStatusJoinedSearch } from "../shared/url-state/invite-status-location.ts";
 import { parseResetPasswordSearch } from "../shared/url-state/reset-password-location.ts";
 import { rootRoute } from "./root-route.tsx";
 import {
   isSessionAccessDenied,
+  NavigateToHref,
   pageSpinner,
   SessionExpiredRedirect,
   SessionPendingPanel,
@@ -84,12 +87,14 @@ export const homeRoute = createRoute({
 export const loginRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/login",
+  validateSearch: parseLoginSearch,
   component: LoginRouteComponent,
 });
 
 export const loginSsoRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/login/sso",
+  validateSearch: parseLoginSearch,
   component: LoginSsoRouteComponent,
 });
 
@@ -146,7 +151,14 @@ export const profileRoute = createRoute({
 
 /* ---------- route components ---------- */
 
+// `/` is where SSO logins land; resume a return path parked before the
+// identity-provider round trip (e.g. the OAuth consent page) if there is one.
 function HomeRouteComponent() {
+  const [returnPath] = useState(() => readPendingReturnPath());
+  useEffect(clearPendingReturnPath, []);
+  if (returnPath) {
+    return <NavigateToHref href={returnPath} />;
+  }
   return <Navigate replace to={resolveHomePath()} />;
 }
 
@@ -159,7 +171,8 @@ function ProfileRouteComponent() {
 }
 
 function LoginRouteComponent() {
-  return <PublicAuthRoute mode="login" />;
+  const { redirect } = loginRoute.useSearch();
+  return <PublicAuthRoute mode="login" redirectTo={redirect} />;
 }
 
 function RegisterRouteComponent() {
@@ -170,6 +183,7 @@ function RegisterRouteComponent() {
 // `/login`. It shows a dedicated email-entry screen that resolves the workspace
 // SAML2 profile before redirecting the browser to the identity provider.
 function LoginSsoRouteComponent() {
+  const { redirect } = loginSsoRoute.useSearch();
   const sessionQuery = useSessionBootstrapQuery();
 
   if (sessionQuery.isPending) {
@@ -177,12 +191,12 @@ function LoginSsoRouteComponent() {
   }
 
   if (sessionQuery.data && !sessionQuery.isError) {
-    return <LoggedInHomeRedirect />;
+    return <LoggedInHomeRedirect redirectTo={redirect} />;
   }
 
   return (
     <Suspense fallback={pageSpinner}>
-      <SsoLoginPage />
+      <SsoLoginPage redirectTo={redirect} />
     </Suspense>
   );
 }
@@ -236,12 +250,13 @@ function AcceptInviteRouteComponent() {
 
 type PublicAuthRouteProps = {
   mode: "login" | "register";
+  redirectTo?: string;
 };
 
 // `/login` and `/register` branch on session state: already logged in → bounce
 // home; otherwise show the form. Split into three named pieces so the
 // dispatcher reads top-to-bottom without duplicated Suspense blocks.
-function PublicAuthRoute({ mode }: PublicAuthRouteProps) {
+function PublicAuthRoute({ mode, redirectTo }: PublicAuthRouteProps) {
   const sessionQuery = useSessionBootstrapQuery();
 
   if (sessionQuery.isPending) {
@@ -250,23 +265,26 @@ function PublicAuthRoute({ mode }: PublicAuthRouteProps) {
 
   // Session bootstrap succeeded → user is already authenticated.
   if (sessionQuery.data && !sessionQuery.isError) {
-    return <LoggedInHomeRedirect />;
+    return <LoggedInHomeRedirect redirectTo={redirectTo} />;
   }
 
   // 401/403 (normal unauthenticated) or any other failure → treat as logged
   // out and show the form. We don't differentiate because the outcome is the
   // same and `isSessionAccessDenied` is just a subset of `isError`.
-  return <PublicAuthForm mode={mode} />;
+  return <PublicAuthForm mode={mode} redirectTo={redirectTo} />;
 }
 
-function LoggedInHomeRedirect() {
+function LoggedInHomeRedirect({ redirectTo }: { redirectTo?: string }) {
+  if (redirectTo) {
+    return <NavigateToHref href={redirectTo} />;
+  }
   return <Navigate replace to={resolveHomePath()} />;
 }
 
-function PublicAuthForm({ mode }: PublicAuthRouteProps) {
+function PublicAuthForm({ mode, redirectTo }: PublicAuthRouteProps) {
   return (
     <Suspense fallback={pageSpinner}>
-      <AuthPage mode={mode} />
+      <AuthPage mode={mode} redirectTo={redirectTo} />
     </Suspense>
   );
 }

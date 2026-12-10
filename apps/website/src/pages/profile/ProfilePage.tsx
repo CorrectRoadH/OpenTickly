@@ -22,6 +22,7 @@ import { useAutosaveForm } from "../../shared/forms/useAutosaveForm.ts";
 import { defaultPreferencesFormValues } from "./ProfilePageData.ts";
 import { ProfileTwoFactor } from "./ProfileTwoFactor.tsx";
 import { ProfileSso } from "./ProfileSso.tsx";
+import { ProfileConnectedApps } from "./ProfileConnectedApps.tsx";
 import { ProfileHeroCard } from "./ProfilePagePrimitives.tsx";
 import {
   ApiTokenSection,
@@ -156,6 +157,7 @@ export function ProfilePage(): ReactElement {
 
           <ProfileTwoFactor onStatusChange={() => void profileQuery.refetch()} />
           <ProfileSso workspaceId={session.currentWorkspace.id} />
+          <ProfileConnectedApps />
           <TimerPageSection getValue={readPreference} setValue={writePreference} />
           <TimeAndDateSection getValue={readPreference} setValue={writePreference} />
           <KeyboardShortcutsSection getValue={readPreference} setValue={writePreference} />

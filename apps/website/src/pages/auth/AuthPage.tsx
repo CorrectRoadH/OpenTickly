@@ -7,9 +7,10 @@ import { AuthLanguageSwitcher } from "../../features/auth/AuthLanguageSwitcher.t
 
 type AuthPageProps = {
   mode: "login" | "register";
+  redirectTo?: string;
 };
 
-export function AuthPage({ mode }: AuthPageProps): ReactElement {
+export function AuthPage({ mode, redirectTo }: AuthPageProps): ReactElement {
   const { t } = useTranslation("auth");
 
   return (
@@ -18,7 +19,7 @@ export function AuthPage({ mode }: AuthPageProps): ReactElement {
       title={mode === "login" ? t("logInTitle") : t("registerTitle")}
     >
       <div data-testid={mode === "login" ? "login-page" : "register-page"}>
-        <AuthFeature key={mode} mode={mode} />
+        <AuthFeature key={mode} mode={mode} redirectTo={redirectTo} />
       </div>
       <AuthLanguageSwitcher />
     </PublicMainPanelFrame>

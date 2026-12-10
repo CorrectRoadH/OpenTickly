@@ -135,5 +135,27 @@
     "copied": "Copied.",
     "copyFailed": "Could not copy. Select the text and copy it manually.",
     "continue": "Continue"
+  },
+  "connectedApps": {
+    "title": "Connected apps",
+    "description": "Apps you have allowed to use your account through MCP. Revoking an app signs it out immediately.",
+    "loading": "Loading connected apps…",
+    "loadFailed": "Could not load connected apps.",
+    "empty": "No apps are connected. When you approve an app such as an AI assistant, it will appear here.",
+    "scopes": "Access",
+    "scopeTimeRead": "Read time data",
+    "scopeTimeWrite": "Change time entries and timer",
+    "createdAt": "Connected {{date}}",
+    "lastUsedAt": "Last used {{date}}",
+    "neverUsed": "Not used yet",
+    "revoke": "Revoke",
+    "revokeConfirmTitle": "Revoke {{client}}?",
+    "revokeConfirmBody": "{{client}} ({{host}}) will lose access right away and will need your approval again to reconnect.",
+    "revokeConfirm": "Revoke access",
+    "cancel": "Cancel",
+    "revoked": "{{client}} was disconnected.",
+    "revokeFailed": "Could not revoke this app. Try again.",
+    "unverified": "Unverified app (dynamically registered)",
+    "revokeConfirmBodyUnverified": "{{client}}, an unverified app, will lose access right away and will need your approval again to reconnect."
   }
 }

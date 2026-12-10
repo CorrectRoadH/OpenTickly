@@ -20,7 +20,11 @@ vi.mock("react-i18next", () => ({
 }));
 
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children, ...props }: ComponentProps<"a">) => <a {...props}>{children}</a>,
+  Link: ({ children, search, ...props }: ComponentProps<"a"> & { search?: unknown }) => (
+    <a data-search={search === undefined ? undefined : JSON.stringify(search)} {...props}>
+      {children}
+    </a>
+  ),
   useNavigate: () => mockNavigate,
 }));
 
@@ -142,6 +146,62 @@ describe("AuthFeature", () => {
 
     const link = screen.getByText("ssoButton");
     expect(link.getAttribute("to")).toBe("/login/sso");
+  });
+
+  it("returns to the requested page after password login", async () => {
+    mockLoginMutation.mockReturnValue({
+      isPending: false,
+      mutateAsync: vi.fn().mockResolvedValue({ data: {} }),
+    });
+    render(<AuthFeature mode="login" redirectTo="/oauth/consent?request=req-1" />);
+    fireEvent.change(screen.getByLabelText("emailOrUsername"), {
+      target: { value: "user@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("password"), { target: { value: "test-fixture" } });
+    fireEvent.click(screen.getByRole("button", { name: "logIn" }));
+
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith({ href: "/oauth/consent?request=req-1" }),
+    );
+  });
+
+  it("returns to the requested page after the two-factor step", async () => {
+    mockLoginMutation.mockReturnValue({
+      isPending: false,
+      reset: vi.fn(),
+      mutateAsync: vi.fn().mockResolvedValue({
+        challenge_token: "challenge",
+        expires_at: "2099-01-01T00:00:00Z",
+        methods: ["totp"],
+      }),
+    });
+    mockTwoFactorMutation.mockReturnValue({
+      isPending: false,
+      mutateAsync: vi.fn().mockResolvedValue({}),
+    });
+    render(<AuthFeature mode="login" redirectTo="/oauth/consent?request=req-1" />);
+    fireEvent.change(screen.getByLabelText("emailOrUsername"), {
+      target: { value: "user@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("password"), { target: { value: "test-fixture" } });
+    fireEvent.click(screen.getByRole("button", { name: "logIn" }));
+    fireEvent.change(await screen.findByLabelText("twoFactor.totpCode"), {
+      target: { value: "123456" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "twoFactor.verify" }));
+
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith({ href: "/oauth/consent?request=req-1" }),
+    );
+  });
+
+  it("carries the return path into the SSO login link", () => {
+    render(<AuthFeature mode="login" redirectTo="/oauth/consent?request=req-1" />);
+
+    const link = screen.getByText("ssoButton");
+    expect(JSON.parse(link.getAttribute("data-search") ?? "null")).toEqual({
+      redirect: "/oauth/consent?request=req-1",
+    });
   });
 
   it("does not show the SSO link on register", () => {

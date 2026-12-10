@@ -153,6 +153,17 @@ export default defineConfig(() => {
         "/files": {
           target: webProxyTarget,
         },
+        // MCP OAuth backend endpoints (docs/mcp/oauth.md). `/oauth/consent` is an
+        // SPA route and must stay unproxied, so only exact backend paths match.
+        "^/oauth/(authorize|token|register|revoke)(?:[/?]|$)": {
+          target: webProxyTarget,
+        },
+        "^/\\.well-known/oauth-(authorization-server|protected-resource)(?:[/?]|$)": {
+          target: webProxyTarget,
+        },
+        "^/mcp(?:[/?]|$)": {
+          target: webProxyTarget,
+        },
       },
     },
     test: {

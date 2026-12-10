@@ -4,6 +4,10 @@ import { useTranslation } from "react-i18next";
 
 import { PublicMainPanelFrame } from "../../app/PublicMainPanelFrame.tsx";
 import { AuthLanguageSwitcher } from "../../features/auth/AuthLanguageSwitcher.tsx";
+import {
+  buildLoginRedirectSearch,
+  rememberPendingReturnPath,
+} from "../../shared/lib/return-path.ts";
 import { useSsoResolveMutation, type SsoResolveResult } from "../../shared/query/web-shell.ts";
 
 const fieldClassName =
@@ -12,9 +16,16 @@ const fieldClassName =
 const submitButtonClassName =
   "flex h-9 w-full items-center justify-center rounded-[6px] border border-[var(--track-accent)] bg-[var(--track-accent)] px-3 text-[14px] font-semibold text-[var(--track-button-text)] shadow-[var(--track-depth-accent-shadow)] transition-[transform,box-shadow,background] duration-[var(--duration-fast)] ease-[var(--ease-spring)] hover:-translate-y-px hover:bg-[var(--track-accent-fill-hover)] hover:shadow-[var(--track-depth-accent-shadow-hover)] active:translate-y-px active:shadow-[var(--track-depth-shadow-active)] disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none";
 
+type SsoLoginPageProps = {
+  /** Same-site path to open once the SSO login lands back on the app. */
+  redirectTo?: string;
+};
+
 // SsoLoginPage owns its own email field so a keystroke never re-renders the
 // public shell. Discovery shows the workspace and provider before navigation.
-export function SsoLoginPage(): ReactElement {
+// The identity provider round trip always lands on `/`, so the return path is
+// parked in sessionStorage and the home route resumes it.
+export function SsoLoginPage({ redirectTo }: SsoLoginPageProps): ReactElement {
   const { t } = useTranslation("auth");
   const mutation = useSsoResolveMutation();
   const [email, setEmail] = useState("");
@@ -74,7 +85,10 @@ export function SsoLoginPage(): ReactElement {
             <button
               type="button"
               className={submitButtonClassName}
-              onClick={() => window.location.assign(resolved.login_path!)}
+              onClick={() => {
+                rememberPendingReturnPath(redirectTo);
+                window.location.assign(resolved.login_path!);
+              }}
             >
               {t("ssoContinueProvider")}
             </button>
@@ -88,6 +102,7 @@ export function SsoLoginPage(): ReactElement {
 
         <Link
           className="block text-center text-[14px] text-[var(--track-accent)] hover:underline"
+          search={buildLoginRedirectSearch(redirectTo)}
           to="/login"
         >
           {t("ssoLoginDifferentMethod")}

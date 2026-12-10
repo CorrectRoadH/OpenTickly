@@ -17,6 +17,8 @@ import { AuthForm } from "./AuthForm.tsx";
 
 type AuthFeatureProps = {
   mode: "login" | "register";
+  /** Sanitized same-site path to open after a successful login. */
+  redirectTo?: string;
 };
 
 function isVerificationPending(data: unknown): data is RegistrationPendingVerification {
@@ -28,7 +30,7 @@ function isVerificationPending(data: unknown): data is RegistrationPendingVerifi
   );
 }
 
-export function AuthFeature({ mode }: AuthFeatureProps): ReactElement {
+export function AuthFeature({ mode, redirectTo }: AuthFeatureProps): ReactElement {
   const { t } = useTranslation("auth");
   const navigate = useNavigate();
   const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null);
@@ -61,6 +63,14 @@ export function AuthFeature({ mode }: AuthFeatureProps): ReactElement {
     window.history.replaceState(null, "", window.location.pathname + (query ? `?${query}` : ""));
   }, [mode, t]);
 
+  function navigateAfterLogin() {
+    if (redirectTo) {
+      void navigate({ href: redirectTo });
+      return;
+    }
+    void navigate({ to: resolveHomePath() });
+  }
+
   async function handleSubmit(payload: LoginRequestDto | RegisterRequestDto) {
     try {
       if (mode === "login") {
@@ -82,6 +92,10 @@ export function AuthFeature({ mode }: AuthFeatureProps): ReactElement {
         }
       }
 
+      if (mode === "login") {
+        navigateAfterLogin();
+        return;
+      }
       void navigate({
         to: resolveHomePath(),
       });
@@ -99,7 +113,7 @@ export function AuthFeature({ mode }: AuthFeatureProps): ReactElement {
           setExpired(true);
           setChallenge(null);
         }}
-        onSuccess={() => void navigate({ to: resolveHomePath() })}
+        onSuccess={navigateAfterLogin}
       />
     );
   }
@@ -115,6 +129,7 @@ export function AuthFeature({ mode }: AuthFeatureProps): ReactElement {
         isSubmitting={loginMutation.isPending || registerMutation.isPending}
         mode={mode}
         onSubmit={handleSubmit}
+        redirectTo={redirectTo}
       />
     </>
   );

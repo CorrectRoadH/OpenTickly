@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import type { LoginRequestDto, RegisterRequestDto } from "../../shared/api/web-contract.ts";
+import { buildLoginRedirectSearch } from "../../shared/lib/return-path.ts";
 
 const loginSchema = z.object({
   email: z.string().trim().min(1),
@@ -24,6 +25,8 @@ type AuthFormProps = {
   isSubmitting?: boolean;
   mode: AuthMode;
   onSubmit: (payload: LoginRequestDto | RegisterRequestDto) => Promise<void> | void;
+  /** Same-site path to return to after login; carried into the SSO entry. */
+  redirectTo?: string;
 };
 
 type LoginFormValues = z.infer<typeof loginSchema>;
@@ -32,7 +35,12 @@ type RegisterFormValues = z.infer<typeof registerSchema>;
 const fieldClassName =
   "h-9 w-full rounded-[6px] border border-[var(--track-border)] bg-[var(--track-surface)] px-3 text-[14px] text-[var(--track-text)] shadow-[0_1px_0_0_var(--track-depth-border)] outline-none transition-[border-color,box-shadow] duration-[var(--duration-fast)] placeholder:text-[var(--track-text-soft)] focus:border-[var(--track-accent)]";
 
-export function AuthForm({ isSubmitting = false, mode, onSubmit }: AuthFormProps): ReactElement {
+export function AuthForm({
+  isSubmitting = false,
+  mode,
+  onSubmit,
+  redirectTo,
+}: AuthFormProps): ReactElement {
   const { t } = useTranslation("auth");
   const form = useForm<LoginFormValues & RegisterFormValues>({
     defaultValues: {
@@ -122,6 +130,7 @@ export function AuthForm({ isSubmitting = false, mode, onSubmit }: AuthFormProps
           </div>
           <Link
             className="flex h-10 w-full items-center justify-center rounded-[8px] border border-[var(--track-border)] bg-[var(--track-surface)] px-3 text-[14px] font-semibold text-[var(--track-text)] transition-colors duration-[var(--duration-fast)] hover:border-[var(--track-accent)] hover:bg-[var(--track-surface-hover)]"
+            search={buildLoginRedirectSearch(redirectTo)}
             to="/login/sso"
           >
             {t("ssoButton")}

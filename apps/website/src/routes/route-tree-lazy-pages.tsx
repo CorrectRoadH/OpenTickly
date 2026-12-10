@@ -31,6 +31,10 @@ export const AccountPage = lazyNamed(
   () => import("../pages/account/AccountPage.tsx"),
   "AccountPage",
 );
+export const OAuthConsentPage = lazyNamed(
+  () => import("../pages/oauth/OAuthConsentPage.tsx"),
+  "OAuthConsentPage",
+);
 export const ProfilePage = lazyNamed(
   () => import("../pages/profile/ProfilePage.tsx"),
   "ProfilePage",
