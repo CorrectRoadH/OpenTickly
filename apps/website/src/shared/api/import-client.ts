@@ -2,14 +2,7 @@ import { client as generatedImportClient } from "./generated/import-api/client.g
 import type { ImportJob, ImportJobCreateRequest } from "./generated/import-api/types.gen.ts";
 
 import { createImportJob } from "./import/index.ts";
-import { WebApiError } from "./web-client.ts";
-
-type ImportApiResult<TResponse> = Promise<{
-  data: TResponse | undefined;
-  error: unknown;
-  request: Request;
-  response: Response;
-}>;
+import { unwrapWebApiResult } from "./web-client.ts";
 
 export const importClient = generatedImportClient;
 
@@ -42,21 +35,5 @@ export async function createTimeEntriesImportJobUpload({
 }
 
 async function submitImportJob(body: ImportJobCreateRequest): Promise<ImportJob> {
-  return unwrapImportApiResult(createImportJob({ body }));
-}
-
-export async function unwrapImportApiResult<TResponse>(
-  request: ImportApiResult<TResponse>,
-): Promise<TResponse> {
-  const result = await request;
-
-  if (result.error !== undefined) {
-    throw new WebApiError(
-      `Request failed for ${result.request.url}`,
-      result.response.status,
-      result.error,
-    );
-  }
-
-  return result.data as TResponse;
+  return unwrapWebApiResult(createImportJob({ body }));
 }

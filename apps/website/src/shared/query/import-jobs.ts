@@ -5,8 +5,8 @@ import { getImportJob } from "../api/import/index.ts";
 import {
   createArchiveImportJobUpload,
   createTimeEntriesImportJobUpload,
-  unwrapImportApiResult,
 } from "../api/import-client.ts";
+import { unwrapWebApiResult } from "../api/web-client.ts";
 
 export function useCreateArchiveImportJobMutation() {
   return useMutation({
@@ -36,7 +36,7 @@ export function useImportJobQuery(jobId: string | null) {
   return useQuery({
     enabled: Boolean(jobId),
     queryFn: () =>
-      unwrapImportApiResult(
+      unwrapWebApiResult(
         getImportJob({
           path: {
             job_id: jobId as string,
