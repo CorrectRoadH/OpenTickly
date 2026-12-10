@@ -8,6 +8,8 @@ For example, configure an MCP client with URL `https://your-instance.example/mcp
 
 The endpoint supports Streamable HTTP over `POST` with JSON responses. It is stateless; `GET` and `DELETE` return 405. A client does not need to retain an MCP session ID.
 
+OAuth discovery (protected resource metadata and an authorization server) is not implemented yet; it is left for a later change. Until then, authenticate with the API token.
+
 ## Tools
 
 | Tool | Purpose |
@@ -25,6 +27,8 @@ The endpoint supports Streamable HTTP over `POST` with JSON responses. It is sta
 | `delete_time_entry` | Delete an entry by workspace and entry ID. Marked as a destructive tool. |
 
 To record past work, call `create_time_entry` with `workspace_id`, `description`, `start` (an RFC3339 timestamp including a timezone, such as `2026-12-08T09:30:00+01:00`), and a positive `duration_seconds` (for example, `5400` for 90 minutes). Add `project_id` when the entry belongs to a project. OpenTickly stores the completed entry for the authenticated user; the stop time is calculated from the start and duration. This does not start or stop the current timer.
+
+Every tool declares an `outputSchema` and returns `structuredContent` that matches it (the same JSON is also sent as text content for clients that ignore structured output). Lists are wrapped in an object: `list_workspaces` returns `{"workspaces": [...]}`, and likewise `projects`, `clients`, `tags` and `time_entries`. `get_current_timer` returns `{"time_entry": null}` when nothing is running. Create, start, update and stop return the time entry; `delete_time_entry` returns `{"deleted": true, "workspace_id": ..., "entry_id": ...}`. Entries and other objects carry the fields an agent needs, not every field of the Track API model. Tools set `openWorldHint=false`; `update_time_entry` and `stop_timer` are marked idempotent.
 
 Tool calls are passed to the existing Track v9 routes with the caller's API token. Workspace membership, project visibility, and time-entry ownership are enforced by those routes. MCP does not grant any additional permission. API errors are returned as MCP tool errors.
 

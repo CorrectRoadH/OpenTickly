@@ -40,11 +40,13 @@ func TestToolsUseExistingAPIWithCallerToken(t *testing.T) {
 			gotBody = string(body)
 		}
 		w.Header().Set("Content-Type", "application/json")
+		if r.Method == http.MethodGet {
+			_, _ = io.WriteString(w, `[]`)
+			return
+		}
 		_, _ = io.WriteString(w, `{"id":42}`)
 	})
-	handler := NewHandler(api, func(_ context.Context, token string) (bool, error) {
-		return token == "valid-token", nil
-	})
+	handler := NewHandler(api, validToken)
 	server := httptest.NewServer(handler)
 	defer server.Close()
 	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
@@ -139,9 +141,7 @@ func TestToolsUseExistingAPIWithCallerToken(t *testing.T) {
 func TestMCPRejectsMissingAndInvalidAPIToken(t *testing.T) {
 	handler := NewHandler(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 		t.Error("unauthenticated request reached API")
-	}), func(_ context.Context, token string) (bool, error) {
-		return token == "valid-token", nil
-	})
+	}), validToken)
 	for _, test := range []struct{ user, password string }{
 		{"", ""}, {"valid-token", "wrong"}, {"wrong", "api_token"},
 	} {
@@ -161,9 +161,7 @@ func TestMCPReturnsExistingAPIPermissionError(t *testing.T) {
 	api := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 	})
-	handler := NewHandler(api, func(_ context.Context, token string) (bool, error) {
-		return token == "valid-token", nil
-	})
+	handler := NewHandler(api, validToken)
 	server := httptest.NewServer(handler)
 	defer server.Close()
 	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
@@ -200,7 +198,11 @@ func TestReadToolUsesReadableEmptyRequestBody(t *testing.T) {
 		return c.JSON(http.StatusOK, []int{})
 	})
 	client := apiClient{handler: api, token: "valid-token"}
-	if _, _, err := client.toolResult(t.Context(), http.MethodGet, "/api/v9/me/workspaces", nil); err != nil {
+	if _, err := client.do(t.Context(), http.MethodGet, "/api/v9/me/workspaces", nil); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func validToken(_ context.Context, token string) (int64, bool, error) {
+	return 1, token == "valid-token", nil
 }

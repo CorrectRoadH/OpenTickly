@@ -253,20 +253,20 @@ func newHTTPRouteRegistrar(cfg Config, platform *platform.Handles, pinger *telem
 
 func newMCPRoutes(handlers *routeHandlers) httpapp.RouteRegistrar {
 	return func(server *echo.Echo) {
-		mcpHandler := mcpserver.NewHandler(server, func(ctx context.Context, token string) (bool, error) {
-			_, err := handlers.identityApp.ResolveBasicUser(ctx, identitydomain.BasicCredentials{
+		mcpHandler := mcpserver.NewHandler(server, func(ctx context.Context, token string) (int64, bool, error) {
+			user, err := handlers.identityApp.ResolveBasicUser(ctx, identitydomain.BasicCredentials{
 				Username: token,
 				Password: "api_token",
 			})
 			switch {
 			case err == nil:
-				return true, nil
+				return user.ID, true, nil
 			case errors.Is(err, identitydomain.ErrInvalidCredentials),
 				errors.Is(err, identitydomain.ErrUserDeactivated),
 				errors.Is(err, identitydomain.ErrUserDeleted):
-				return false, nil
+				return 0, false, nil
 			default:
-				return false, err
+				return 0, false, err
 			}
 		})
 		server.Any("/mcp", echo.WrapHandler(mcpHandler))

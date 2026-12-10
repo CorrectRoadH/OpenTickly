@@ -1,7 +1,6 @@
 package mcpserver
 
 import (
-	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -16,7 +15,7 @@ type forwarded struct{ method, path, body, remoteAddr, forwardedFor, realIP stri
 
 func connect(t *testing.T, api http.Handler) *mcp.ClientSession {
 	t.Helper()
-	handler := NewHandler(api, func(_ context.Context, token string) (bool, error) { return token == "valid-token", nil })
+	handler := NewHandler(api, validToken)
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
 	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
@@ -138,7 +137,7 @@ func TestForwardedRequestKeepsClientIP(t *testing.T) {
 	incoming.Header.Set("X-Forwarded-For", "198.51.100.7")
 	incoming.Header.Set("X-Real-IP", "198.51.100.7")
 	client := apiClient{handler: api, token: "valid-token", origin: originOf(incoming)}
-	if _, _, err := client.toolResult(t.Context(), http.MethodGet, "/api/v9/me/workspaces", nil); err != nil {
+	if _, err := client.do(t.Context(), http.MethodGet, "/api/v9/me/workspaces", nil); err != nil {
 		t.Fatal(err)
 	}
 	if got.remoteAddr != "203.0.113.9:4444" || got.forwardedFor != "198.51.100.7" || got.realIP != "198.51.100.7" {
