@@ -90,6 +90,26 @@ jobs:
           echo "Backend failed to start"
           exit 1
 
+      - name: Configure instance for e2e
+        env:
+          E2E_ADMIN_EMAIL: e2e-admin@example.com
+          E2E_ADMIN_PASSWORD: e2e-ci-admin-password-0123456789
+        run: |
+          set -euo pipefail
+          api=http://localhost:8080
+          jar="$(mktemp)"
+          post_json() {
+            curl -sS --fail-with-body -b "$jar" -c "$jar" -X "$1" \
+              -H 'Content-Type: application/json' -d "$3" "$api$2"
+            echo
+          }
+          creds="$(printf '{"email":"%s","password":"%s"}' "$E2E_ADMIN_EMAIL" "$E2E_ADMIN_PASSWORD")"
+          post_json POST /admin/v1/bootstrap "$creds"
+          post_json POST /web/v1/auth/login "$creds" > /dev/null
+          # bootstrap closes registration; reopen it so other e2e specs can sign up.
+          # site_url is required by the MCP OAuth endpoints (503 when unset).
+          post_json PUT /admin/v1/config '{"site_url":"http://localhost:5173","registration_mode":"open"}'
+
       - name: Start frontend dev server
         env:
           OPENTOGGL_WEB_PROXY_TARGET: http://127.0.0.1:8080
