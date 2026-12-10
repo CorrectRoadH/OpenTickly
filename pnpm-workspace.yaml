@@ -51,6 +51,14 @@ catalog:
   zustand: ^5.1.0
   "@babel/parser": ^8.1.3
 
+# Separate named catalog so only the root importer (which hosts @hey-api/openapi-ts)
+# gets TypeScript 6. openapi-ts calls the JS compiler API (ts.SyntaxKind), which
+# TypeScript 7 (native Go) no longer ships. Remove this once openapi-ts supports
+# TypeScript 7; apps keep TS 7 from the default catalog for type checking.
+catalogs:
+  codegen:
+    typescript: 6.0.3
+
 catalogMode: prefer
 # pnpm 12 no longer reads the "pnpm" field in package.json, so every override
 # lives here. The react/react-dom pins must track the apps' declared versions:
