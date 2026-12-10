@@ -275,7 +275,7 @@ func newMCPRoutes(handlers *routeHandlers) httpapp.RouteRegistrar {
 			default:
 				return 0, false, err
 			}
-		})
+		}, newMCPOAuth(handlers))
 		server.Any("/mcp", echo.WrapHandler(mcpHandler))
 	}
 }

@@ -46,7 +46,7 @@ func TestToolsUseExistingAPIWithCallerToken(t *testing.T) {
 		}
 		_, _ = io.WriteString(w, `{"id":42}`)
 	})
-	handler := NewHandler(api, validToken)
+	handler := NewHandler(api, validToken, nil)
 	server := httptest.NewServer(handler)
 	defer server.Close()
 	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
@@ -141,7 +141,7 @@ func TestToolsUseExistingAPIWithCallerToken(t *testing.T) {
 func TestMCPRejectsMissingAndInvalidAPIToken(t *testing.T) {
 	handler := NewHandler(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
 		t.Error("unauthenticated request reached API")
-	}), validToken)
+	}), validToken, nil)
 	for _, test := range []struct{ user, password string }{
 		{"", ""}, {"valid-token", "wrong"}, {"wrong", "api_token"},
 	} {
@@ -161,7 +161,7 @@ func TestMCPReturnsExistingAPIPermissionError(t *testing.T) {
 	api := http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "Forbidden", http.StatusForbidden)
 	})
-	handler := NewHandler(api, validToken)
+	handler := NewHandler(api, validToken, nil)
 	server := httptest.NewServer(handler)
 	defer server.Close()
 	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
@@ -197,7 +197,7 @@ func TestReadToolUsesReadableEmptyRequestBody(t *testing.T) {
 		}
 		return c.JSON(http.StatusOK, []int{})
 	})
-	client := apiClient{handler: api, token: "valid-token"}
+	client := apiClient{handler: api, caller: caller{credential: credentialAPIToken, token: "valid-token"}}
 	if _, err := client.do(t.Context(), http.MethodGet, "/api/v9/me/workspaces", nil); err != nil {
 		t.Fatal(err)
 	}

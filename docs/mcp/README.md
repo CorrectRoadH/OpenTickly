@@ -2,13 +2,13 @@
 
 OpenTickly exposes a Streamable HTTP MCP endpoint at `https://your-instance.example/mcp`. It is served by the same backend as the Track API. There is no separate process or database connection to configure.
 
-Use the API token from Profile → API Token as a bearer token in the `Authorization` header. HTTP Basic authentication with the API token as username and the literal password `api_token` also works. Every MCP request is authenticated independently. Password and browser session authentication are not accepted. Use HTTPS when connecting over a network.
+MCP clients that support OAuth (claude.ai, ChatGPT, Cursor, Claude Code, the MCP Inspector) only need the URL: they discover OpenTickly's authorization server, open a browser for sign-in and consent, and receive tokens limited to `/mcp`. Approved apps appear in Profile → Connected apps, where they can be revoked. Scopes: `time:read` for the read-only tools, `time:write` for tools that change time entries or the timer. See [oauth.md](oauth.md) for the full protocol.
+
+Clients without OAuth can use the API token from Profile → API Token as a bearer token in the `Authorization` header; it grants both scopes. HTTP Basic authentication with the API token as username and the literal password `api_token` also works. Every MCP request is authenticated independently. Password and browser session authentication are not accepted. Use HTTPS when connecting over a network.
 
 For example, configure an MCP client with URL `https://your-instance.example/mcp` and an `Authorization: Bearer <API_TOKEN>` header. Keep the token in the client's secret store or an environment variable, not in a committed config file. Each team member should use their own token.
 
 The endpoint supports Streamable HTTP over `POST` with JSON responses. It is stateless; `GET` and `DELETE` return 405. A client does not need to retain an MCP session ID.
-
-OAuth discovery (protected resource metadata and an authorization server) is not implemented yet; it is left for a later change. Until then, authenticate with the API token.
 
 ## Tools
 

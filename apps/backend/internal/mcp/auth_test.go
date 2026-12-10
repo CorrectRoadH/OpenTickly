@@ -27,7 +27,7 @@ func postMCP(handler http.Handler, setup func(*http.Request)) *httptest.Response
 }
 
 func TestUnauthorizedRequestsGet401(t *testing.T) {
-	handler := NewHandler(http.NotFoundHandler(), validToken)
+	handler := NewHandler(http.NotFoundHandler(), validToken, nil)
 	for name, setup := range map[string]func(*http.Request){
 		"no token":             nil,
 		"invalid bearer":       func(r *http.Request) { r.Header.Set("Authorization", "Bearer nope") },
@@ -46,7 +46,7 @@ func TestUnauthorizedRequestsGet401(t *testing.T) {
 func TestBackendFailureGets503(t *testing.T) {
 	handler := NewHandler(http.NotFoundHandler(), func(context.Context, string) (int64, bool, error) {
 		return 0, false, errors.New("database down")
-	})
+	}, nil)
 	response := postMCP(handler, func(r *http.Request) { r.Header.Set("Authorization", "Bearer valid-token") })
 	if response.Code != http.StatusServiceUnavailable {
 		t.Fatalf("status=%d, want 503", response.Code)
@@ -54,7 +54,7 @@ func TestBackendFailureGets503(t *testing.T) {
 }
 
 func TestBasicAPITokenIsAccepted(t *testing.T) {
-	handler := NewHandler(http.NotFoundHandler(), validToken)
+	handler := NewHandler(http.NotFoundHandler(), validToken, nil)
 	response := postMCP(handler, func(r *http.Request) { r.SetBasicAuth("valid-token", "api_token") })
 	if response.Code != http.StatusOK || !strings.Contains(response.Body.String(), "list_workspaces") {
 		t.Fatalf("status=%d body=%s", response.Code, response.Body.String())

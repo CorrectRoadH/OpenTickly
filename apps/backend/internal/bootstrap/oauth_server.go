@@ -9,7 +9,9 @@ import (
 	identityapplication "opentoggl/backend/apps/backend/internal/identity/application"
 	identitydomain "opentoggl/backend/apps/backend/internal/identity/domain"
 	instanceadminapplication "opentoggl/backend/apps/backend/internal/instance-admin/application"
+	mcpserver "opentoggl/backend/apps/backend/internal/mcp"
 	oauthapplication "opentoggl/backend/apps/backend/internal/oauthserver/application"
+	oauthdomain "opentoggl/backend/apps/backend/internal/oauthserver/domain"
 	oauthcimd "opentoggl/backend/apps/backend/internal/oauthserver/infra/cimd"
 	oauthpostgres "opentoggl/backend/apps/backend/internal/oauthserver/infra/postgres"
 	oauthhttp "opentoggl/backend/apps/backend/internal/oauthserver/transport/http"
@@ -78,4 +80,24 @@ func (store oauthRevokingInstanceUsers) DisableUser(ctx context.Context, userID 
 		return err
 	}
 	return store.oauth.RevokeUserGrants(ctx, userID)
+}
+
+// newMCPOAuth lets /mcp accept OAuth access tokens issued by this server.
+func newMCPOAuth(handlers *routeHandlers) *mcpserver.OAuth {
+	return &mcpserver.OAuth{
+		Verify: func(ctx context.Context, token string) (int64, []string, time.Time, bool, error) {
+			info, ok, err := handlers.oauthApp.VerifyAccessToken(ctx, token)
+			if err != nil || !ok {
+				return 0, nil, time.Time{}, false, err
+			}
+			return info.UserID, oauthdomain.ScopeStrings(info.Scopes), info.ExpiresAt, true, nil
+		},
+		ResourceMetadataURL: func(ctx context.Context) (string, bool) {
+			site, err := handlers.oauthApp.Site(ctx)
+			if err != nil {
+				return "", false
+			}
+			return site.ProtectedResourceMetadataURL(), true
+		},
+	}
 }

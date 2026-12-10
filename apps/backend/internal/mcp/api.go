@@ -10,14 +10,15 @@ import (
 	"net/http/httptest"
 	"strconv"
 	"strings"
+
+	"opentoggl/backend/apps/backend/internal/http/inprocess"
 )
 
 const maxToolResponseBytes = 1 << 20
 
 type apiClient struct {
 	handler http.Handler
-	token   string
-	origin  clientOrigin
+	caller  caller
 }
 
 // clientOrigin carries the network identity of the original MCP caller so
@@ -88,8 +89,14 @@ func (client apiClient) do(ctx context.Context, method, path string, body any) (
 	if err != nil {
 		return nil, err
 	}
-	request.SetBasicAuth(client.token, "api_token")
-	client.origin.apply(request)
+	// API-token callers forward their token. OAuth callers have none; they
+	// carry the trusted in-process principal, which no network request can set.
+	if client.caller.credential == credentialOAuth {
+		request = request.WithContext(inprocess.WithUser(ctx, client.caller.userID))
+	} else {
+		request.SetBasicAuth(client.caller.token, "api_token")
+	}
+	client.caller.origin.apply(request)
 	if body != nil {
 		request.Header.Set("Content-Type", "application/json")
 	}

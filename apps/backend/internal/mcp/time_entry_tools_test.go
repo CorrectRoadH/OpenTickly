@@ -15,7 +15,7 @@ type forwarded struct{ method, path, body, remoteAddr, forwardedFor, realIP stri
 
 func connect(t *testing.T, api http.Handler) *mcp.ClientSession {
 	t.Helper()
-	handler := NewHandler(api, validToken)
+	handler := NewHandler(api, validToken, nil)
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
 	client := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil)
@@ -136,7 +136,7 @@ func TestForwardedRequestKeepsClientIP(t *testing.T) {
 	incoming.RemoteAddr = "203.0.113.9:4444"
 	incoming.Header.Set("X-Forwarded-For", "198.51.100.7")
 	incoming.Header.Set("X-Real-IP", "198.51.100.7")
-	client := apiClient{handler: api, token: "valid-token", origin: originOf(incoming)}
+	client := apiClient{handler: api, caller: caller{credential: credentialAPIToken, token: "valid-token", origin: originOf(incoming)}}
 	if _, err := client.do(t.Context(), http.MethodGet, "/api/v9/me/workspaces", nil); err != nil {
 		t.Fatal(err)
 	}

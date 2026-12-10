@@ -68,8 +68,8 @@ func saved(ctx context.Context, client apiClient, method, path string, body any)
 	return entry.normalized(), err
 }
 
-func addTimeEntryTools(server *mcp.Server, api http.Handler) {
-	addAPITool(server, api, writeTool("create_time_entry", "Record completed work for the authenticated user at a specified start time and duration in seconds."),
+func addTimeEntryTools(registry *tools) {
+	addAPITool(registry, scopeTimeWrite, writeTool("create_time_entry", "Record completed work for the authenticated user at a specified start time and duration in seconds."),
 		func(ctx context.Context, client apiClient, input createTimeEntryInput) (timeEntry, error) {
 			if input.WorkspaceID <= 0 || (input.ProjectID != nil && *input.ProjectID <= 0) {
 				return timeEntry{}, errors.New("workspace_id and project_id must be positive")
@@ -88,7 +88,7 @@ func addTimeEntryTools(server *mcp.Server, api http.Handler) {
 			}
 			return saved(ctx, client, http.MethodPost, workspacePath(input.WorkspaceID, "time_entries"), entry)
 		})
-	addAPITool(server, api, writeTool("start_timer", "Start a time entry for the authenticated user in a workspace."),
+	addAPITool(registry, scopeTimeWrite, writeTool("start_timer", "Start a time entry for the authenticated user in a workspace."),
 		func(ctx context.Context, client apiClient, input startTimerInput) (timeEntry, error) {
 			if input.WorkspaceID <= 0 || (input.ProjectID != nil && *input.ProjectID <= 0) {
 				return timeEntry{}, errors.New("workspace_id and project_id must be positive")
@@ -100,9 +100,9 @@ func addTimeEntryTools(server *mcp.Server, api http.Handler) {
 			}
 			return saved(ctx, client, http.MethodPost, workspacePath(input.WorkspaceID, "time_entries"), entry)
 		})
-	addAPITool(server, api, &mcp.Tool{Name: "stop_timer", Description: "Stop a running time entry belonging to the authenticated user. Without entry_id, stops the current timer.",
+	addAPITool(registry, scopeTimeWrite, &mcp.Tool{Name: "stop_timer", Description: "Stop a running time entry belonging to the authenticated user. Without entry_id, stops the current timer.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true}}, stopTimer)
-	addAPITool(server, api, &mcp.Tool{Name: "update_time_entry", Description: "Update a time entry's description, project, start time, or duration. Only the fields provided are changed.",
+	addAPITool(registry, scopeTimeWrite, &mcp.Tool{Name: "update_time_entry", Description: "Update a time entry's description, project, start time, or duration. Only the fields provided are changed.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true}},
 		func(ctx context.Context, client apiClient, input updateTimeEntryInput) (timeEntry, error) {
 			update, err := input.payload()
@@ -112,7 +112,7 @@ func addTimeEntryTools(server *mcp.Server, api http.Handler) {
 			return saved(ctx, client, http.MethodPut, timeEntryPath(input.WorkspaceID, input.EntryID), update)
 		})
 	destructive := true
-	addAPITool(server, api, &mcp.Tool{Name: "delete_time_entry", Description: "Permanently delete a time entry.",
+	addAPITool(registry, scopeTimeWrite, &mcp.Tool{Name: "delete_time_entry", Description: "Permanently delete a time entry.",
 		Annotations: &mcp.ToolAnnotations{DestructiveHint: &destructive}},
 		func(ctx context.Context, client apiClient, input deleteTimeEntryInput) (deleteOutput, error) {
 			if input.WorkspaceID <= 0 || input.EntryID <= 0 {
