@@ -110,10 +110,10 @@ Un token de API tiene acceso completo de lectura y escritura, y también sirve p
 
 Al conectarse con OAuth, el cliente pide uno de estos scopes o los dos. La página de consentimiento los explica con palabras sencillas.
 
-| Scope        | Qué puede hacer la aplicación                                                     |
-| ------------ | --------------------------------------------------------------------------------- |
+| Scope        | Qué puede hacer la aplicación                                                        |
+| ------------ | ------------------------------------------------------------------------------------ |
 | `time:read`  | Ver tus espacios de trabajo, proyectos, clientes, etiquetas, entradas y temporizador |
-| `time:write` | Crear, cambiar y borrar entradas de tiempo, e iniciar o parar tu temporizador     |
+| `time:write` | Crear, cambiar y borrar entradas de tiempo, e iniciar o parar tu temporizador        |
 
 Los scopes solo limitan a la aplicación. Sigue trabajando con tus propios permisos: si no ves un proyecto en la web, el agente tampoco.
 
@@ -125,14 +125,14 @@ OpenTickly revoca todas tus aplicaciones conectadas cuando cambias o restableces
 
 Las herramientas de lectura necesitan `time:read`:
 
-| Herramienta         | Qué hace                                             |
-| ------------------- | ---------------------------------------------------- |
+| Herramienta         | Qué hace                                              |
+| ------------------- | ----------------------------------------------------- |
 | `list_workspaces`   | Lista los espacios de trabajo a los que tienes acceso |
-| `list_projects`     | Lista los proyectos de un espacio de trabajo         |
-| `list_clients`      | Lista los clientes de un espacio de trabajo          |
-| `list_tags`         | Lista las etiquetas de un espacio de trabajo         |
-| `list_time_entries` | Lista tus entradas de tiempo entre dos fechas        |
-| `get_current_timer` | Devuelve tu temporizador en marcha, si hay alguno    |
+| `list_projects`     | Lista los proyectos de un espacio de trabajo          |
+| `list_clients`      | Lista los clientes de un espacio de trabajo           |
+| `list_tags`         | Lista las etiquetas de un espacio de trabajo          |
+| `list_time_entries` | Lista tus entradas de tiempo entre dos fechas         |
+| `get_current_timer` | Devuelve tu temporizador en marcha, si hay alguno     |
 
 Las herramientas de escritura necesitan `time:write`:
 

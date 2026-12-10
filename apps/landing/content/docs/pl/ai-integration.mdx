@@ -110,10 +110,10 @@ Token API daje pełny dostęp do odczytu i zapisu i działa też z API zgodnym z
 
 Przy połączeniu przez OAuth klient prosi o jeden z tych scope'ów albo o oba. Strona zgody opisuje je prostymi słowami.
 
-| Scope        | Co może aplikacja                                                              |
-| ------------ | ------------------------------------------------------------------------------ |
+| Scope        | Co może aplikacja                                                                 |
+| ------------ | --------------------------------------------------------------------------------- |
 | `time:read`  | Widzieć Twoje przestrzenie robocze, projekty, klientów, tagi, wpisy czasu i timer |
-| `time:write` | Tworzyć, zmieniać i usuwać wpisy czasu oraz włączać i zatrzymywać timer        |
+| `time:write` | Tworzyć, zmieniać i usuwać wpisy czasu oraz włączać i zatrzymywać timer           |
 
 Scope'y tylko ograniczają aplikację. Nadal działa ona z Twoimi uprawnieniami: jeśli nie widzisz projektu w aplikacji webowej, agent też go nie zobaczy.
 
@@ -136,13 +136,13 @@ Narzędzia do odczytu wymagają `time:read`:
 
 Narzędzia do zapisu wymagają `time:write`:
 
-| Narzędzie           | Co robi                                                        |
-| ------------------- | -------------------------------------------------------------- |
+| Narzędzie           | Co robi                                                          |
+| ------------------- | ---------------------------------------------------------------- |
 | `create_time_entry` | Zapisuje zakończoną pracę z godziną rozpoczęcia i czasem trwania |
-| `start_timer`       | Włącza timer, opcjonalnie przypisany do projektu               |
-| `stop_timer`        | Zatrzymuje włączony timer                                      |
-| `update_time_entry` | Zmienia opis, projekt, początek lub czas trwania wpisu         |
-| `delete_time_entry` | Usuwa wpis czasu                                               |
+| `start_timer`       | Włącza timer, opcjonalnie przypisany do projektu                 |
+| `stop_timer`        | Zatrzymuje włączony timer                                        |
+| `update_time_entry` | Zmienia opis, projekt, początek lub czas trwania wpisu           |
+| `delete_time_entry` | Usuwa wpis czasu                                                 |
 
 Parametry i zwracane wartości opisuje [dokumentacja serwera MCP](https://github.com/CorrectRoadH/OpenTickly/blob/main/docs/mcp/README.md).
 

@@ -36,19 +36,19 @@ OAuth 令牌只能用于 `/mcp`。scope 有两个：`time:read` 对应读取类�
 
 通过网络访问时请用 HTTPS，每个人用自己的账号连接。MCP 调用沿用该用户在 OpenTickly 里的权限：工作区成员身份、项目可见性和时间记录归属，都由其他客户端用的同一套 API 路由检查。MCP 服务不会给出管理员权限，也不会绕过工作区权限。
 
-| MCP 工具            | 作用                                   |
-| ------------------- | -------------------------------------- |
-| `list_workspaces`   | 列出能访问的工作区                     |
-| `list_projects`     | 列出工作区里的项目                     |
-| `list_clients`      | 列出工作区里的客户                     |
-| `list_tags`         | 列出工作区里的标签                     |
-| `list_time_entries` | 列出你在两个日期之间的时间记录         |
-| `get_current_timer` | 获取你正在运行的计时                   |
-| `create_time_entry` | 按开始时间和时长补记一条已完成的工作   |
-| `start_timer`       | 开始计时，可以关联项目                 |
-| `stop_timer`        | 停止正在运行的计时（或指定的记录）     |
-| `update_time_entry` | 修改记录的描述、项目、开始时间或时长   |
-| `delete_time_entry` | 删除一条时间记录                       |
+| MCP 工具            | 作用                                 |
+| ------------------- | ------------------------------------ |
+| `list_workspaces`   | 列出能访问的工作区                   |
+| `list_projects`     | 列出工作区里的项目                   |
+| `list_clients`      | 列出工作区里的客户                   |
+| `list_tags`         | 列出工作区里的标签                   |
+| `list_time_entries` | 列出你在两个日期之间的时间记录       |
+| `get_current_timer` | 获取你正在运行的计时                 |
+| `create_time_entry` | 按开始时间和时长补记一条已完成的工作 |
+| `start_timer`       | 开始计时，可以关联项目               |
+| `stop_timer`        | 停止正在运行的计时（或指定的记录）   |
+| `update_time_entry` | 修改记录的描述、项目、开始时间或时长 |
+| `delete_time_entry` | 删除一条时间记录                     |
 
 [MCP 配置与工具详情](docs/mcp/README.md) · [OAuth 详情](docs/mcp/oauth.md) · [各客户端接入步骤](https://opentoggl.com/zh/docs/ai-integration)
 

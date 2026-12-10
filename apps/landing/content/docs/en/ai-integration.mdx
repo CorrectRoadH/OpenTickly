@@ -110,10 +110,10 @@ An API token has full read and write access, and it also works on the Toggl-comp
 
 When a client connects with OAuth, it asks for one or both of these scopes. The consent page lists them in plain language.
 
-| Scope        | What the app can do                                                      |
-| ------------ | ------------------------------------------------------------------------ |
-| `time:read`  | See your workspaces, projects, clients, tags, time entries, and timer    |
-| `time:write` | Create, change, and delete time entries, and start or stop your timer    |
+| Scope        | What the app can do                                                   |
+| ------------ | --------------------------------------------------------------------- |
+| `time:read`  | See your workspaces, projects, clients, tags, time entries, and timer |
+| `time:write` | Create, change, and delete time entries, and start or stop your timer |
 
 Scopes only limit the app. It still works with your own permissions: if you can't see a project in the web app, the agent can't either.
 
@@ -125,24 +125,24 @@ OpenTickly revokes all of your connected apps when you change or reset your pass
 
 Read tools need `time:read`:
 
-| Tool                | What it does                                       |
-| ------------------- | -------------------------------------------------- |
-| `list_workspaces`   | List the workspaces you can access                 |
-| `list_projects`     | List projects in a workspace                       |
-| `list_clients`      | List clients in a workspace                        |
-| `list_tags`         | List tags in a workspace                           |
-| `list_time_entries` | List your time entries between two dates           |
-| `get_current_timer` | Get your running timer, if any                     |
+| Tool                | What it does                             |
+| ------------------- | ---------------------------------------- |
+| `list_workspaces`   | List the workspaces you can access       |
+| `list_projects`     | List projects in a workspace             |
+| `list_clients`      | List clients in a workspace              |
+| `list_tags`         | List tags in a workspace                 |
+| `list_time_entries` | List your time entries between two dates |
+| `get_current_timer` | Get your running timer, if any           |
 
 Write tools need `time:write`:
 
-| Tool                | What it does                                                   |
-| ------------------- | -------------------------------------------------------------- |
-| `create_time_entry` | Record finished work with a start time and duration            |
-| `start_timer`       | Start a timer, optionally on a project                         |
-| `stop_timer`        | Stop your running timer                                        |
-| `update_time_entry` | Change an entry's description, project, start, or duration     |
-| `delete_time_entry` | Delete a time entry                                            |
+| Tool                | What it does                                               |
+| ------------------- | ---------------------------------------------------------- |
+| `create_time_entry` | Record finished work with a start time and duration        |
+| `start_timer`       | Start a timer, optionally on a project                     |
+| `stop_timer`        | Stop your running timer                                    |
+| `update_time_entry` | Change an entry's description, project, start, or duration |
+| `delete_time_entry` | Delete a time entry                                        |
 
 For parameters and return values, see the [MCP server reference](https://github.com/CorrectRoadH/OpenTickly/blob/main/docs/mcp/README.md).
 

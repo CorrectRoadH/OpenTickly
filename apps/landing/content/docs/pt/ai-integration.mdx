@@ -110,10 +110,10 @@ O token da API tem acesso completo de leitura e escrita e também vale na API co
 
 Ao se conectar com OAuth, o cliente pede um destes scopes ou os dois. A página de consentimento explica cada um em palavras simples.
 
-| Scope        | O que o app pode fazer                                                        |
-| ------------ | ----------------------------------------------------------------------------- |
+| Scope        | O que o app pode fazer                                                         |
+| ------------ | ------------------------------------------------------------------------------ |
 | `time:read`  | Ver seus workspaces, projetos, clientes, tags, registros de tempo e cronômetro |
-| `time:write` | Criar, alterar e excluir registros de tempo, e iniciar ou parar o cronômetro  |
+| `time:write` | Criar, alterar e excluir registros de tempo, e iniciar ou parar o cronômetro   |
 
 Os scopes só limitam o app. Ele continua agindo com as suas permissões: se você não vê um projeto no app web, o agente também não vê.
 
@@ -125,24 +125,24 @@ O OpenTickly revoga todos os seus apps conectados quando você altera ou redefin
 
 As ferramentas de leitura precisam de `time:read`:
 
-| Ferramenta          | O que faz                                          |
-| ------------------- | -------------------------------------------------- |
-| `list_workspaces`   | Lista os workspaces que você pode acessar          |
-| `list_projects`     | Lista os projetos de um workspace                  |
-| `list_clients`      | Lista os clientes de um workspace                  |
-| `list_tags`         | Lista as tags de um workspace                      |
-| `list_time_entries` | Lista os seus registros de tempo entre duas datas  |
-| `get_current_timer` | Retorna o cronômetro em andamento, se houver       |
+| Ferramenta          | O que faz                                         |
+| ------------------- | ------------------------------------------------- |
+| `list_workspaces`   | Lista os workspaces que você pode acessar         |
+| `list_projects`     | Lista os projetos de um workspace                 |
+| `list_clients`      | Lista os clientes de um workspace                 |
+| `list_tags`         | Lista as tags de um workspace                     |
+| `list_time_entries` | Lista os seus registros de tempo entre duas datas |
+| `get_current_timer` | Retorna o cronômetro em andamento, se houver      |
 
 As ferramentas de escrita precisam de `time:write`:
 
-| Ferramenta          | O que faz                                                     |
-| ------------------- | ------------------------------------------------------------- |
-| `create_time_entry` | Registra um trabalho já feito com hora de início e duração    |
-| `start_timer`       | Inicia o cronômetro, com projeto se quiser                    |
-| `stop_timer`        | Para o cronômetro em andamento                                |
-| `update_time_entry` | Altera a descrição, o projeto, o início ou a duração          |
-| `delete_time_entry` | Exclui um registro de tempo                                   |
+| Ferramenta          | O que faz                                                  |
+| ------------------- | ---------------------------------------------------------- |
+| `create_time_entry` | Registra um trabalho já feito com hora de início e duração |
+| `start_timer`       | Inicia o cronômetro, com projeto se quiser                 |
+| `stop_timer`        | Para o cronômetro em andamento                             |
+| `update_time_entry` | Altera a descrição, o projeto, o início ou a duração       |
+| `delete_time_entry` | Exclui um registro de tempo                                |
 
 Para parâmetros e valores de retorno, veja a [referência do servidor MCP](https://github.com/CorrectRoadH/OpenTickly/blob/main/docs/mcp/README.md).
 
