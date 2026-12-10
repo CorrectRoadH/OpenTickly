@@ -17,7 +17,7 @@ OpenTickly acts as both the protected resource (`/mcp`) and the OAuth 2.1 author
 | `GET /.well-known/oauth-protected-resource/mcp` | RFC 9728 | `resource` = `{site}/mcp`, `authorization_servers` = [`{site}`], `scopes_supported`, `bearer_methods_supported` = [`header`] |
 | `GET /.well-known/oauth-authorization-server` | RFC 8414 | `issuer` = `{site}`; authorize, token, revocation, and registration endpoints; `response_types_supported` = [`code`]; `grant_types_supported` = [`authorization_code`, `refresh_token`]; `code_challenge_methods_supported` = [`S256`]; `token_endpoint_auth_methods_supported` = [`none`]; `client_id_metadata_document_supported` = `true`; `authorization_response_iss_parameter_supported` = `true`; `scopes_supported` |
 
-`{site}` is the instance site URL from the existing site-URL setting (the same source SAML uses), without a trailing slash. It must be HTTPS, except for `localhost` during development. When the site URL is not configured, the discovery endpoints and `/oauth/*` return 503 and `/mcp` accepts API tokens only.
+`{site}` is the instance site URL from the existing site-URL setting (the same source SAML uses), without a trailing slash. It must be HTTPS, except for `localhost` during development. When the site URL is not configured, the discovery endpoints and `/oauth/*` return 503 and `/mcp` accepts API tokens only. Tokens are bound to `{site}/mcp`, so changing the site URL invalidates every existing OAuth grant; users reconnect their MCP clients.
 
 A `/mcp` request without valid credentials returns 401 with `WWW-Authenticate: Bearer resource_metadata="{site}/.well-known/oauth-protected-resource/mcp", scope="time:read time:write"`. A valid token that lacks a scope the tool needs returns 403 with `error="insufficient_scope"` and the required `scope`.
 
@@ -28,7 +28,9 @@ A `/mcp` request without valid credentials returns 401 with `WWW-Authenticate: B
 | `time:read` | Read-only tools: `list_*` and `get_current_timer` |
 | `time:write` | `create_time_entry`, `start_timer`, `stop_timer`, `update_time_entry`, `delete_time_entry` |
 
-The consent screen asks for exactly the scopes requested; no scope requested means `time:read`. A request containing an unknown scope fails with `invalid_scope`. Scopes narrow what the MCP tools may do. They never widen what the user may do: every tool call still passes through the Track v9 permission checks for that user.
+The consent screen asks for exactly the scopes requested; no scope requested means `time:read`. A request containing an unknown scope fails with `invalid_scope`.
+
+`offline_access` is also accepted and advertised in the authorization server's `scopes_supported` (clients such as ChatGPT request it to obtain refresh tokens). It grants no tool access: refresh tokens are always issued, so it is dropped from the stored grant, not shown on the consent screen, and not returned in the token response's `scope`. A request with only `offline_access` is treated as `time:read`. The protected resource metadata lists only `time:read` and `time:write`. Scopes narrow what the MCP tools may do. They never widen what the user may do: every tool call still passes through the Track v9 permission checks for that user.
 
 An API-token bearer has both scopes, the same power that token already has on the v9 API.
 

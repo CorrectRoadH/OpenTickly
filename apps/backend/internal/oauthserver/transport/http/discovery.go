@@ -44,7 +44,7 @@ func (handler *Handler) authorizationServerMetadata(ctx *echo.Context) error {
 		TokenEndpoint:                              site.Endpoint("/oauth/token"),
 		RevocationEndpoint:                         site.Endpoint("/oauth/revoke"),
 		RegistrationEndpoint:                       site.Endpoint("/oauth/register"),
-		ScopesSupported:                            domain.ScopeStrings(domain.SupportedScopes),
+		ScopesSupported:                            domain.AuthorizationServerScopes(),
 		ResponseTypesSupported:                     []string{"code"},
 		GrantTypesSupported:                        []string{"authorization_code", "refresh_token"},
 		CodeChallengeMethodsSupported:              []string{domain.CodeChallengeMethodS256},

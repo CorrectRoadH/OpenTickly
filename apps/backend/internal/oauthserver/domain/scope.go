@@ -17,13 +17,24 @@ const (
 // SupportedScopes lists every scope in canonical order.
 var SupportedScopes = []Scope{ScopeTimeRead, ScopeTimeWrite}
 
+// ScopeOfflineAccess is accepted and advertised by the authorization server
+// but never granted: refresh tokens are always issued, so it is dropped from
+// every parsed scope set.
+const ScopeOfflineAccess = "offline_access"
+
+// AuthorizationServerScopes lists the scopes the authorization server
+// advertises: the granted scopes plus offline_access.
+func AuthorizationServerScopes() []string {
+	return append(ScopeStrings(SupportedScopes), ScopeOfflineAccess)
+}
+
 var ErrInvalidScope = errors.New("invalid scope")
 
 // ParseScopes parses a space-delimited scope parameter. An empty parameter
 // means time:read; an unknown scope fails. The result is deduplicated and in
 // canonical order.
 func ParseScopes(raw string) ([]Scope, error) {
-	fields := strings.Fields(raw)
+	fields := requestedFields(raw)
 	if len(fields) == 0 {
 		return []Scope{ScopeTimeRead}, nil
 	}
@@ -38,10 +49,16 @@ func ParseScopes(raw string) ([]Scope, error) {
 	return canonicalScopes(requested), nil
 }
 
+// requestedFields splits a scope parameter and drops offline_access.
+func requestedFields(raw string) []string {
+	fields := strings.Fields(raw)
+	return slices.DeleteFunc(fields, func(field string) bool { return field == ScopeOfflineAccess })
+}
+
 // NarrowScopes returns the scopes requested on refresh. An empty request keeps
 // the granted scopes; a request may only remove scopes, never add them.
 func NarrowScopes(granted []Scope, raw string) ([]Scope, error) {
-	if strings.TrimSpace(raw) == "" {
+	if len(requestedFields(raw)) == 0 {
 		return canonicalScopes(granted), nil
 	}
 	requested, err := ParseScopes(raw)

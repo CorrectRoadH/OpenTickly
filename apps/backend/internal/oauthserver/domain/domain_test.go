@@ -164,6 +164,8 @@ func TestScopes(t *testing.T) {
 		"":                                {ScopeTimeRead},
 		"time:write":                      {ScopeTimeWrite},
 		"time:write time:read time:write": {ScopeTimeRead, ScopeTimeWrite},
+		"offline_access":                  {ScopeTimeRead},
+		"time:write offline_access":       {ScopeTimeWrite},
 	}
 	for raw, want := range cases {
 		got, err := ParseScopes(raw)
@@ -174,7 +176,13 @@ func TestScopes(t *testing.T) {
 	if _, err := ParseScopes("time:read admin"); !errors.Is(err, ErrInvalidScope) {
 		t.Errorf("unknown scope: err = %v", err)
 	}
+	if _, err := ParseScopes("offline_access foo"); !errors.Is(err, ErrInvalidScope) {
+		t.Errorf("unknown scope next to offline_access: err = %v", err)
+	}
 	granted := []Scope{ScopeTimeRead, ScopeTimeWrite}
+	if got, err := NarrowScopes(granted, "offline_access"); err != nil || !slices.Equal(got, granted) {
+		t.Errorf("offline_access-only narrowing = %v, %v", got, err)
+	}
 	if got, err := NarrowScopes(granted, "time:read"); err != nil || !slices.Equal(got, []Scope{ScopeTimeRead}) {
 		t.Errorf("narrowing = %v, %v", got, err)
 	}
