@@ -28,5 +28,7 @@ jobs:
           run-install: false
           cache: true
       - run: vp install --frozen-lockfile
+      - name: Verify generated website API clients are up to date
+        run: vp run generate:website-api:verify
       - run: vp run check
       - run: vp run build
