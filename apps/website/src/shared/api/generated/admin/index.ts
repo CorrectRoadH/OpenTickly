@@ -76,6 +76,7 @@ export type {
   SendTestEmailErrors,
   SendTestEmailResponse,
   SendTestEmailResponses,
+  TestEmailResult,
   UpdateInstanceConfigData,
   UpdateInstanceConfigRequest,
   UpdateInstanceConfigResponse,

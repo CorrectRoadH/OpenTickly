@@ -4,8 +4,10 @@
 import { client } from "./client.gen.js";
 import {
   type Client,
+  type ClientMeta,
   formDataBodySerializer,
   type Options as Options2,
+  type RequestResult,
   type TDataShape,
 } from "./client/index.js";
 import type {
@@ -19,7 +21,8 @@ import type {
 export type Options<
   TData extends TDataShape = TDataShape,
   ThrowOnError extends boolean = boolean,
-> = Options2<TData, ThrowOnError> & {
+  TResponse = unknown,
+> = Options2<TData, ThrowOnError, TResponse> & {
   /**
    * You can provide a client instance returned by `createClient()` instead of
    * individual options. This might be also useful if you want to implement a
@@ -30,7 +33,7 @@ export type Options<
    * You can pass arbitrary values through the `meta` object. This can be
    * used to access values that aren't defined as part of the SDK function.
    */
-  meta?: Record<string, unknown>;
+  meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
 };
 
 /**
@@ -38,7 +41,7 @@ export type Options<
  */
 export const createImportJob = <ThrowOnError extends boolean = false>(
   options: Options<CreateImportJobData, ThrowOnError>,
-) =>
+): RequestResult<CreateImportJobResponses, CreateImportJobErrors, ThrowOnError> =>
   (options.client ?? client).post<CreateImportJobResponses, CreateImportJobErrors, ThrowOnError>({
     ...formDataBodySerializer,
     url: "/import/v1/jobs",
@@ -54,7 +57,7 @@ export const createImportJob = <ThrowOnError extends boolean = false>(
  */
 export const getImportJob = <ThrowOnError extends boolean = false>(
   options: Options<GetImportJobData, ThrowOnError>,
-) =>
+): RequestResult<GetImportJobResponses, unknown, ThrowOnError> =>
   (options.client ?? client).get<GetImportJobResponses, unknown, ThrowOnError>({
     url: "/import/v1/jobs/{job_id}",
     ...options,
