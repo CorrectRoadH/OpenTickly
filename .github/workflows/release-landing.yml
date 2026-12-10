@@ -1,6 +1,6 @@
 name: Release online services
 
-# Build landing and demo once, upload their sourcemaps, and deploy those images.
+# Build landing and demo in parallel, upload their sourcemaps, and deploy those images.
 on:
   push:
     branches: [main]
@@ -27,9 +27,6 @@ on:
 
 permissions:
   contents: read
-  actions: read
-  packages: write
-  id-token: write
 
 concurrency:
   group: landing-release
@@ -42,13 +39,220 @@ jobs:
       contents: read
     uses: ./.github/workflows/full-tests.yml
 
+  plan:
+    if: github.event_name != 'workflow_dispatch' || inputs.deploy
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+      build_components: ${{ steps.plan.outputs.build-components }}
+    steps:
+      - name: Require Sentry upload credential
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: |
+          if [ -z "$SENTRY_AUTH_TOKEN" ]; then
+            echo "::error::Configure SENTRY_AUTH_TOKEN before publishing production assets"
+            exit 1
+          fi
+      - id: plan
+        uses: CorrectRoadH/app-release-action@7dd0a914550b9ffac72ed1916db562dfadd15f6e
+        with:
+          stage: plan
+          app: opentoggl-saas
+          image-prefix: ghcr.io/correctroadh/opentickly
+          platform: linux/arm64
+          tailscale-client-id: ${{ vars.APP_RELEASE_TS_CLIENT_ID }}
+          tailscale-audience: ${{ vars.APP_RELEASE_TS_AUDIENCE }}
+          deployer-url: ${{ vars.APP_RELEASE_DEPLOYER_URL }}
+          components: |
+            - name: landing
+              dockerfile: apps/landing/Dockerfile
+              target: runtime
+              build-args: |
+                SOURCE_SHA=${{ github.sha }}
+            - name: demo
+              dockerfile: Dockerfile
+              target: release
+              build-args: |
+                SOURCE_SHA=${{ github.sha }}
+
+  build:
+    needs: plan
+    if: >-
+      !cancelled() && needs.plan.result == 'success'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        component: ${{ fromJSON(needs.plan.outputs.build_components) }}
+    # GitHub combines non-empty matrix outputs by key.
+    outputs:
+      landing: ${{ matrix.component == 'landing' && steps.build.outputs.build-result || '' }}
+      demo: ${{ matrix.component == 'demo' && steps.build.outputs.build-result || '' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Pin assets from the live Landing release
+        id: previous-landing
+        if: matrix.component == 'landing'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          image=ghcr.io/correctroadh/opentickly-landing
+          fixture=$(mktemp -d)
+          container=
+          cleanup() {
+            if [ -n "$container" ]; then docker rm "$container" >/dev/null; fi
+            rm -rf "$fixture"
+          }
+          trap cleanup EXIT
+
+          curl --fail --silent --show-error --retry 3 --max-time 30 --compressed \
+            --header 'Cache-Control: no-cache' --dump-header "$fixture/headers" \
+            --output "$fixture/live.html" https://opentoggl.com/
+          revision=$(awk 'tolower($1) == "x-release-revision:" { sub(/\r$/, "", $2); print $2 }' "$fixture/headers")
+          if [[ ! "$revision" =~ ^[0-9a-f]{40}$ ]]; then
+            echo '::error::The live Landing homepage did not identify its release revision'
+            exit 1
+          fi
+
+          runs=$(gh api --paginate --slurp \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/release-landing.yml/runs?branch=main&head_sha=$revision&per_page=100" \
+            | jq '[.[].workflow_runs[].run_number | tostring]')
+          digests=$(gh api --paginate --slurp '/users/CorrectRoadH/packages/container/opentickly-landing/versions?per_page=100' \
+            | jq -r --argjson runs "$runs" '.[][] | select(any(.metadata.container.tags[]?;
+                capture("^[0-9]{4}\\.[0-9]{1,2}\\.[0-9]{1,2}-(?<run>[0-9]+)\\.[0-9]+$").run as $run
+                | $runs | index($run))) | .name | select(test("^sha256:[0-9a-f]{64}$"))')
+
+          for digest in $digests; do
+            candidate="$image@$digest"
+            docker pull --platform linux/arm64 "$candidate"
+            container=$(docker create --platform linux/arm64 "$candidate")
+            docker cp "$container:/app/dist/index.html" "$fixture/image.html"
+            if cmp -s "$fixture/live.html" "$fixture/image.html"; then
+              echo "Retaining Landing assets from $candidate ($revision)"
+              echo "image=$candidate" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            docker rm "$container" >/dev/null
+            container=
+          done
+
+          echo "::error::No published Landing image matches the live homepage at $revision"
+          exit 1
+      - id: build
+        uses: CorrectRoadH/app-release-action@7dd0a914550b9ffac72ed1916db562dfadd15f6e
+        with:
+          stage: build
+          app: opentoggl-saas
+          image-prefix: ghcr.io/correctroadh/opentickly
+          platform: linux/arm64
+          plan: ${{ needs.plan.outputs.plan }}
+          build-component: ${{ matrix.component }}
+          secrets: |
+            SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}
+          components: |
+            - name: landing
+              dockerfile: apps/landing/Dockerfile
+              target: runtime
+              build-args: |
+                SOURCE_SHA=${{ github.sha }}
+                PREVIOUS_LANDING_IMAGE=${{ steps.previous-landing.outputs.image }}
+            - name: demo
+              dockerfile: Dockerfile
+              target: release
+              build-args: |
+                SOURCE_SHA=${{ github.sha }}
+
   release:
-    needs: full-tests
+    needs: [full-tests, plan, build]
     if: >-
       !cancelled() &&
       ((github.event_name == 'push' && needs.full-tests.result == 'skipped') ||
-       (github.event_name == 'workflow_dispatch' && needs.full-tests.result == 'success'))
+       (github.event_name == 'workflow_dispatch' && needs.full-tests.result == 'success')) &&
+      needs.plan.result == 'success' && needs.build.result == 'success'
     runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+      id-token: write
+    steps:
+      - name: Collect component build results
+        id: results
+        env:
+          BUILD_OUTPUTS: ${{ toJSON(needs.build.outputs) }}
+        run: |
+          set -euo pipefail
+          results=$(jq -ce '[.[] | select(length > 0) | fromjson]' <<< "$BUILD_OUTPUTS")
+          printf 'results=%s\n' "$results" >> "$GITHUB_OUTPUT"
+      - id: release
+        uses: CorrectRoadH/app-release-action@7dd0a914550b9ffac72ed1916db562dfadd15f6e
+        with:
+          stage: finalize
+          app: opentoggl-saas
+          image-prefix: ghcr.io/correctroadh/opentickly
+          platform: linux/arm64
+          tailscale-client-id: ${{ vars.APP_RELEASE_TS_CLIENT_ID }}
+          tailscale-audience: ${{ vars.APP_RELEASE_TS_AUDIENCE }}
+          deployer-url: ${{ vars.APP_RELEASE_DEPLOYER_URL }}
+          plan: ${{ needs.plan.outputs.plan }}
+          build-results: ${{ steps.results.outputs.results }}
+          components: |
+            - name: landing
+              dockerfile: apps/landing/Dockerfile
+              target: runtime
+              build-args: |
+                SOURCE_SHA=${{ github.sha }}
+            - name: demo
+              dockerfile: Dockerfile
+              target: release
+              build-args: |
+                SOURCE_SHA=${{ github.sha }}
+      - name: Record healthy deployment in Sentry
+        if: steps.release.outputs.status == 'healthy'
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          for target in opentickly-landing:landing opentickly-demo:api opentickly-demo:web; do
+            project="${target%:*}"
+            version="${target#*:}@${GITHUB_SHA}"
+            curl --fail --silent --show-error --connect-timeout 10 --max-time 30 --output /dev/null \
+              --request POST "https://sentry.io/api/0/organizations/instaai/releases/" \
+              --header "Authorization: Bearer ${SENTRY_AUTH_TOKEN}" \
+              --header 'Content-Type: application/json' \
+              --data "{\"version\":\"${version}\",\"projects\":[\"${project}\"],\"ref\":\"${GITHUB_SHA}\",\"url\":\"${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}\"}"
+            curl --fail --silent --show-error --connect-timeout 10 --max-time 30 --output /dev/null \
+              --request POST "https://sentry.io/api/0/organizations/instaai/releases/${version}/deploys/" \
+              --header "Authorization: Bearer ${SENTRY_AUTH_TOKEN}" \
+              --header 'Content-Type: application/json' \
+              --data "{\"environment\":\"production\",\"projects\":[\"${project}\"],\"name\":\"${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\",\"url\":\"${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}\"}"
+          done
+
+  build-only:
+    needs: full-tests
+    if: >-
+      !cancelled() && github.event_name == 'workflow_dispatch' && !inputs.deploy &&
+      needs.full-tests.result == 'success'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 35
+    permissions:
+      contents: read
+      actions: read
+      packages: write
     steps:
       - name: Require Sentry upload credential
         env:
@@ -109,16 +313,12 @@ jobs:
 
           echo "::error::No published Landing image matches the live homepage at $revision"
           exit 1
-      - id: release
-        uses: CorrectRoadH/app-release-action@cd93be25b555447000877d481a14fc01989bb2a9
+      - uses: CorrectRoadH/app-release-action@7dd0a914550b9ffac72ed1916db562dfadd15f6e
         with:
-          deploy: ${{ github.event_name != 'workflow_dispatch' || inputs.deploy }}
+          deploy: "false"
           app: opentoggl-saas
           image-prefix: ghcr.io/correctroadh/opentickly
           platform: linux/arm64
-          tailscale-client-id: ${{ vars.APP_RELEASE_TS_CLIENT_ID }}
-          tailscale-audience: ${{ vars.APP_RELEASE_TS_AUDIENCE }}
-          deployer-url: ${{ vars.APP_RELEASE_DEPLOYER_URL }}
           secrets: |
             SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}
           components: |
@@ -133,23 +333,3 @@ jobs:
               target: release
               build-args: |
                 SOURCE_SHA=${{ github.sha }}
-      - name: Record healthy deployment in Sentry
-        if: steps.release.outputs.status == 'healthy'
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-        run: |
-          set -euo pipefail
-          for target in opentickly-landing:landing opentickly-demo:api opentickly-demo:web; do
-            project="${target%:*}"
-            version="${target#*:}@${GITHUB_SHA}"
-            curl --fail --silent --show-error --connect-timeout 10 --max-time 30 --output /dev/null \
-              --request POST "https://sentry.io/api/0/organizations/instaai/releases/" \
-              --header "Authorization: Bearer ${SENTRY_AUTH_TOKEN}" \
-              --header 'Content-Type: application/json' \
-              --data "{\"version\":\"${version}\",\"projects\":[\"${project}\"],\"ref\":\"${GITHUB_SHA}\",\"url\":\"${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}\"}"
-            curl --fail --silent --show-error --connect-timeout 10 --max-time 30 --output /dev/null \
-              --request POST "https://sentry.io/api/0/organizations/instaai/releases/${version}/deploys/" \
-              --header "Authorization: Bearer ${SENTRY_AUTH_TOKEN}" \
-              --header 'Content-Type: application/json' \
-              --data "{\"environment\":\"production\",\"projects\":[\"${project}\"],\"name\":\"${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}\",\"url\":\"${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}\"}"
-          done

@@ -38,12 +38,24 @@ jobs:
       contents: read
     uses: ./.github/workflows/full-tests.yml
 
-  build-and-push:
-    needs: full-tests
-    runs-on: ubuntu-latest
+  build-image:
+    needs: validate-ref
+    runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
-
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            platform: linux/amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    outputs:
+      amd64: ${{ matrix.arch == 'amd64' && steps.build.outputs.digest || '' }}
+      arm64: ${{ matrix.arch == 'arm64' && steps.build.outputs.digest || '' }}
     steps:
       - name: Require Sentry upload credential
         env:
@@ -58,16 +70,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v4
-        with:
-          platforms: arm64
-
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
       - name: Log in to Docker Hub
-        if: github.event_name != 'pull_request'
         uses: docker/login-action@v4.8.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -102,27 +108,93 @@ jobs:
             type=raw,value=${{ github.ref_name }}
             type=raw,value=nightly
 
-      - name: Build and push
+      - name: Build and push digest
+        id: build
         uses: docker/build-push-action@v7
         with:
           context: .
           file: ./Dockerfile
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.nightly-meta.outputs.tags || steps.meta.outputs.tags }}
+          platforms: ${{ matrix.platform }}
           labels: ${{ steps.nightly-meta.outputs.labels || steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          outputs: |
+            type=image,"name=docker.io/correctroad/opentoggl,docker.io/correctroad/opentickly",push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=docker-${{ matrix.arch }}
+          cache-to: type=gha,scope=docker-${{ matrix.arch }},mode=max
           secrets: |
             SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}
           build-args: |
             SOURCE_SHA=${{ github.sha }}
             OPENTOGGL_VERSION=${{ github.ref_name }}
 
+  build-and-push:
+    needs: [full-tests, build-image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Extract metadata
+        if: "!contains(github.ref_name, '-nightly.')"
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: |
+            correctroad/opentoggl
+            correctroad/opentickly
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,prefix=
+
+      - name: Extract nightly metadata
+        if: contains(github.ref_name, '-nightly.')
+        id: nightly-meta
+        uses: docker/metadata-action@v6
+        with:
+          images: |
+            correctroad/opentoggl
+            correctroad/opentickly
+          flavor: latest=false
+          tags: |
+            type=raw,value=${{ github.ref_name }}
+            type=raw,value=nightly
+
+      - name: Create multi-platform image manifests
+        env:
+          TAGS: ${{ steps.nightly-meta.outputs.tags || steps.meta.outputs.tags }}
+          AMD64_DIGEST: ${{ needs.build-image.outputs.amd64 }}
+          ARM64_DIGEST: ${{ needs.build-image.outputs.arm64 }}
+        run: |
+          set -euo pipefail
+          test -n "$AMD64_DIGEST" && test -n "$ARM64_DIGEST"
+          for repo in correctroad/opentoggl correctroad/opentickly; do
+            tag_args=()
+            while IFS= read -r tag; do
+              if [[ "$tag" == "${repo}:"* ]]; then
+                tag_args+=(-t "$tag")
+              fi
+            done <<< "$TAGS"
+            test "${#tag_args[@]}" -gt 0
+            docker buildx imagetools create "${tag_args[@]}" \
+              "docker.io/${repo}@${AMD64_DIGEST}" \
+              "docker.io/${repo}@${ARM64_DIGEST}"
+          done
+
   # The built frontend is arch-independent static JS, so build it once here
   # instead of repeating it in every leg of the build-binary arch matrix.
   build-frontend:
-    needs: full-tests
+    needs: validate-ref
     runs-on: ubuntu-latest
     steps:
       - name: Require Sentry upload credential
@@ -198,7 +270,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [build-and-push, build-binary]
+    needs: [full-tests, build-and-push, build-binary]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -242,7 +314,7 @@ jobs:
     if: >-
       always() && inputs.nightly &&
       (contains(needs.*.result, 'failure') || needs.release.result == 'success')
-    needs: [validate-ref, full-tests, build-and-push, build-frontend, build-binary, release]
+    needs: [validate-ref, full-tests, build-image, build-and-push, build-frontend, build-binary, release]
     runs-on: ubuntu-latest
     permissions:
       issues: write
