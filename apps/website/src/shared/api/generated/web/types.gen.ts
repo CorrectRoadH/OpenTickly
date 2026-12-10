@@ -518,6 +518,42 @@ export type TimeEntrySearchResult = {
   entries: Array<TimeEntrySearchItem>;
 };
 
+export type OAuthScope = "time:read" | "time:write";
+
+export type OAuthAuthorizationRequest = {
+  client_name: string;
+  /**
+   * Host of the client_id URL. Present only for clients identified by a Client ID Metadata Document.
+   */
+  client_host?: string;
+  redirect_host: string;
+  scopes: Array<OAuthScope>;
+  expires_at: string;
+};
+
+export type OAuthAuthorizationDecision = {
+  redirect_to: string;
+};
+
+export type OAuthGrant = {
+  id: string;
+  client_name: string;
+  /**
+   * Host of the client_id URL. Present only for clients identified by a Client ID Metadata Document.
+   */
+  client_host?: string;
+  scopes: Array<OAuthScope>;
+  created_at: string;
+  last_used_at?: string;
+};
+
+export type OAuthGrantList = Array<OAuthGrant>;
+
+export type OAuthWebError = {
+  code: string;
+  message: string;
+};
+
 export type CapabilityContext = {
   organization_id?: number;
   workspace_id?: number;
@@ -1531,3 +1567,202 @@ export type CompleteOnboardingResponses = {
 
 export type CompleteOnboardingResponse =
   CompleteOnboardingResponses[keyof CompleteOnboardingResponses];
+
+export type GetOauthAuthorizationRequestData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: "/web/v1/oauth/authorization-requests/{id}";
+};
+
+export type GetOauthAuthorizationRequestErrors = {
+  /**
+   * Authenticated session required (unauthorized)
+   */
+  401: OAuthWebError;
+  /**
+   * Authorization request is unknown, expired, or already decided (authorization_request_not_found)
+   */
+  404: OAuthWebError;
+  /**
+   * Internal error
+   */
+  500: OAuthWebError;
+  /**
+   * OAuth is unavailable because the site URL is not configured (oauth_unavailable)
+   */
+  503: OAuthWebError;
+};
+
+export type GetOauthAuthorizationRequestError =
+  GetOauthAuthorizationRequestErrors[keyof GetOauthAuthorizationRequestErrors];
+
+export type GetOauthAuthorizationRequestResponses = {
+  /**
+   * Pending authorization request
+   */
+  200: OAuthAuthorizationRequest;
+};
+
+export type GetOauthAuthorizationRequestResponse =
+  GetOauthAuthorizationRequestResponses[keyof GetOauthAuthorizationRequestResponses];
+
+export type ApproveOauthAuthorizationRequestData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: "/web/v1/oauth/authorization-requests/{id}/approve";
+};
+
+export type ApproveOauthAuthorizationRequestErrors = {
+  /**
+   * Authenticated session required (unauthorized)
+   */
+  401: OAuthWebError;
+  /**
+   * Cross-origin request rejected
+   */
+  403: OAuthWebError;
+  /**
+   * Authorization request is unknown, expired, or already decided (authorization_request_not_found)
+   */
+  404: OAuthWebError;
+  /**
+   * Internal error
+   */
+  500: OAuthWebError;
+  /**
+   * OAuth is unavailable because the site URL is not configured (oauth_unavailable)
+   */
+  503: OAuthWebError;
+};
+
+export type ApproveOauthAuthorizationRequestError =
+  ApproveOauthAuthorizationRequestErrors[keyof ApproveOauthAuthorizationRequestErrors];
+
+export type ApproveOauthAuthorizationRequestResponses = {
+  /**
+   * Client redirect the page navigates to
+   */
+  200: OAuthAuthorizationDecision;
+};
+
+export type ApproveOauthAuthorizationRequestResponse =
+  ApproveOauthAuthorizationRequestResponses[keyof ApproveOauthAuthorizationRequestResponses];
+
+export type DenyOauthAuthorizationRequestData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: "/web/v1/oauth/authorization-requests/{id}/deny";
+};
+
+export type DenyOauthAuthorizationRequestErrors = {
+  /**
+   * Authenticated session required (unauthorized)
+   */
+  401: OAuthWebError;
+  /**
+   * Cross-origin request rejected
+   */
+  403: OAuthWebError;
+  /**
+   * Authorization request is unknown, expired, or already decided (authorization_request_not_found)
+   */
+  404: OAuthWebError;
+  /**
+   * Internal error
+   */
+  500: OAuthWebError;
+  /**
+   * OAuth is unavailable because the site URL is not configured (oauth_unavailable)
+   */
+  503: OAuthWebError;
+};
+
+export type DenyOauthAuthorizationRequestError =
+  DenyOauthAuthorizationRequestErrors[keyof DenyOauthAuthorizationRequestErrors];
+
+export type DenyOauthAuthorizationRequestResponses = {
+  /**
+   * Client redirect the page navigates to
+   */
+  200: OAuthAuthorizationDecision;
+};
+
+export type DenyOauthAuthorizationRequestResponse =
+  DenyOauthAuthorizationRequestResponses[keyof DenyOauthAuthorizationRequestResponses];
+
+export type ListOauthGrantsData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/web/v1/me/oauth-grants";
+};
+
+export type ListOauthGrantsErrors = {
+  /**
+   * Authenticated session required (unauthorized)
+   */
+  401: OAuthWebError;
+  /**
+   * Internal error
+   */
+  500: OAuthWebError;
+};
+
+export type ListOauthGrantsError = ListOauthGrantsErrors[keyof ListOauthGrantsErrors];
+
+export type ListOauthGrantsResponses = {
+  /**
+   * Active grants
+   */
+  200: OAuthGrantList;
+};
+
+export type ListOauthGrantsResponse = ListOauthGrantsResponses[keyof ListOauthGrantsResponses];
+
+export type RevokeOauthGrantData = {
+  body?: never;
+  path: {
+    id: string;
+  };
+  query?: never;
+  url: "/web/v1/me/oauth-grants/{id}";
+};
+
+export type RevokeOauthGrantErrors = {
+  /**
+   * Authenticated session required (unauthorized)
+   */
+  401: OAuthWebError;
+  /**
+   * Cross-origin request rejected
+   */
+  403: OAuthWebError;
+  /**
+   * Grant not found (oauth_grant_not_found)
+   */
+  404: OAuthWebError;
+  /**
+   * Internal error
+   */
+  500: OAuthWebError;
+};
+
+export type RevokeOauthGrantError = RevokeOauthGrantErrors[keyof RevokeOauthGrantErrors];
+
+export type RevokeOauthGrantResponses = {
+  /**
+   * Grant revoked
+   */
+  204: void;
+};
+
+export type RevokeOauthGrantResponse = RevokeOauthGrantResponses[keyof RevokeOauthGrantResponses];

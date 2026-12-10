@@ -58,6 +58,13 @@ type Config struct {
 	SSO                  SSORepository
 	TwoFactor            TwoFactorRepository
 	TOTPBox              *domain.TOTPSecretBox
+	OAuthGrants          OAuthGrantRevoker
+}
+
+// OAuthGrantRevoker revokes every OAuth grant (and token) of a user. Changing
+// the password, enabling or disabling 2FA, and deactivation call it.
+type OAuthGrantRevoker interface {
+	RevokeUserGrants(ctx context.Context, userID int64) error
 }
 
 type UserRepository interface {
@@ -224,6 +231,7 @@ type Service struct {
 	sso                  SSORepository
 	twoFactor            TwoFactorRepository
 	totpBox              *domain.TOTPSecretBox
+	oauthGrants          OAuthGrantRevoker
 }
 
 func NewService(cfg Config) *Service {
@@ -255,6 +263,7 @@ func NewService(cfg Config) *Service {
 		sso:                  cfg.SSO,
 		twoFactor:            cfg.TwoFactor,
 		totpBox:              cfg.TOTPBox,
+		oauthGrants:          cfg.OAuthGrants,
 	}
 }
 
@@ -426,6 +435,28 @@ func (service *Service) ResolveCurrentUser(ctx context.Context, sessionID string
 	return service.snapshotWithTwoFactor(ctx, user)
 }
 
+// ResolveUserByID loads an active user by ID for a caller the backend already
+// trusts (an in-process request on behalf of an OAuth grant). Deactivated and
+// deleted users are rejected exactly as for session callers.
+func (service *Service) ResolveUserByID(ctx context.Context, userID int64) (UserSnapshot, error) {
+	user, err := service.users.ByID(ctx, userID)
+	if err != nil {
+		return UserSnapshot{}, err
+	}
+	if !user.CanAuthenticate() {
+		return UserSnapshot{}, user.AuthenticateBasic(domain.BasicCredentials{})
+	}
+	return service.snapshotWithTwoFactor(ctx, user)
+}
+
+// revokeOAuthGrants revokes the user's OAuth grants when OAuth is wired.
+func (service *Service) revokeOAuthGrants(ctx context.Context, userID int64) error {
+	if service.oauthGrants == nil {
+		return nil
+	}
+	return service.oauthGrants.RevokeUserGrants(ctx, userID)
+}
+
 func (service *Service) Logout(ctx context.Context, sessionID string) (traceErr error) {
 	traceSpan, traceFinish := monitoring.StartBusiness(ctx, monitoring.Operation("auth.logout"))
 	if traceSpan != nil {
@@ -472,6 +503,11 @@ func (service *Service) UpdateProfile(ctx context.Context, userID int64, update 
 	}
 	if err := service.users.Save(ctx, user); err != nil {
 		return UserSnapshot{}, err
+	}
+	if update.Password != "" {
+		if err := service.revokeOAuthGrants(ctx, userID); err != nil {
+			return UserSnapshot{}, err
+		}
 	}
 
 	return service.snapshotWithTwoFactor(ctx, user)
@@ -628,6 +664,9 @@ func (service *Service) Deactivate(ctx context.Context, userID int64) error {
 	// With copy-on-write repositories this keeps deactivation and handoff atomic in
 	// the current module tests instead of leaking a deactivated user on failure.
 	if err := service.users.Save(ctx, user); err != nil {
+		return err
+	}
+	if err := service.revokeOAuthGrants(ctx, userID); err != nil {
 		return err
 	}
 
@@ -819,6 +858,14 @@ func (service *Service) ResetPassword(ctx context.Context, token string, newPass
 			)
 			return err
 		}
+	}
+
+	if err := service.revokeOAuthGrants(ctx, user.ID()); err != nil {
+		service.logger.ErrorContext(ctx, "failed to revoke OAuth grants after password reset",
+			"user_id", user.ID(),
+			"error", err.Error(),
+		)
+		return err
 	}
 
 	service.logger.InfoContext(ctx, "password reset complete",

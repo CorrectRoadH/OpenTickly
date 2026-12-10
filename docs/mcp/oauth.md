@@ -38,10 +38,12 @@ An API-token bearer has both scopes, the same power that token already has on th
    - The document's `client_id` must equal the URL exactly. `client_name` and `redirect_uris` are required.
    - SSRF protection: HTTPS only, port 443; addresses that resolve to loopback, private, link-local, or metadata ranges are refused, checked on the address actually dialed; no redirects; 5 s timeout; 64 KiB limit; `application/json` only.
    - Fetched documents are cached according to HTTP cache headers, between 5 minutes and 24 hours.
-   - The consent screen shows the `client_id` host next to `client_name`, so a client cannot pass itself off under another client's name.
+   - The consent screen shows the `client_id` host next to `client_name`, so a client cannot pass itself off under another client's name. DCR clients have no verified host; the consent screen and Connected apps label them as unverified (dynamically registered) apps.
 2. **Dynamic Client Registration** (RFC 7591, kept for clients that do not support CIMD yet; deprecated in MCP). `POST /oauth/register` creates public clients only (`token_endpoint_auth_method` = `none`) and never issues a client secret. Requests are rate-limited per IP. Registered clients that have no grant after 30 days are deleted.
 
 Every client is public. PKCE protects the authorization code, and no client secret exists.
+
+DCR `client_id` values look like `otk_client_<random>`. `client_name` is optional and defaults to the host of the first redirect URI. Private-use scheme redirects are accepted in DCR, because the registration is the client's own metadata. The rate limit is a burst of 10 per IP, then 1 per minute. When a CIMD response has no cache headers, or has `no-store` or `no-cache`, it is cached for the 5-minute minimum.
 
 ### Redirect URIs
 
@@ -57,7 +59,7 @@ Every client is public. PKCE protects the authorization code, and no client secr
 2. `resource` must equal `{site}/mcp` (RFC 8707); otherwise redirect back with `invalid_target`. A missing `code_challenge` or a method other than `S256` redirects back with `invalid_request`.
 3. Store the validated request as a pending authorization request (random ID, valid for 10 minutes, not yet bound to a user) and redirect the browser to `/oauth/consent?request=<id>`.
 4. The consent page needs a web session. Without one, it sends the user to the normal login page and returns to the same consent URL afterwards. Login includes TOTP when the account has 2FA, so an OAuth grant never bypasses 2FA. SSO logins work the same way.
-5. The consent page shows the client name, client_id host, redirect host, requested scopes in plain language, and Approve and Deny buttons. Decisions go through the session-authenticated Web API below, with the existing CSRF protection; a cross-site POST cannot approve a grant.
+5. The consent page shows the client name, client_id host, redirect host, requested scopes in plain language, and Approve and Deny buttons. Decisions go through the session-authenticated Web API below. CSRF protection: the session cookie is `SameSite=Lax`, so cross-site POSTs carry no session, and the approve, deny, and grant-revoke endpoints are additionally wrapped in Go's `http.CrossOriginProtection`, which rejects cross-origin requests by `Sec-Fetch-Site` or `Origin`, including those from sibling subdomains. A cross-site request cannot approve a grant.
 6. On Approve, issue a single-use authorization code (32 random bytes, stored as a SHA-256 hash, valid for 60 s). It is bound to the client, user, redirect URI, PKCE challenge, scopes, and resource. The browser is redirected with `code`, `state`, and `iss` (RFC 9207). On Deny, it is redirected with `error=access_denied`. In both cases the pending request is consumed.
 
 ### Web API (session-authenticated, defined in the OpenTickly web OpenAPI document)
@@ -77,7 +79,8 @@ The consent page always shows. Remembered consent is not part of this design.
 `POST /oauth/token` accepts form-encoded requests only and responds with `Cache-Control: no-store`.
 
 - `grant_type=authorization_code` requires `code`, `redirect_uri`, `client_id`, `code_verifier`, and `resource`. Each must match the stored code, and the S256 verifier is checked in constant time. A code used a second time is rejected, and every token issued from that code is revoked (RFC 6749 §4.1.2).
-- `grant_type=refresh_token` requires `refresh_token` and `client_id`; `scope` is optional and may only narrow. Refresh tokens rotate on every use. Reusing an already-rotated refresh token revokes the whole token family.
+- A request whose verifier, redirect URI, client, or resource does not match fails without consuming the code, so the legitimate holder can still redeem it.
+- `grant_type=refresh_token` requires `refresh_token` and `client_id`; `scope` is optional and may only narrow. Narrowing applies to the issued access token only; the new refresh token keeps the grant's full scopes (RFC 6749 §6). Refresh tokens rotate on every use. Reusing an already-rotated refresh token revokes the whole token family.
 - Response: `access_token`, `token_type=Bearer`, `expires_in`, `refresh_token`, `scope`.
 
 | Token | Format | Lifetime |
@@ -86,6 +89,10 @@ The consent page always shows. Remembered consent is not part of this design.
 | Refresh token | `otk_rt_` + 32 random bytes, base64url | 30 days from last use, at most 180 days from the grant |
 
 Only SHA-256 hashes are stored. Tokens are opaque and checked against the database, so revocation takes effect on the next request.
+
+Code exchange, refresh, and `/mcp` verification also check that the user is still active.
+
+Discovery, token, revoke, and register answer CORS with `Access-Control-Allow-Origin: *` and handle `OPTIONS`. They never read cookies, so browser-based clients such as the MCP Inspector can call them.
 
 `POST /oauth/revoke` (RFC 7009) revokes an access or refresh token and the family it belongs to. It returns 200 even for unknown tokens.
 
@@ -110,7 +117,7 @@ API-token callers keep forwarding their token as today.
 
 ## Account UI
 
-Profile → **Connected apps** lists the user's active grants: client name, client_id host, scopes, created and last-used times. Each grant has a Revoke button that revokes all of its tokens. Changing the password, enabling or disabling 2FA, and deactivating the account revoke all of that user's OAuth grants.
+A grant is created when the user approves. Profile → **Connected apps** lists grants that are not revoked and still hold a usable refresh token: client name, client_id host, scopes, created and last-used times. Each grant has a Revoke button that revokes all of its tokens. Changing or resetting the password, enabling or disabling 2FA, closing the account, and an instance admin disabling the user revoke all of that user's OAuth grants.
 
 ## Persistence
 
@@ -118,12 +125,12 @@ One goose migration adds the following tables; it is purely additive.
 
 - `oauth_clients`: DCR-registered clients. Columns: `client_id`, `client_name`, `redirect_uris`, `created_at`, `last_used_at`.
 - `oauth_client_metadata_cache`: CIMD documents. Columns: `client_id` URL, document JSON, `fetched_at`, `expires_at`.
-- `oauth_authorization_requests`: pending requests from `/oauth/authorize`. Columns: `id`, client, `redirect_uri`, `state`, `code_challenge`, scopes, resource, `expires_at`, `consumed_at`.
-- `oauth_authorization_codes`: `code_hash`, client, user, `redirect_uri`, `code_challenge`, scopes, resource, `expires_at`, `consumed_at`.
-- `oauth_grants`: one row per approved authorization. Columns: user, client, scopes, `created_at`, `last_used_at`, `revoked_at`. A grant is the token family.
-- `oauth_tokens`: `token_hash`, `kind` (access or refresh), `grant_id`, `expires_at`, `revoked_at`, `rotated_at`, `created_at`.
+- `oauth_authorization_requests`: pending requests from `/oauth/authorize`. Columns: `id`, client, `client_name` snapshot, `redirect_uri`, `state`, `code_challenge`, scopes, resource, `expires_at`, `consumed_at`.
+- `oauth_authorization_codes`: `code_hash`, `grant_id`, client, user, `redirect_uri`, `code_challenge`, scopes, resource, `expires_at`, `consumed_at`.
+- `oauth_grants`: one row per approved authorization. Columns: user, client, `client_name` snapshot, scopes, resource, `created_at`, `last_used_at`, `revoked_at`. A grant is the token family.
+- `oauth_tokens`: `token_hash`, `kind` (access or refresh), `grant_id`, scopes, `expires_at`, `revoked_at`, `rotated_at`, `created_at`.
 
-Expired codes and tokens are cleaned up by the existing background maintenance loop.
+Expired codes, tokens, and pending requests, grants approved but never redeemed after 1 day, and DCR clients without a grant for 30 days, are deleted by an hourly `oauthserver` cleanup worker started from `App.Start()`, following the audit-log cleanup worker. It always runs; the deletes are idempotent, so several instances can run it at the same time.
 
 ## Package layout
 

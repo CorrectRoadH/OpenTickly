@@ -1,6 +1,7 @@
 package publicapi
 
 import (
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -15,6 +16,7 @@ import (
 	filespostgres "opentoggl/backend/apps/backend/internal/files/infra/postgres"
 	publictrackapi "opentoggl/backend/apps/backend/internal/http/generated/publictrack"
 	"opentoggl/backend/apps/backend/internal/http/httperror"
+	"opentoggl/backend/apps/backend/internal/http/inprocess"
 	application "opentoggl/backend/apps/backend/internal/identity/application"
 	identitydomain "opentoggl/backend/apps/backend/internal/identity/domain"
 	"opentoggl/backend/apps/backend/internal/platform/websession"
@@ -385,6 +387,17 @@ func (handler *PublicTrackHandler) GetPublicTrackMeLocation(ctx *echo.Context) e
 }
 
 func (handler *PublicTrackHandler) resolvePublicTrackUser(ctx *echo.Context) (application.UserSnapshot, error) {
+	if userID, ok := inprocess.UserID(ctx.Request().Context()); ok {
+		user, err := handler.identity.service.ResolveUserByID(ctx.Request().Context(), userID)
+		if errors.Is(err, identitydomain.ErrUserNotFound) {
+			return application.UserSnapshot{}, httperror.New(http.StatusForbidden, "User does not have access to this resource.").WithCause(err)
+		}
+		if err != nil {
+			response := mapError(err)
+			return application.UserSnapshot{}, httperror.New(response.StatusCode, response.Body).WithCause(err)
+		}
+		return user, nil
+	}
 	credentials, err := credentialsFromBasicAuth(ctx)
 	switch {
 	case err == nil:

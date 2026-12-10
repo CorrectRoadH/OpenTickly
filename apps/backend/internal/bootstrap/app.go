@@ -20,6 +20,7 @@ import (
 	"opentoggl/backend/apps/backend/internal/log"
 	mcpserver "opentoggl/backend/apps/backend/internal/mcp"
 	"opentoggl/backend/apps/backend/internal/monitoring"
+	oauthapplication "opentoggl/backend/apps/backend/internal/oauthserver/application"
 	"opentoggl/backend/apps/backend/internal/platform"
 	"opentoggl/backend/apps/backend/internal/telemetry"
 	telemetryapplication "opentoggl/backend/apps/backend/internal/telemetry/application"
@@ -53,6 +54,7 @@ type App struct {
 	Platform        *platform.Handles
 	Modules         []ModuleDescriptor
 	governanceApp   *governanceapplication.Service
+	oauthApp        *oauthapplication.Service
 	telemetryPinger *telemetry.Pinger
 }
 
@@ -84,7 +86,7 @@ func NewApp(cfg Config) (*App, error) {
 	modules := defaultModules()
 	platform := newPlatformServices(cfg)
 	telemetryPinger := newTelemetryPinger(cfg, platform)
-	routeRegistrar, governanceService, err := newHTTPRouteRegistrar(cfg, platform, telemetryPinger, totpBox)
+	routeRegistrar, assembledHandlers, err := newHTTPRouteRegistrar(cfg, platform, telemetryPinger, totpBox)
 	if err != nil {
 		logStartupAssemblyFailure(cfg, err)
 		return nil, err
@@ -112,7 +114,8 @@ func NewApp(cfg Config) (*App, error) {
 		}),
 		Platform:        platform,
 		Modules:         modules,
-		governanceApp:   governanceService,
+		governanceApp:   assembledHandlers.governanceApp,
+		oauthApp:        assembledHandlers.oauthApp,
 		telemetryPinger: telemetryPinger,
 	}
 	logStartupSuccess(cfg, moduleNames)
@@ -152,6 +155,9 @@ func (app *App) Start() error {
 
 	if days := app.Config.Governance.AuditLogRetentionDays; days > 0 && app.governanceApp != nil {
 		governanceapplication.StartAuditLogCleanupWorker(monitoring.BackgroundContext(ctx, app.sentryClient), app.governanceApp, days)
+	}
+	if app.oauthApp != nil {
+		oauthapplication.StartCleanupWorker(monitoring.BackgroundContext(ctx, app.sentryClient), app.oauthApp)
 	}
 	if app.telemetryPinger != nil {
 		telemetry.StartWorker(monitoring.BackgroundContext(ctx, app.sentryClient), app.telemetryPinger)
@@ -206,7 +212,7 @@ func validateRequiredStartupConfig(cfg Config) error {
 	return nil
 }
 
-func newHTTPRouteRegistrar(cfg Config, platform *platform.Handles, pinger *telemetry.Pinger, totpBox *identitydomain.TOTPSecretBox) (httpapp.RouteRegistrar, *governanceapplication.Service, error) {
+func newHTTPRouteRegistrar(cfg Config, platform *platform.Handles, pinger *telemetry.Pinger, totpBox *identitydomain.TOTPSecretBox) (httpapp.RouteRegistrar, *routeHandlers, error) {
 	appLogger := log.NewZapLogger(slog.Default())
 	assembledHandlers, err := newRouteHandlers(platform.Database.Pool(), platform, appLogger, pinger, totpBox)
 	if err != nil {
@@ -248,7 +254,8 @@ func newHTTPRouteRegistrar(cfg Config, platform *platform.Handles, pinger *telem
 		newFileRoutes(assembledHandlers),
 		newSAML2Routes(assembledHandlers),
 		newMCPRoutes(assembledHandlers),
-	), assembledHandlers.governanceApp, nil
+		newOAuthRoutes(assembledHandlers),
+	), assembledHandlers, nil
 }
 
 func newMCPRoutes(handlers *routeHandlers) httpapp.RouteRegistrar {

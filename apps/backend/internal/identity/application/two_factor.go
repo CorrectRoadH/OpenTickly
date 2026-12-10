@@ -150,16 +150,23 @@ func (service *Service) EnableTwoFactor(ctx context.Context, userID int64, sessi
 	if err != nil {
 		return nil, err
 	}
+	if err := service.revokeOAuthGrants(ctx, userID); err != nil {
+		return nil, err
+	}
 	return codes, nil
 }
 
 func (service *Service) DisableTwoFactor(ctx context.Context, userID int64, sessionID, password string) error {
-	return service.manageTwoFactor(ctx, userID, sessionID, func(user *domain.User, tx TwoFactorTx) error {
+	err := service.manageTwoFactor(ctx, userID, sessionID, func(user *domain.User, tx TwoFactorTx) error {
 		if !user.MatchesPassword(password) {
 			return ErrInvalidTwoFactorPassword
 		}
 		return tx.Disable(ctx)
 	})
+	if err != nil {
+		return err
+	}
+	return service.revokeOAuthGrants(ctx, userID)
 }
 
 func (service *Service) RegenerateTwoFactorRecoveryCodes(ctx context.Context, userID int64, sessionID, password string) ([]string, error) {

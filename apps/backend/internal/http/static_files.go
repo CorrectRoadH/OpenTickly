@@ -53,11 +53,21 @@ func newStaticFallbackHandler(staticFiles fs.FS) echo.HandlerFunc {
 	}
 }
 
+// isReservedBackendPath lists paths the backend owns, so an unmatched method or
+// sub-path returns 404 instead of the SPA shell. /oauth/consent is the only
+// /oauth/ path rendered by the SPA.
 func isReservedBackendPath(requestPath string) bool {
-	return requestPath == "/web/v1" ||
-		strings.HasPrefix(requestPath, "/web/v1/") ||
-		requestPath == "/healthz" ||
-		requestPath == "/readyz"
+	switch {
+	case requestPath == "/web/v1", strings.HasPrefix(requestPath, "/web/v1/"),
+		requestPath == "/healthz", requestPath == "/readyz",
+		requestPath == "/mcp", strings.HasPrefix(requestPath, "/mcp/"),
+		strings.HasPrefix(requestPath, "/.well-known/oauth-"):
+		return true
+	case requestPath == "/oauth/consent":
+		return false
+	default:
+		return strings.HasPrefix(requestPath, "/oauth/")
+	}
 }
 
 func (files *embeddedWebFiles) serve(context *echo.Context, filePath string) error {

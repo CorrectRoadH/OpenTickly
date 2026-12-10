@@ -29,7 +29,7 @@ func newAdminRoutes(handlers *routeHandlers) (httpapp.RouteRegistrar, error) {
 	service, err := instanceadminapplication.NewService(instanceadminapplication.Config{
 		Bootstrap:          store,
 		RegistrationPolicy: store,
-		InstanceUsers:      store,
+		InstanceUsers:      oauthRevokingInstanceUsers{InstanceUserStore: store, oauth: handlers.oauthApp},
 		InstanceConfig:     store,
 		OrgLister:          store,
 		UserCreator:        userCreator,

@@ -14,10 +14,16 @@ import type {
   AcceptWorkspaceInviteResponses,
   AcceptWorkspaceInviteSignupData,
   AcceptWorkspaceInviteSignupResponses,
+  ApproveOauthAuthorizationRequestData,
+  ApproveOauthAuthorizationRequestErrors,
+  ApproveOauthAuthorizationRequestResponses,
   CompleteOnboardingData,
   CompleteOnboardingResponses,
   DeleteOrganizationData,
   DeleteOrganizationResponses,
+  DenyOauthAuthorizationRequestData,
+  DenyOauthAuthorizationRequestErrors,
+  DenyOauthAuthorizationRequestResponses,
   DisableWebTwoFactorData,
   DisableWebTwoFactorErrors,
   DisableWebTwoFactorResponses,
@@ -28,6 +34,9 @@ import type {
   EnableWebTwoFactorResponses,
   GetBrowserTelemetryConfigData,
   GetBrowserTelemetryConfigResponses,
+  GetOauthAuthorizationRequestData,
+  GetOauthAuthorizationRequestErrors,
+  GetOauthAuthorizationRequestResponses,
   GetOnboardingData,
   GetOnboardingResponses,
   GetWebSessionData,
@@ -54,6 +63,9 @@ import type {
   InviteWorkspaceMemberResponses,
   LinkWorkspaceSsoIdentityData,
   LinkWorkspaceSsoIdentityResponses,
+  ListOauthGrantsData,
+  ListOauthGrantsErrors,
+  ListOauthGrantsResponses,
   ListRecentWorkspaceTimeEntrySuggestionsData,
   ListRecentWorkspaceTimeEntrySuggestionsResponses,
   ListSsoIdentitiesData,
@@ -90,6 +102,9 @@ import type {
   ResetPasswordResponses,
   RestoreWorkspaceMemberData,
   RestoreWorkspaceMemberResponses,
+  RevokeOauthGrantData,
+  RevokeOauthGrantErrors,
+  RevokeOauthGrantResponses,
   SearchWorkspaceTimeEntriesData,
   SearchWorkspaceTimeEntriesResponses,
   SetupWebTwoFactorData,
@@ -739,3 +754,74 @@ export const completeOnboarding = <ThrowOnError extends boolean = false>(
       ...options.headers,
     },
   });
+
+/**
+ * Read a pending OAuth authorization request for the consent page
+ */
+export const getOauthAuthorizationRequest = <ThrowOnError extends boolean = false>(
+  options: Options<GetOauthAuthorizationRequestData, ThrowOnError>,
+): RequestResult<
+  GetOauthAuthorizationRequestResponses,
+  GetOauthAuthorizationRequestErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).get<
+    GetOauthAuthorizationRequestResponses,
+    GetOauthAuthorizationRequestErrors,
+    ThrowOnError
+  >({ url: "/web/v1/oauth/authorization-requests/{id}", ...options });
+
+/**
+ * Approve a pending OAuth authorization request as the session user
+ */
+export const approveOauthAuthorizationRequest = <ThrowOnError extends boolean = false>(
+  options: Options<ApproveOauthAuthorizationRequestData, ThrowOnError>,
+): RequestResult<
+  ApproveOauthAuthorizationRequestResponses,
+  ApproveOauthAuthorizationRequestErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    ApproveOauthAuthorizationRequestResponses,
+    ApproveOauthAuthorizationRequestErrors,
+    ThrowOnError
+  >({ url: "/web/v1/oauth/authorization-requests/{id}/approve", ...options });
+
+/**
+ * Deny a pending OAuth authorization request
+ */
+export const denyOauthAuthorizationRequest = <ThrowOnError extends boolean = false>(
+  options: Options<DenyOauthAuthorizationRequestData, ThrowOnError>,
+): RequestResult<
+  DenyOauthAuthorizationRequestResponses,
+  DenyOauthAuthorizationRequestErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    DenyOauthAuthorizationRequestResponses,
+    DenyOauthAuthorizationRequestErrors,
+    ThrowOnError
+  >({ url: "/web/v1/oauth/authorization-requests/{id}/deny", ...options });
+
+/**
+ * List the session user's connected OAuth apps
+ */
+export const listOauthGrants = <ThrowOnError extends boolean = false>(
+  options?: Options<ListOauthGrantsData, ThrowOnError>,
+): RequestResult<ListOauthGrantsResponses, ListOauthGrantsErrors, ThrowOnError> =>
+  (options?.client ?? client).get<ListOauthGrantsResponses, ListOauthGrantsErrors, ThrowOnError>({
+    url: "/web/v1/me/oauth-grants",
+    ...options,
+  });
+
+/**
+ * Revoke a connected OAuth app and all of its tokens
+ */
+export const revokeOauthGrant = <ThrowOnError extends boolean = false>(
+  options: Options<RevokeOauthGrantData, ThrowOnError>,
+): RequestResult<RevokeOauthGrantResponses, RevokeOauthGrantErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    RevokeOauthGrantResponses,
+    RevokeOauthGrantErrors,
+    ThrowOnError
+  >({ url: "/web/v1/me/oauth-grants/{id}", ...options });

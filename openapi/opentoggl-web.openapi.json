@@ -1557,6 +1557,329 @@
           }
         }
       }
+    },
+    "/web/v1/oauth/authorization-requests/{id}": {
+      "get": {
+        "summary": "Read a pending OAuth authorization request for the consent page",
+        "operationId": "get-oauth-authorization-request",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pending authorization request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthAuthorizationRequest"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authenticated session required (unauthorized)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthWebError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Authorization request is unknown, expired, or already decided (authorization_request_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthWebError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "OAuth is unavailable because the site URL is not configured (oauth_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthWebError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthWebError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/v1/oauth/authorization-requests/{id}/approve": {
+      "post": {
+        "summary": "Approve a pending OAuth authorization request as the session user",
+        "operationId": "approve-oauth-authorization-request",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Client redirect the page navigates to",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthAuthorizationDecision"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authenticated session required (unauthorized)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthWebError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Cross-origin request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthWebError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Authorization request is unknown, expired, or already decided (authorization_request_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthWebError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "OAuth is unavailable because the site URL is not configured (oauth_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthWebError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthWebError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/v1/oauth/authorization-requests/{id}/deny": {
+      "post": {
+        "summary": "Deny a pending OAuth authorization request",
+        "operationId": "deny-oauth-authorization-request",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Client redirect the page navigates to",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthAuthorizationDecision"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authenticated session required (unauthorized)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthWebError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Cross-origin request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthWebError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Authorization request is unknown, expired, or already decided (authorization_request_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthWebError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "OAuth is unavailable because the site URL is not configured (oauth_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthWebError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthWebError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/v1/me/oauth-grants": {
+      "get": {
+        "summary": "List the session user's connected OAuth apps",
+        "operationId": "list-oauth-grants",
+        "responses": {
+          "200": {
+            "description": "Active grants",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthGrantList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authenticated session required (unauthorized)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthWebError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthWebError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/v1/me/oauth-grants/{id}": {
+      "delete": {
+        "summary": "Revoke a connected OAuth app and all of its tokens",
+        "operationId": "revoke-oauth-grant",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Grant revoked"
+          },
+          "401": {
+            "description": "Authenticated session required (unauthorized)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthWebError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Cross-origin request rejected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthWebError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Grant not found (oauth_grant_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthWebError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OAuthWebError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3035,6 +3358,93 @@
           }
         },
         "required": ["entries"]
+      },
+      "OAuthScope": {
+        "type": "string",
+        "enum": ["time:read", "time:write"]
+      },
+      "OAuthAuthorizationRequest": {
+        "type": "object",
+        "required": ["client_name", "redirect_host", "scopes", "expires_at"],
+        "properties": {
+          "client_name": {
+            "type": "string"
+          },
+          "client_host": {
+            "type": "string",
+            "description": "Host of the client_id URL. Present only for clients identified by a Client ID Metadata Document."
+          },
+          "redirect_host": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OAuthScope"
+            }
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OAuthAuthorizationDecision": {
+        "type": "object",
+        "required": ["redirect_to"],
+        "properties": {
+          "redirect_to": {
+            "type": "string"
+          }
+        }
+      },
+      "OAuthGrant": {
+        "type": "object",
+        "required": ["id", "client_name", "scopes", "created_at"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "client_name": {
+            "type": "string"
+          },
+          "client_host": {
+            "type": "string",
+            "description": "Host of the client_id URL. Present only for clients identified by a Client ID Metadata Document."
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OAuthScope"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_used_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OAuthGrantList": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/OAuthGrant"
+        }
+      },
+      "OAuthWebError": {
+        "type": "object",
+        "required": ["code", "message"],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
       }
     }
   }

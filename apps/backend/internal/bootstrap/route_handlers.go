@@ -30,6 +30,7 @@ import (
 	"opentoggl/backend/apps/backend/internal/log"
 	membershipapplication "opentoggl/backend/apps/backend/internal/membership/application"
 	membershippostgres "opentoggl/backend/apps/backend/internal/membership/infra/postgres"
+	oauthapplication "opentoggl/backend/apps/backend/internal/oauthserver/application"
 	"opentoggl/backend/apps/backend/internal/platform"
 	"opentoggl/backend/apps/backend/internal/platform/websession"
 	referenceapplication "opentoggl/backend/apps/backend/internal/reference/application"
@@ -62,6 +63,7 @@ type routeHandlers struct {
 	identity        *identityweb.Handler
 	identityApp     *identityapplication.Service
 	identityAPI     *identitypublicapi.Handler
+	oauthApp        *oauthapplication.Service
 	membershipApp   *membershipapplication.Service
 	importingApp    *importingapplication.Service
 	trackingApp     *trackingapplication.Service
@@ -194,6 +196,7 @@ func newRouteHandlers(pool *pgxpool.Pool, platformHandles *platform.Handles, app
 
 	emailVerifier := newEmailVerifierFromDB(pool, emailSender)
 	passwordResetEmailer := newPasswordResetEmailerFromDB(pool, emailSender)
+	oauthService, oauthUsers := newOAuthService(pool, siteURLReader)
 	identityService := identityapplication.NewService(identityapplication.Config{
 		Users:                newCachedUserRepository(identitypostgres.NewUserRepository(pool), cache),
 		Sessions:             newCachedSessionRepository(identitypostgres.NewSessionRepository(pool), cache),
@@ -211,7 +214,9 @@ func newRouteHandlers(pool *pgxpool.Pool, platformHandles *platform.Handles, app
 		SSO:                  identitypostgres.NewSSORepository(pool),
 		TwoFactor:            identitypostgres.NewTwoFactorRepository(pool),
 		TOTPBox:              totpBox,
+		OAuthGrants:          oauthService,
 	})
+	oauthUsers.identity = identityService
 	userHomes := tenantpostgres.NewUserHomeRepository(pool)
 	shellProvider := newBillingBackedSessionShell(
 		tenantService, billingService, identityService, membershipService, userHomes,
@@ -226,6 +231,7 @@ func newRouteHandlers(pool *pgxpool.Pool, platformHandles *platform.Handles, app
 		identity:         identityHandler,
 		identityApp:      identityService,
 		identityAPI:      identitypublicapi.NewHandler(identityService),
+		oauthApp:         oauthService,
 		membershipApp:    membershipService,
 		importingApp:     importingService,
 		trackingApp:      trackingService,

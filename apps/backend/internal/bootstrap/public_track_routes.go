@@ -8,6 +8,7 @@ import (
 	httpapp "opentoggl/backend/apps/backend/internal/http"
 	publictrackapi "opentoggl/backend/apps/backend/internal/http/generated/publictrack"
 	"opentoggl/backend/apps/backend/internal/http/httperror"
+	"opentoggl/backend/apps/backend/internal/http/inprocess"
 	application "opentoggl/backend/apps/backend/internal/identity/application"
 	identitydomain "opentoggl/backend/apps/backend/internal/identity/domain"
 
@@ -141,6 +142,24 @@ func publicTrackCredentials(ctx *echo.Context) (identitydomain.BasicCredentials,
 func (handlers *routeHandlers) publicTrackUser(ctx *echo.Context) (*application.UserSnapshot, error) {
 	if cached, ok := ctx.Get(publicTrackUserContextKey).(*application.UserSnapshot); ok && cached != nil {
 		return cached, nil
+	}
+
+	// A trusted in-process caller (MCP dispatch for an OAuth grant) takes
+	// precedence; network requests cannot carry it.
+	if userID, ok := inprocess.UserID(ctx.Request().Context()); ok {
+		user, resolveErr := handlers.identityApp.ResolveUserByID(ctx.Request().Context(), userID)
+		switch {
+		case resolveErr == nil:
+			ctx.Set(publicTrackUserContextKey, &user)
+			return &user, nil
+		case errors.Is(resolveErr, identitydomain.ErrUserNotFound),
+			errors.Is(resolveErr, identitydomain.ErrInvalidCredentials),
+			errors.Is(resolveErr, identitydomain.ErrUserDeactivated),
+			errors.Is(resolveErr, identitydomain.ErrUserDeleted):
+			return nil, httperror.New(http.StatusForbidden, "User does not have access to this resource.").WithCause(resolveErr)
+		default:
+			return nil, httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(resolveErr)
+		}
 	}
 
 	credentials, err := publicTrackCredentials(ctx)
