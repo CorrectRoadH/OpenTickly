@@ -16,6 +16,8 @@ import (
 	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"opentoggl/backend/apps/backend/internal/buildinfo"
 )
 
 const maxToolResponseBytes = 1 << 20
@@ -25,6 +27,37 @@ type TokenAuthenticator func(context.Context, string) (bool, error)
 type apiClient struct {
 	handler http.Handler
 	token   string
+	origin  clientOrigin
+}
+
+// clientOrigin carries the network identity of the original MCP caller so
+// in-process API requests are attributed to the real client, not the server.
+// The API's Echo instance has no IPExtractor, so RealIP() resolves to RemoteAddr;
+// the proxy headers are forwarded as well for audit logging.
+type clientOrigin struct {
+	remoteAddr   string
+	forwardedFor string
+	realIP       string
+}
+
+func originOf(request *http.Request) clientOrigin {
+	return clientOrigin{
+		remoteAddr:   request.RemoteAddr,
+		forwardedFor: request.Header.Get("X-Forwarded-For"),
+		realIP:       request.Header.Get("X-Real-IP"),
+	}
+}
+
+func (origin clientOrigin) apply(request *http.Request) {
+	if origin.remoteAddr != "" {
+		request.RemoteAddr = origin.remoteAddr
+	}
+	if origin.forwardedFor != "" {
+		request.Header.Set("X-Forwarded-For", origin.forwardedFor)
+	}
+	if origin.realIP != "" {
+		request.Header.Set("X-Real-IP", origin.realIP)
+	}
 }
 
 type workspaceInput struct {
@@ -50,11 +83,6 @@ type createTimeEntryInput struct {
 	ProjectID       *int64 `json:"project_id,omitempty" jsonschema:"optional project ID"`
 }
 
-type stopTimerInput struct {
-	WorkspaceID int64 `json:"workspace_id" jsonschema:"the OpenTickly workspace ID"`
-	EntryID     int64 `json:"entry_id" jsonschema:"ID of the running time entry"`
-}
-
 type timeEntryPayload struct {
 	CreatedWith string `json:"created_with"`
 	Description string `json:"description"`
@@ -67,7 +95,7 @@ type timeEntryPayload struct {
 func NewHandler(api http.Handler, authenticate TokenAuthenticator) http.Handler {
 	transport := mcp.NewStreamableHTTPHandler(func(request *http.Request) *mcp.Server {
 		token := apiToken(request)
-		return newServer(apiClient{handler: api, token: token})
+		return newServer(apiClient{handler: api, token: token, origin: originOf(request)})
 	}, &mcp.StreamableHTTPOptions{
 		Stateless:                    true,
 		JSONResponse:                 true,
@@ -123,7 +151,7 @@ func apiToken(request *http.Request) string {
 }
 
 func newServer(client apiClient) *mcp.Server {
-	server := mcp.NewServer(&mcp.Implementation{Name: "opentickly", Version: "1.0.0"}, nil)
+	server := mcp.NewServer(&mcp.Implementation{Name: "opentickly", Version: buildinfo.Version}, nil)
 	readOnly := &mcp.ToolAnnotations{ReadOnlyHint: true}
 
 	mcp.AddTool(server, &mcp.Tool{Name: "list_workspaces", Description: "List workspaces available to the authenticated user.", Annotations: readOnly},
@@ -190,14 +218,7 @@ func newServer(client apiClient) *mcp.Server {
 			}
 			return client.toolResult(ctx, http.MethodPost, workspacePath(input.WorkspaceID, "time_entries"), entry)
 		})
-	mcp.AddTool(server, &mcp.Tool{Name: "stop_timer", Description: "Stop a running time entry belonging to the authenticated user."},
-		func(ctx context.Context, _ *mcp.CallToolRequest, input stopTimerInput) (*mcp.CallToolResult, any, error) {
-			if input.WorkspaceID <= 0 || input.EntryID <= 0 {
-				return nil, nil, errors.New("workspace_id and entry_id must be positive")
-			}
-			path := workspacePath(input.WorkspaceID, "time_entries") + "/" + strconv.FormatInt(input.EntryID, 10) + "/stop"
-			return client.toolResult(ctx, http.MethodPatch, path, nil)
-		})
+	addTimeEntryMutationTools(server, client)
 	return server
 }
 
@@ -226,6 +247,7 @@ func (client apiClient) toolResult(ctx context.Context, method, path string, bod
 		return nil, nil, err
 	}
 	request.SetBasicAuth(client.token, "api_token")
+	client.origin.apply(request)
 	if body != nil {
 		request.Header.Set("Content-Type", "application/json")
 	}

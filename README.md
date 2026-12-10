@@ -41,7 +41,9 @@ Use HTTPS when accessing the endpoint over a network. Each person should connect
 | `get_current_timer` | Get your running timer.                               |
 | `create_time_entry` | Record completed work with a start time and duration. |
 | `start_timer`       | Start a timer, optionally linked to a project.        |
-| `stop_timer`        | Stop a running timer.                                 |
+| `stop_timer`        | Stop your running timer (or a specific entry).        |
+| `update_time_entry` | Change an entry's description, project, start, or duration. |
+| `delete_time_entry` | Delete a time entry.                                  |
 
 [MCP setup and tool details](docs/mcp/README.md)
 

@@ -20,7 +20,9 @@ The endpoint supports Streamable HTTP over `POST` with JSON responses. It is sta
 | `get_current_timer` | Get the caller's running entry, or `null`. |
 | `create_time_entry` | Record a completed entry with a specified start time and duration. |
 | `start_timer` | Start a timer in a workspace, optionally linked to a project. |
-| `stop_timer` | Stop a running entry by workspace and entry ID. |
+| `stop_timer` | Stop the caller's running timer. `entry_id` and `workspace_id` are optional; without them the current timer is stopped, and the call fails with `no running timer` if none is running. |
+| `update_time_entry` | Update an entry by workspace and entry ID. Optional fields: `description`, `project_id`, `start` (RFC3339 with timezone), `duration_seconds`. Only the fields you pass are changed. |
+| `delete_time_entry` | Delete an entry by workspace and entry ID. Marked as a destructive tool. |
 
 To record past work, call `create_time_entry` with `workspace_id`, `description`, `start` (an RFC3339 timestamp including a timezone, such as `2026-12-08T09:30:00+01:00`), and a positive `duration_seconds` (for example, `5400` for 90 minutes). Add `project_id` when the entry belongs to a project. OpenTickly stores the completed entry for the authenticated user; the stop time is calculated from the start and duration. This does not start or stop the current timer.
 
