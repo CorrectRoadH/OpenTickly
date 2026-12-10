@@ -76,7 +76,9 @@ Il n'y a pas encore d'application mobile, mais vous pouvez ajouter l'application
 
 ## Connecter les agents IA
 
-OpenTickly n'a pas la limite de 30 requêtes par heure de Toggl : Claude, Cursor et les autres agents peuvent donc s'en servir autant qu'ils en ont besoin. Installez [`toggl-cli`](/fr/docs/ai-integration) et, en quelques minutes, votre agent pourra démarrer et arrêter vos minuteurs et ranger vos projets à votre place.
+OpenTickly n'a pas la limite de 30 requêtes par heure de Toggl : Claude, Cursor et les autres agents peuvent donc s'en servir autant qu'ils en ont besoin. Connectez-les au serveur MCP intégré, `https://<votre-domaine>/mcp`, ou installez `toggl-cli`. Voir [Intégration IA](/fr/docs/ai-integration).
+
+Pour que les clients MCP puissent se connecter via OAuth, définissez une **URL du site** en HTTPS dans **Administration de l'instance → Configuration** (voir [HTTPS et proxy inverse](/fr/docs/reverse-proxy)). Sans elle, les clients MCP ne peuvent se connecter qu'avec un jeton API.
 
 ## Mise à jour
 

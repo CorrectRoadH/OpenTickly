@@ -47,6 +47,12 @@ toggl auth <YOUR_API_TOKEN> \
 
 Toggl 주소가 앱 안에 박혀 있고 바꿀 설정이 없는 서드파티 앱은 OpenTickly에 연결할 수 없습니다.
 
+## MCP와 OAuth
+
+내장 MCP 엔드포인트(`/mcp`)와 OAuth 로그인은 OpenTickly가 따로 추가한 기능이고, Toggl에는 없습니다. Track v9, Reports v3, Webhooks v1의 동작은 바뀌지 않습니다.
+
+MCP 클라이언트에 발급되는 OAuth 토큰은 `/mcp`에서만 쓸 수 있고, Toggl 호환 API는 이 토큰을 거부합니다. 스크립트와 CLI는 계속 API 토큰을 쓰세요. API 토큰은 `/mcp`에서도 쓸 수 있습니다. 자세한 내용은 [AI 연동](/ko/docs/ai-integration)을 보세요.
+
 ## 옮기기 전에 테스트하기
 
 API 전체가 아니라, 내 도구가 실제로 보내는 요청을 테스트하세요. 본격적으로 쓰기 전에:

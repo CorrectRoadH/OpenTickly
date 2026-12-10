@@ -11,6 +11,8 @@ description: 给自托管的 OpenTickly 配置发邮件（邀请、重置密码�
 
 不要填 Docker 内部的主机名，也不要在后面加 `/api` 之类的路径。以后换了域名，要检查邮件链接是否正常，并在身份提供商那边更新 SSO 配置。
 
+MCP 客户端用 OAuth 连接时也依赖 Site URL（见 [AI 集成](/zh/docs/ai-integration)）。没设置之前，它们只能用 API 令牌连接。
+
 ## 配置 SMTP 发信
 
 在 **实例管理 → 配置 → 邮件 / SMTP** 填写：

@@ -23,13 +23,19 @@ OpenTickly works like Toggl, so you can move your data over and back again witho
 
 ### Built-in MCP server
 
-OpenTickly includes a [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server. Deploy an OpenTickly version that includes MCP using the normal [self-hosting instructions](https://opentoggl.com/docs/self-hosting); no separate MCP package, container, or server configuration is needed.
+OpenTickly includes a [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server at `https://your-instance.example/mcp` (Streamable HTTP). It ships with every OpenTickly deployment from the normal [self-hosting instructions](https://opentoggl.com/docs/self-hosting); no separate MCP package, container, or server configuration is needed.
 
-1. In OpenTickly, open your avatar menu → **Profile** → **API Token** and copy your token.
-2. In your MCP client, choose **Streamable HTTP** and enter `https://your-instance.example/mcp` (replace the domain with your OpenTickly domain).
-3. Configure the `Authorization` header as `Bearer <YOUR_API_TOKEN>`. Keep the token in your client's secret store or an environment variable, not in a committed config file.
+**Connect with OAuth (recommended).** Clients that support OAuth, such as Claude Code, claude.ai, ChatGPT, Cursor, and the MCP Inspector, only need the URL:
 
-Use HTTPS when accessing the endpoint over a network. Each person should connect with their own API token. MCP calls run with that user's existing OpenTickly permissions: workspace membership, project visibility, and time-entry ownership are enforced by the same API routes used by other clients. The MCP server does not grant admin access or bypass workspace permissions.
+1. Add `https://your-instance.example/mcp` as a remote MCP server, without any headers. In Claude Code: `claude mcp add --transport http opentickly https://your-instance.example/mcp`, then run `/mcp` to sign in.
+2. The client opens your browser. Sign in to OpenTickly and approve the requested access.
+3. The app now appears in **Profile → Connected apps**, where you can revoke it at any time.
+
+OAuth tokens only work at `/mcp`. Scopes are `time:read` for the read tools and `time:write` for the tools that change time entries or the timer. On a self-hosted instance, an admin must set an HTTPS **Site URL** in **Instance Admin → Config** first; without it, OAuth is unavailable and `/mcp` only accepts API tokens.
+
+**Connect with an API token.** For clients without OAuth, copy your token from your avatar menu → **Profile** → **API Token** and send it as `Authorization: Bearer <YOUR_API_TOKEN>`. Keep the token in your client's secret store or an environment variable, not in a committed config file.
+
+Use HTTPS when accessing the endpoint over a network. Each person should connect with their own account. MCP calls run with that user's existing OpenTickly permissions: workspace membership, project visibility, and time-entry ownership are enforced by the same API routes used by other clients. The MCP server does not grant admin access or bypass workspace permissions.
 
 | MCP tool            | What it does                                                |
 | ------------------- | ----------------------------------------------------------- |
@@ -45,7 +51,7 @@ Use HTTPS when accessing the endpoint over a network. Each person should connect
 | `update_time_entry` | Change an entry's description, project, start, or duration. |
 | `delete_time_entry` | Delete a time entry.                                        |
 
-[MCP setup and tool details](docs/mcp/README.md)
+[MCP setup and tool details](docs/mcp/README.md) · [OAuth details](docs/mcp/oauth.md) · [Client setup guides](https://opentoggl.com/docs/ai-integration)
 
 ### toggl-cli
 

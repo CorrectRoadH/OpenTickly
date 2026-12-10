@@ -47,6 +47,12 @@ toggl auth <YOUR_API_TOKEN> \
 
 Si una aplicación de terceros lleva la dirección de Toggl fija y no tiene ningún ajuste para cambiarla, no se puede conectar a OpenTickly.
 
+## MCP y OAuth
+
+El endpoint MCP integrado (`/mcp`) y su inicio de sesión con OAuth son extras que añade OpenTickly; Toggl no tiene ninguno de los dos. No cambian el comportamiento de Track v9, Reports v3 ni Webhooks v1.
+
+Los tokens OAuth que reciben los clientes MCP solo funcionan en `/mcp`. Las API compatibles con Toggl los rechazan, así que los scripts y CLI siguen usando un token de API. Tu token de API también funciona en `/mcp`. Consulta [Integración con IA](/es/docs/ai-integration).
+
 ## Prueba antes de cambiarte
 
 Prueba las peticiones que hace de verdad tu herramienta, no toda la API. Antes de fiarte de ella:

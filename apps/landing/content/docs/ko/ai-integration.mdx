@@ -1,7 +1,164 @@
 ---
 title: AI 연동
-description: Claude, Cursor 같은 AI 에이전트가 toggl-cli로 시간을 기록하고, 타이머를 켜고 끄고, 프로젝트와 태그를 관리하게 해 보세요.
+description: 내장 MCP 서버를 쓰면 브라우저에서 한 번 로그인하는 것만으로 Claude, ChatGPT, Cursor 같은 AI 에이전트가 시간을 기록해 줍니다. 커맨드라인용 toggl-cli도 소개합니다.
 ---
+
+AI 에이전트가 OpenTickly를 쓰는 방법은 두 가지입니다.
+
+- **내장 MCP 서버(권장)**: 원격 MCP 서버를 지원하는 클라이언트라면 URL만 넣으면 연결됩니다. 브라우저에서 한 번 로그인하면 되고, 토큰을 복사할 필요가 없습니다.
+- **[`toggl-cli`](https://github.com/CorrectRoadH/toggl-cli)**: 커맨드라인 도구와 스킬 파일 묶음입니다. 셸 명령을 실행할 수 있는 에이전트에 맞습니다.
+
+두 방법 모두 OpenTickly에서 내가 가진 권한 그대로 동작합니다. 에이전트가 보거나 바꿀 수 있는 범위는 웹 앱에서 내가 할 수 있는 범위를 넘지 않습니다.
+
+## 내장 MCP 서버(권장)
+
+### 엔드포인트
+
+모든 OpenTickly 인스턴스는 다음 주소로 MCP를 제공합니다.
+
+```text
+https://your-instance.com/mcp
+```
+
+Streamable HTTP 전송 방식을 쓰고, 웹 앱과 같은 서버에서 돌아가므로 따로 설치하거나 배포할 것이 없습니다. `your-instance.com`은 내 도메인으로 바꾸고, 네트워크를 거쳐 연결할 때는 HTTPS를 쓰세요.
+
+### OAuth로 연결하기
+
+OAuth를 지원하는 클라이언트는 URL만 있으면 됩니다.
+
+1. 클라이언트에서 `https://your-instance.com/mcp`를 원격 MCP 서버로 추가합니다. 헤더는 넣지 마세요.
+2. 클라이언트가 브라우저를 엽니다. 평소처럼 OpenTickly에 로그인하고(2단계 인증과 SSO도 그대로 됩니다), 앱이 요청하는 권한을 확인한 뒤 **Approve**를 누릅니다.
+3. 클라이언트로 돌아가면 OpenTickly 도구를 바로 쓸 수 있습니다.
+
+클라이언트가 받는 토큰은 `/mcp`에서만 쓸 수 있고, Toggl 호환 API에는 쓸 수 없습니다. 승인한 앱은 **프로필 → Connected apps**에 표시됩니다.
+
+셀프 호스팅 인스턴스라면 관리자가 먼저 사이트 URL을 설정해야 합니다. [문제 해결](#troubleshooting)을 보세요.
+
+### Claude Code
+
+터미널에서 서버를 추가합니다.
+
+```bash
+claude mcp add --transport http opentickly https://your-instance.com/mcp
+```
+
+`--scope user`를 붙이면 모든 프로젝트에서 쓸 수 있습니다. 그다음 Claude Code를 실행해 `/mcp`를 입력하고, `opentickly`를 고른 뒤 브라우저 안내에 따라 로그인합니다. 셸에서 `claude mcp login opentickly`로 로그인해도 됩니다.
+
+### claude.ai
+
+커스텀 커넥터는 claude.ai, Claude Desktop, Cowork에서 쓸 수 있습니다. Free 플랜은 커스텀 커넥터를 하나만 추가할 수 있습니다.
+
+- **Pro 또는 Max**: **Customize → Connectors**를 열고 **+ Add** → **Add custom connector**를 누릅니다. `https://your-instance.com/mcp`를 입력하고 **Continue**를 누른 다음, 로그인 방식은 **OAuth** 그대로 두고 **Add**를 누릅니다. 대화에서는 **+** 버튼 → **Connectors**에서 켭니다.
+- **Team 또는 Enterprise**: 소유자가 **Organization settings → Connectors → Add → Custom → Web**에서 추가합니다. 그다음 각 멤버가 **Customize → Connectors**를 열어 커넥터를 찾고 **Connect**를 누릅니다.
+
+### Cursor(Grok Build)
+
+Cursor는 이름이 Grok Build로 바뀌었지만 여전히 `.cursor/mcp.json`을 읽습니다. 모든 프로젝트에서 쓰려면 `~/.cursor/mcp.json`에, 한 프로젝트에서만 쓰려면 그 프로젝트의 `.cursor/mcp.json`에 추가하세요.
+
+```json
+{
+  "mcpServers": {
+    "opentickly": {
+      "url": "https://your-instance.com/mcp"
+    }
+  }
+}
+```
+
+`headers`는 넣지 마세요. 그래야 OAuth로 로그인합니다. 사이드바의 **Customize**에서 서버를 켜고, 브라우저가 열리면 OpenTickly에 로그인합니다.
+
+### ChatGPT
+
+커스텀 MCP 서버는 ChatGPT Business, Enterprise, Edu에서만, 그리고 웹에서만 추가할 수 있습니다. Business에서는 관리자와 소유자만 추가할 수 있고, Enterprise와 Edu에서는 관리자가 특정 멤버에게 추가 권한을 줄 수도 있습니다.
+
+1. **Plugins**를 열고 더하기 버튼을 눌러 **Add custom MCP server**를 고릅니다.
+2. 이름을 입력합니다. 예: `OpenTickly`
+3. **Connection**에 `https://your-instance.com/mcp`를 입력합니다.
+4. 인증 방식은 **OAuth**를 고릅니다.
+5. **I understand and want to continue**에 체크하고 **Create as a plugin**을 누른 다음, 요청이 오면 OpenTickly에서 접근을 승인합니다.
+
+새 대화에서 `@`를 입력하고 플러그인을 고르면 됩니다. 데이터를 바꾸는 도구를 실행하기 전에는 ChatGPT가 확인을 요청합니다.
+
+### MCP Inspector
+
+[MCP Inspector](https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector)는 인스턴스 설정이 제대로 됐는지 확인할 때 편리합니다.
+
+```bash
+npx @modelcontextprotocol/inspector --server-url https://your-instance.com/mcp --transport http
+```
+
+브라우저에서 로그인하고 승인하면 도구 목록이 나옵니다. Connection Info 패널에서 승인한 scope를 확인할 수 있습니다.
+
+### API 토큰으로 연결하기
+
+클라이언트가 OAuth를 지원하지 않으면 API 토큰을 쓰세요. OpenTickly 웹 앱에서 아바타 → **프로필** → **API 토큰**에서 확인할 수 있습니다. `Authorization` 헤더로 보냅니다.
+
+```text
+Authorization: Bearer <YOUR_API_TOKEN>
+```
+
+HTTP Basic 인증도 됩니다. 사용자 이름에 토큰을, 비밀번호에 `api_token`을 넣으세요. Claude Code라면 이렇게 합니다.
+
+```bash
+claude mcp add --transport http opentickly https://your-instance.com/mcp \
+  --header "Authorization: Bearer ${OPENTICKLY_API_TOKEN}"
+```
+
+API 토큰은 읽기와 쓰기 권한을 모두 가지고, Toggl 호환 API에서도 쓸 수 있습니다. 클라이언트의 비밀 저장소나 환경 변수에 두고, 커밋하는 설정 파일에는 넣지 마세요. 토큰은 각자 자기 것을 쓰세요.
+
+### 권한과 연결된 앱
+
+OAuth로 연결할 때 클라이언트는 아래 scope 중 하나 또는 둘 다를 요청합니다. 승인 화면에는 이 내용이 알기 쉬운 말로 나옵니다.
+
+| Scope        | 앱이 할 수 있는 일                                          |
+| ------------ | ----------------------------------------------------------- |
+| `time:read`  | 워크스페이스, 프로젝트, 클라이언트, 태그, 시간 기록, 타이머 보기 |
+| `time:write` | 시간 기록 만들기, 고치기, 삭제하기, 타이머 시작과 정지      |
+
+scope는 앱이 할 수 있는 일을 좁힐 뿐입니다. 앱은 여전히 내 권한으로 동작하므로, 웹 앱에서 내가 볼 수 없는 프로젝트는 에이전트도 볼 수 없습니다.
+
+**프로필 → Connected apps**에는 내가 승인한 앱이 권한, 마지막 사용 시각과 함께 나옵니다. **Revoke**를 누르면 그 앱은 바로 접근할 수 없게 되고, 다시 연결하려면 내 승인을 다시 받아야 합니다.
+
+비밀번호를 바꾸거나 재설정할 때, 2단계 인증을 켜거나 끌 때, 계정을 삭제할 때, 관리자가 계정을 비활성화할 때는 연결된 앱이 모두 취소됩니다. 그 뒤에는 클라이언트마다 다시 연결하세요.
+
+### 도구 목록
+
+읽기 도구에는 `time:read`가 필요합니다.
+
+| 도구                | 하는 일                                 |
+| ------------------- | --------------------------------------- |
+| `list_workspaces`   | 접근할 수 있는 워크스페이스 목록        |
+| `list_projects`     | 워크스페이스의 프로젝트 목록            |
+| `list_clients`      | 워크스페이스의 클라이언트 목록          |
+| `list_tags`         | 워크스페이스의 태그 목록                |
+| `list_time_entries` | 두 날짜 사이의 내 시간 기록 목록        |
+| `get_current_timer` | 실행 중인 타이머 가져오기               |
+
+쓰기 도구에는 `time:write`가 필요합니다.
+
+| 도구                | 하는 일                                          |
+| ------------------- | ------------------------------------------------ |
+| `create_time_entry` | 시작 시각과 길이로 끝난 작업 기록하기            |
+| `start_timer`       | 타이머 시작(프로젝트 지정 가능)                  |
+| `stop_timer`        | 실행 중인 타이머 정지                            |
+| `update_time_entry` | 기록의 설명, 프로젝트, 시작 시각, 길이 바꾸기    |
+| `delete_time_entry` | 시간 기록 삭제                                   |
+
+매개변수와 반환값은 [MCP 서버 레퍼런스](https://github.com/CorrectRoadH/OpenTickly/blob/main/docs/mcp/README.md)를 보세요.
+
+### 문제 해결 [#troubleshooting]
+
+**클라이언트가 503을 받거나, 브라우저에 "App connections are not available"이 나옵니다.** 셀프 호스팅 인스턴스에 사이트 URL이 아직 설정되지 않았습니다. 관리자가 **인스턴스 관리 → 설정**을 열고 **사이트 URL**을 공개 HTTPS 주소로 설정해야 합니다([SMTP 이메일과 SAML SSO 설정](/ko/docs/admin-email-sso) 참고). 그 전까지 `/mcp`는 API 토큰만 받습니다.
+
+**도구가 403 `insufficient_scope`로 실패합니다.** 앱이 읽기 권한만 승인받아서 데이터를 바꿀 수 없습니다. **프로필 → Connected apps**에서 취소하고(또는 클라이언트에서 로그인 정보를 지우고) 다시 연결하세요. 승인하기 전에 승인 화면에 "Create, change, and delete time entries"가 있는지 확인하세요.
+
+**에이전트가 프로젝트, 클라이언트, 기록을 찾지 못합니다.** 도구가 보는 것은 웹 앱에서 내가 보는 것과 똑같습니다. 그 워크스페이스의 멤버인지, 웹 앱에서 그 프로젝트를 열 수 있는지 확인하세요. `list_time_entries`는 내 기록만 돌려줍니다.
+
+**승인 화면에 "Unverified app (dynamically registered)"가 나옵니다.** 클라이언트가 OpenTickly에 스스로 등록했기 때문에 이름이 확인되지 않았고, 다른 앱의 이름을 흉내 냈을 수도 있다는 뜻입니다. 많은 MCP 클라이언트가 이렇게 동작하므로 흔한 일입니다. 연결을 직접 시작한 경우에만 승인하고, "After you decide, you will be sent to" 아래 주소도 확인하세요.
+
+**잘 되던 클라이언트가 다시 로그인을 요구합니다.** 접근 권한이 취소된 것입니다. 직접 취소했거나, 비밀번호나 2단계 인증을 바꿨거나, 관리자가 취소한 경우입니다. 다시 연결하세요.
+
+## toggl-cli
 
 [`toggl-cli`](https://github.com/CorrectRoadH/toggl-cli)를 쓰면 Claude Code, OpenClaw, Hermes Agent, Codex, Cursor 같은 AI 에이전트가 커맨드라인으로 OpenTickly를 다룰 수 있습니다. 시간 기록, 타이머 시작과 정지, 프로젝트와 태그 관리를 대신 해 줍니다.
 
@@ -10,7 +167,7 @@ description: Claude, Cursor 같은 AI 에이전트가 toggl-cli로 시간을 기
 - `toggl`: 커맨드라인 도구 자체
 - `SKILL.md`: 에이전트에게 이 도구 쓰는 법을 알려 주는 스킬 파일
 
-## 설치
+### 설치
 
 ```bash
 npm install -g @correctroadh/toggl-cli
@@ -18,7 +175,7 @@ npm install -g @correctroadh/toggl-cli
 npx skills add CorrectRoadH/toggl-cli
 ```
 
-## 설정
+### 설정
 
 이 CLI는 Toggl과 OpenTickly 둘 다 지원하고, 기본값은 Toggl입니다. Toggl은 API 요청을 시간당 30번까지만 허용하는데, 에이전트는 이걸 1분 만에 다 써 버릴 수 있습니다. 그래서 OpenTickly와 함께 쓰는 걸 권장합니다.
 
@@ -34,5 +191,7 @@ toggl auth <YOUR_API_TOKEN> --api-type opentoggl --api-url https://your-instance
 
 ## 참고
 
+- [MCP 서버 레퍼런스](https://github.com/CorrectRoadH/OpenTickly/blob/main/docs/mcp/README.md): 도구와 입출력
+- [MCP OAuth 설계](https://github.com/CorrectRoadH/OpenTickly/blob/main/docs/mcp/oauth.md): 전체 인가 프로토콜
 - [`CorrectRoadH/toggl-cli`](https://github.com/CorrectRoadH/toggl-cli) 저장소
 - 저장소 안의 `skills/toggl-cli/SKILL.md`: 스킬 파일

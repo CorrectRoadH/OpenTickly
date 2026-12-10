@@ -1,7 +1,164 @@
 ---
 title: AI 集成
-description: 通过 toggl-cli，让 Claude、Cursor 等 AI Agent 帮你记录时间、开始和停止计时、管理项目与标签。
+description: 通过内置 MCP 服务，在浏览器里登录一次就能让 Claude、ChatGPT、Cursor 等 AI Agent 帮你记录时间；也可以用 toggl-cli 在命令行里操作。
 ---
+
+AI Agent 有两种方式使用 OpenTickly：
+
+- **内置 MCP 服务（推荐）**：支持远程 MCP 服务器的客户端填一个 URL 就能连上。在浏览器里登录一次即可，不用复制令牌。
+- **[`toggl-cli`](https://github.com/CorrectRoadH/toggl-cli)**：命令行工具加一个技能文件，适合能执行 shell 命令的 Agent。
+
+两种方式都沿用你在 OpenTickly 里的权限。Agent 能看到、能改的，永远不会超过你自己在网页端能看到、能改的。
+
+## 内置 MCP 服务（推荐）
+
+### 端点地址
+
+每个 OpenTickly 实例都在这个地址提供 MCP：
+
+```text
+https://your-instance.com/mcp
+```
+
+它使用 Streamable HTTP 传输，和网页端跑在同一个服务里，不需要另外安装或部署。把 `your-instance.com` 换成你自己的域名；通过网络连接时请用 HTTPS。
+
+### 用 OAuth 连接
+
+支持 OAuth 的客户端只需要填 URL：
+
+1. 在客户端里把 `https://your-instance.com/mcp` 添加为远程 MCP 服务器，不要加任何请求头。
+2. 客户端会打开浏览器。像平常一样登录 OpenTickly（两步验证和 SSO 照常可用），看清应用申请的权限，点 **Approve**。
+3. 回到客户端，OpenTickly 的工具就可以用了。
+
+客户端拿到的令牌只能用于 `/mcp`，不能调用 Toggl 兼容 API。授权后，这个应用会出现在 **个人资料 → Connected apps** 里。
+
+自托管实例需要管理员先设置站点 URL，见[常见问题](#troubleshooting)。
+
+### Claude Code
+
+在终端里添加服务器：
+
+```bash
+claude mcp add --transport http opentickly https://your-instance.com/mcp
+```
+
+加上 `--scope user` 可以在所有项目里使用。然后启动 Claude Code，运行 `/mcp`，选择 `opentickly`，按浏览器里的步骤完成登录。也可以直接在 shell 里运行 `claude mcp login opentickly` 登录。
+
+### claude.ai
+
+自定义连接器在 claude.ai、Claude Desktop 和 Cowork 里都能用。免费版只能添加一个自定义连接器。
+
+- **Pro 或 Max**：打开 **Customize → Connectors**，点 **+ Add**，再点 **Add custom connector**。填入 `https://your-instance.com/mcp`，点 **Continue**，登录方式保持 **OAuth**，点 **Add**。在对话里通过 **+** 按钮 → **Connectors** 打开它。
+- **Team 或 Enterprise**：由所有者在 **Organization settings → Connectors → Add → Custom → Web** 里添加。之后每个成员打开 **Customize → Connectors**，找到这个连接器，点 **Connect**。
+
+### Cursor（Grok Build）
+
+Cursor 已改名为 Grok Build，但仍然读取 `.cursor/mcp.json`。想在所有项目里用，就加到 `~/.cursor/mcp.json`；只在某个项目里用，就加到该项目的 `.cursor/mcp.json`：
+
+```json
+{
+  "mcpServers": {
+    "opentickly": {
+      "url": "https://your-instance.com/mcp"
+    }
+  }
+}
+```
+
+不要写 `headers`，这样它会走 OAuth 登录。在侧边栏的 **Customize** 里启用这个服务器，浏览器打开后登录 OpenTickly。
+
+### ChatGPT
+
+自定义 MCP 服务器仅限 ChatGPT Business、Enterprise 和 Edu，并且只能在网页版添加。Business 只有管理员和所有者能添加；Enterprise 和 Edu 的管理员还可以授权指定成员添加。
+
+1. 打开 **Plugins**，点加号按钮，选择 **Add custom MCP server**。
+2. 填一个名字，比如 `OpenTickly`。
+3. 在 **Connection** 里填 `https://your-instance.com/mcp`。
+4. 认证方式选 **OAuth**。
+5. 勾选 **I understand and want to continue**，点 **Create as a plugin**，按提示在 OpenTickly 里批准访问。
+
+在新对话里输入 `@` 选择这个插件即可。ChatGPT 运行会修改数据的工具前，会先请你确认。
+
+### MCP Inspector
+
+[MCP Inspector](https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector) 适合用来检查实例配置是否正确：
+
+```bash
+npx @modelcontextprotocol/inspector --server-url https://your-instance.com/mcp --transport http
+```
+
+它会打开浏览器让你登录并同意授权，然后列出所有工具。Connection Info 面板里能看到你批准的 scope。
+
+### 用 API 令牌连接
+
+如果客户端不支持 OAuth，就用 API 令牌。在 OpenTickly 网页里点头像 → **个人资料** → **API 令牌** 就能找到。把它放在 `Authorization` 请求头里：
+
+```text
+Authorization: Bearer <YOUR_API_TOKEN>
+```
+
+也可以用 HTTP Basic 认证：用户名填令牌，密码填 `api_token`。以 Claude Code 为例：
+
+```bash
+claude mcp add --transport http opentickly https://your-instance.com/mcp \
+  --header "Authorization: Bearer ${OPENTICKLY_API_TOKEN}"
+```
+
+API 令牌拥有完整的读写权限，在 Toggl 兼容 API 上也有效。把它放在客户端的密钥存储或环境变量里，不要写进会提交的配置文件。每个人都用自己的令牌。
+
+### 权限与已连接的应用
+
+客户端用 OAuth 连接时，会申请下面一个或两个 scope，授权页会用通俗的话列出来。
+
+| Scope        | 应用可以做什么                                   |
+| ------------ | ------------------------------------------------ |
+| `time:read`  | 查看你的工作区、项目、客户、标签、时间记录和计时 |
+| `time:write` | 创建、修改、删除时间记录，开始或停止计时         |
+
+scope 只会限制应用能做什么。应用仍然以你的身份、按你的权限工作：你在网页端看不到的项目，Agent 也看不到。
+
+**个人资料 → Connected apps** 列出你批准过的所有应用，以及它们的权限和最近使用时间。点 **Revoke** 会立即让应用失去访问权限，之后它要重新连接，必须再经过你的批准。
+
+当你修改或重置密码、开启或关闭两步验证、注销账号，或者被管理员停用时，OpenTickly 会撤销你所有已连接的应用。之后需要在每个客户端里重新连接。
+
+### 工具一览
+
+读取类工具需要 `time:read`：
+
+| 工具                | 作用                         |
+| ------------------- | ---------------------------- |
+| `list_workspaces`   | 列出你能访问的工作区         |
+| `list_projects`     | 列出某个工作区的项目         |
+| `list_clients`      | 列出某个工作区的客户         |
+| `list_tags`         | 列出某个工作区的标签         |
+| `list_time_entries` | 列出你在两个日期之间的时间记录 |
+| `get_current_timer` | 获取你正在运行的计时         |
+
+写入类工具需要 `time:write`：
+
+| 工具                | 作用                                 |
+| ------------------- | ------------------------------------ |
+| `create_time_entry` | 按开始时间和时长补记一条已完成的工作 |
+| `start_timer`       | 开始计时，可以关联项目               |
+| `stop_timer`        | 停止正在运行的计时                   |
+| `update_time_entry` | 修改记录的描述、项目、开始时间或时长 |
+| `delete_time_entry` | 删除一条时间记录                     |
+
+参数和返回值见 [MCP 服务说明](https://github.com/CorrectRoadH/OpenTickly/blob/main/docs/mcp/README.md)。
+
+### 常见问题 [#troubleshooting]
+
+**客户端收到 503，或者浏览器显示 "App connections are not available"。** 这个自托管实例还没设置站点 URL。管理员需要打开 **实例管理 → 配置**，把 **站点 URL** 设成对外的 HTTPS 地址（见[配置 SMTP 邮件与 SAML SSO](/zh/docs/admin-email-sso)）。设置之前，`/mcp` 只接受 API 令牌。
+
+**工具报 403 `insufficient_scope`。** 这个应用只拿到了读取权限，不能修改你的数据。先在 **个人资料 → Connected apps** 里撤销它（或者在客户端里清除登录状态），再重新连接。批准前确认授权页上列出了 "Create, change, and delete time entries"。
+
+**Agent 找不到某个项目、客户或记录。** 工具看到的和你在网页端看到的完全一样。确认你是该工作区的成员，并且能在网页端打开这个项目。`list_time_entries` 只返回你自己的记录。
+
+**授权页显示 "Unverified app (dynamically registered)"。** 说明这个客户端是自己向 OpenTickly 注册的，名字没有经过核实，可能是冒用别的应用的名字。很多 MCP 客户端都是这样，属于正常情况。只有在连接是你自己发起的时候才批准，并核对 "After you decide, you will be sent to" 下面的地址。
+
+**客户端原本好好的，现在又要求登录。** 它的访问权限被撤销了：可能是你自己撤销的，也可能是改了密码或两步验证，或者被管理员撤销。重新连接即可。
+
+## toggl-cli
 
 [`toggl-cli`](https://github.com/CorrectRoadH/toggl-cli) 可以让 Claude Code、OpenClaw、Hermes Agent、Codex、Cursor 等 AI Agent 在命令行里操作 OpenTickly，帮你记录时间、开始和停止计时、管理项目与标签。
 
@@ -10,7 +167,7 @@ description: 通过 toggl-cli，让 Claude、Cursor 等 AI Agent 帮你记录时
 - `toggl`：命令行工具本身
 - `SKILL.md`：技能文件，告诉 Agent 怎么用这个工具
 
-## 安装
+### 安装
 
 ```bash
 npm install -g @correctroadh/toggl-cli
@@ -18,7 +175,7 @@ npm install -g @correctroadh/toggl-cli
 npx skills add CorrectRoadH/toggl-cli
 ```
 
-## 配置
+### 配置
 
 这个 CLI 同时支持 Toggl 和 OpenTickly，默认连的是 Toggl。但 Toggl 每小时只允许调用 30 次 API，Agent 一分钟就能用完，所以推荐配合 OpenTickly 使用。
 
@@ -28,11 +185,13 @@ npx skills add CorrectRoadH/toggl-cli
 toggl auth <YOUR_API_TOKEN> --api-type opentoggl --api-url https://your-instance.com/api/v9
 ```
 
-`YOUR_API_TOKEN` 在 OpenTickly 网页里点头像 → Profile → API Token 就能找到。
+`YOUR_API_TOKEN` 在 OpenTickly 网页里点头像 → 个人资料 → API 令牌 就能找到。
 
 装好之后怎么用？[实践 / 工作流](/zh/docs/practices)里有几个真实例子：让 Agent 帮你开计时、把周计划交给 Agent、每晚让 AI 做时间复盘。
 
 ## 参考
 
+- [MCP 服务说明](https://github.com/CorrectRoadH/OpenTickly/blob/main/docs/mcp/README.md)：工具、输入和输出
+- [MCP OAuth 设计](https://github.com/CorrectRoadH/OpenTickly/blob/main/docs/mcp/oauth.md)：完整的授权协议
 - [`CorrectRoadH/toggl-cli`](https://github.com/CorrectRoadH/toggl-cli) 仓库
 - 仓库里的 `skills/toggl-cli/SKILL.md`：技能文件

@@ -75,7 +75,9 @@ Aplikacji mobilnej jeszcze nie ma, ale możesz dodać aplikację webową do ekra
 
 ## Podłączenie agentów AI
 
-OpenTickly nie ma limitu 30 zapytań na godzinę znanego z Toggl, więc Claude, Cursor i inni agenci mogą z niego korzystać, ile potrzebują. Skonfiguruj [`toggl-cli`](/pl/docs/ai-integration), a po kilku minutach agent będzie za Ciebie włączał i zatrzymywał timer oraz porządkował projekty.
+OpenTickly nie ma limitu 30 zapytań na godzinę znanego z Toggl, więc Claude, Cursor i inni agenci mogą z niego korzystać, ile potrzebują. Podłącz ich do wbudowanego serwera MCP pod `https://<twoja-domena>/mcp` albo skonfiguruj `toggl-cli`. Szczegóły znajdziesz w [Integracji z AI](/pl/docs/ai-integration).
+
+Żeby klienci MCP mogli logować się przez OAuth, ustaw w **Administracja instancji → Konfiguracja** **Adres URL witryny** z HTTPS (zobacz [HTTPS i odwrotne proxy](/pl/docs/reverse-proxy)). Bez tego klienci MCP mogą łączyć się tylko tokenem API.
 
 ## Aktualizacja
 

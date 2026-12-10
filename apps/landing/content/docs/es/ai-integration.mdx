@@ -1,7 +1,164 @@
 ---
 title: Integración con IA
-description: Deja que Claude, Cursor y otros agentes de IA registren tu tiempo, inicien y paren temporizadores y gestionen proyectos y etiquetas con toggl-cli.
+description: Conecta Claude, ChatGPT, Cursor y otros agentes de IA a OpenTickly con el servidor MCP integrado iniciando sesión una vez en el navegador, o usa toggl-cli desde la línea de comandos.
 ---
+
+Los agentes de IA pueden usar OpenTickly de dos formas:
+
+- **Servidor MCP integrado (recomendado)**: cualquier cliente que admita servidores MCP remotos se conecta solo con una URL. Inicias sesión una vez en el navegador y no tienes que copiar ningún token.
+- **[`toggl-cli`](https://github.com/CorrectRoadH/toggl-cli)**: una herramienta de línea de comandos más un archivo de habilidad, para agentes que ejecutan comandos de shell.
+
+Las dos funcionan con tus permisos normales de OpenTickly. Un agente nunca puede ver ni cambiar más de lo que tú puedes en la web.
+
+## Servidor MCP integrado (recomendado)
+
+### Endpoint
+
+Todas las instancias de OpenTickly sirven MCP en:
+
+```text
+https://your-instance.com/mcp
+```
+
+Usa el transporte Streamable HTTP y corre dentro del mismo servidor que la web, así que no hay nada más que instalar ni desplegar. Cambia `your-instance.com` por tu dominio y usa HTTPS cuando te conectes a través de la red.
+
+### Conectar con OAuth
+
+A los clientes que admiten OAuth solo les hace falta la URL:
+
+1. Añade `https://your-instance.com/mcp` como servidor MCP remoto en tu cliente. No añadas ninguna cabecera.
+2. El cliente abre el navegador. Inicia sesión en OpenTickly como siempre (la verificación en dos pasos y el SSO funcionan igual), revisa lo que pide la aplicación y haz clic en **Approve**.
+3. Vuelve al cliente. Las herramientas de OpenTickly ya están listas.
+
+El cliente recibe un token que solo sirve para `/mcp`, no para la API compatible con Toggl. A partir de ahí la aplicación aparece en **Perfil → Connected apps**.
+
+En una instancia autoalojada, un administrador tiene que configurar antes la URL del sitio. Consulta [Solución de problemas](#troubleshooting).
+
+### Claude Code
+
+Añade el servidor desde la terminal:
+
+```bash
+claude mcp add --transport http opentickly https://your-instance.com/mcp
+```
+
+Añade `--scope user` para tenerlo en todos tus proyectos. Luego abre Claude Code, ejecuta `/mcp`, elige `opentickly` y sigue los pasos en el navegador. También puedes iniciar sesión desde la shell con `claude mcp login opentickly`.
+
+### claude.ai
+
+Los conectores personalizados funcionan en claude.ai, Claude Desktop y Cowork. El plan gratuito permite añadir un conector personalizado.
+
+- **Pro o Max**: abre **Customize → Connectors**, haz clic en **+ Add** y luego en **Add custom connector**. Escribe `https://your-instance.com/mcp`, haz clic en **Continue**, deja **OAuth** como método de inicio de sesión y haz clic en **Add**. En un chat, actívalo desde el botón **+** → **Connectors**.
+- **Team o Enterprise**: un propietario lo añade en **Organization settings → Connectors → Add → Custom → Web**. Después, cada miembro abre **Customize → Connectors**, busca el conector y hace clic en **Connect**.
+
+### Cursor (Grok Build)
+
+Cursor ahora se llama Grok Build, pero sigue leyendo `.cursor/mcp.json`. Añade OpenTickly a `~/.cursor/mcp.json` para todos tus proyectos, o a `.cursor/mcp.json` dentro de un solo proyecto:
+
+```json
+{
+  "mcpServers": {
+    "opentickly": {
+      "url": "https://your-instance.com/mcp"
+    }
+  }
+}
+```
+
+No pongas `headers`, así inicia sesión con OAuth. Activa el servidor en **Customize**, en la barra lateral, e inicia sesión en OpenTickly cuando se abra el navegador.
+
+### ChatGPT
+
+Los servidores MCP personalizados están disponibles en ChatGPT Business, Enterprise y Edu, y solo en la web. En Business solo pueden añadirlos los administradores y propietarios. En Enterprise y Edu, los administradores también pueden permitírselo a miembros concretos.
+
+1. Abre **Plugins**, haz clic en el botón más y elige **Add custom MCP server**.
+2. Escribe un nombre, por ejemplo `OpenTickly`.
+3. En **Connection**, escribe `https://your-instance.com/mcp`.
+4. Elige **OAuth** como autenticación.
+5. Marca **I understand and want to continue**, haz clic en **Create as a plugin** y aprueba el acceso en OpenTickly cuando te lo pida.
+
+En una conversación nueva, escribe `@` y elige el plugin. ChatGPT te pide confirmación antes de ejecutar una herramienta que cambia datos.
+
+### MCP Inspector
+
+El [MCP Inspector](https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector) viene bien para comprobar que tu instancia está bien configurada:
+
+```bash
+npx @modelcontextprotocol/inspector --server-url https://your-instance.com/mcp --transport http
+```
+
+Abre el navegador para iniciar sesión y dar el consentimiento, y después muestra las herramientas. El panel Connection Info enseña los scopes que aprobaste.
+
+### Conectar con un token de API
+
+Si tu cliente no admite OAuth, usa tu token de API. Lo encontrarás en la web de OpenTickly: tu avatar → **Perfil** → **Token de API**. Envíalo en la cabecera `Authorization`:
+
+```text
+Authorization: Bearer <YOUR_API_TOKEN>
+```
+
+También funciona la autenticación HTTP Basic, con el token como usuario y `api_token` como contraseña. Por ejemplo, en Claude Code:
+
+```bash
+claude mcp add --transport http opentickly https://your-instance.com/mcp \
+  --header "Authorization: Bearer ${OPENTICKLY_API_TOKEN}"
+```
+
+Un token de API tiene acceso completo de lectura y escritura, y también sirve para la API compatible con Toggl. Guárdalo en el almacén de secretos del cliente o en una variable de entorno, no en un archivo de configuración que subas al repositorio. Cada persona debe usar su propio token.
+
+### Permisos y aplicaciones conectadas
+
+Al conectarse con OAuth, el cliente pide uno de estos scopes o los dos. La página de consentimiento los explica con palabras sencillas.
+
+| Scope        | Qué puede hacer la aplicación                                                     |
+| ------------ | --------------------------------------------------------------------------------- |
+| `time:read`  | Ver tus espacios de trabajo, proyectos, clientes, etiquetas, entradas y temporizador |
+| `time:write` | Crear, cambiar y borrar entradas de tiempo, e iniciar o parar tu temporizador     |
+
+Los scopes solo limitan a la aplicación. Sigue trabajando con tus propios permisos: si no ves un proyecto en la web, el agente tampoco.
+
+**Perfil → Connected apps** muestra todas las aplicaciones que has aprobado, con su acceso y la última vez que se usaron. Haz clic en **Revoke** para desconectar una aplicación al momento. Para volver a conectarse necesitará otra vez tu aprobación.
+
+OpenTickly revoca todas tus aplicaciones conectadas cuando cambias o restableces la contraseña, activas o desactivas la verificación en dos pasos o cierras tu cuenta, y cuando un administrador te desactiva. Después, vuelve a conectar cada cliente.
+
+### Herramientas
+
+Las herramientas de lectura necesitan `time:read`:
+
+| Herramienta         | Qué hace                                             |
+| ------------------- | ---------------------------------------------------- |
+| `list_workspaces`   | Lista los espacios de trabajo a los que tienes acceso |
+| `list_projects`     | Lista los proyectos de un espacio de trabajo         |
+| `list_clients`      | Lista los clientes de un espacio de trabajo          |
+| `list_tags`         | Lista las etiquetas de un espacio de trabajo         |
+| `list_time_entries` | Lista tus entradas de tiempo entre dos fechas        |
+| `get_current_timer` | Devuelve tu temporizador en marcha, si hay alguno    |
+
+Las herramientas de escritura necesitan `time:write`:
+
+| Herramienta         | Qué hace                                                        |
+| ------------------- | --------------------------------------------------------------- |
+| `create_time_entry` | Registra trabajo ya hecho con una hora de inicio y una duración |
+| `start_timer`       | Inicia un temporizador, con proyecto si quieres                 |
+| `stop_timer`        | Para tu temporizador en marcha                                  |
+| `update_time_entry` | Cambia la descripción, el proyecto, el inicio o la duración     |
+| `delete_time_entry` | Borra una entrada de tiempo                                     |
+
+Para los parámetros y los valores que devuelven, consulta la [referencia del servidor MCP](https://github.com/CorrectRoadH/OpenTickly/blob/main/docs/mcp/README.md).
+
+### Solución de problemas [#troubleshooting]
+
+**El cliente recibe un 503, o el navegador muestra "App connections are not available".** La instancia autoalojada todavía no tiene URL del sitio. Un administrador tiene que abrir **Administración de instancia → Configuración** y poner en **URL del sitio** la dirección HTTPS pública (consulta [Configurar correo SMTP y SAML SSO](/es/docs/admin-email-sso)). Mientras tanto, `/mcp` solo acepta tokens de API.
+
+**Una herramienta falla con 403 `insufficient_scope`.** La aplicación se aprobó solo con acceso de lectura, así que no puede cambiar tus datos. Revócala en **Perfil → Connected apps** (o borra su inicio de sesión en el cliente) y vuelve a conectarla. Antes de aprobar, comprueba que la página de consentimiento incluye "Create, change, and delete time entries".
+
+**El agente no encuentra un proyecto, un cliente o una entrada.** Las herramientas ven exactamente lo mismo que tú en la web. Comprueba que eres miembro de ese espacio de trabajo y que puedes abrir el proyecto ahí. `list_time_entries` solo devuelve tus propias entradas.
+
+**La página de consentimiento dice "Unverified app (dynamically registered)".** El cliente se registró por su cuenta en OpenTickly, así que su nombre no está verificado y podría estar copiado de otra aplicación. Es normal en muchos clientes MCP. Aprueba solo si has iniciado tú la conexión, y revisa la dirección que aparece bajo "After you decide, you will be sent to".
+
+**El cliente funcionaba y ahora te pide iniciar sesión otra vez.** Se revocó su acceso: lo hiciste tú, cambiaste la contraseña o la verificación en dos pasos, o lo hizo un administrador. Vuelve a conectarlo.
+
+## toggl-cli
 
 [`toggl-cli`](https://github.com/CorrectRoadH/toggl-cli) permite que Claude Code, OpenClaw, Hermes Agent, Codex, Cursor y otros agentes de IA usen OpenTickly desde la línea de comandos. Pueden registrar tiempo, iniciar y parar temporizadores y gestionar proyectos y etiquetas por ti.
 
@@ -10,7 +167,7 @@ Tiene dos partes:
 - `toggl`: la herramienta de línea de comandos en sí
 - `SKILL.md`: un archivo de habilidad que le enseña a tu agente a usarla
 
-## Instalación
+### Instalación
 
 ```bash
 npm install -g @correctroadh/toggl-cli
@@ -18,7 +175,7 @@ npm install -g @correctroadh/toggl-cli
 npx skills add CorrectRoadH/toggl-cli
 ```
 
-## Configuración
+### Configuración
 
 El CLI funciona tanto con Toggl como con OpenTickly, y por defecto se conecta a Toggl. Toggl solo permite 30 peticiones a la API por hora, y un agente puede gastarlas en un minuto, así que te recomendamos usarlo con OpenTickly.
 
@@ -28,11 +185,13 @@ Para que apunte a tu instancia, añade `--api-type opentoggl` y `--api-url` al i
 toggl auth <YOUR_API_TOKEN> --api-type opentoggl --api-url https://your-instance.com/api/v9
 ```
 
-Encontrarás `YOUR_API_TOKEN` en la web de OpenTickly: tu avatar → Profile → API Token.
+Encontrarás `YOUR_API_TOKEN` en la web de OpenTickly: tu avatar → Perfil → Token de API.
 
 ¿No sabes qué hacer con él después? En [Prácticas / Flujo de trabajo](/es/docs/practices) hay algunos ejemplos reales: dejar que el agente inicie los temporizadores, pasarle tu plan semanal y una revisión nocturna con IA.
 
 ## Referencias
 
+- [Referencia del servidor MCP](https://github.com/CorrectRoadH/OpenTickly/blob/main/docs/mcp/README.md): herramientas, entradas y salidas
+- [Diseño de OAuth para MCP](https://github.com/CorrectRoadH/OpenTickly/blob/main/docs/mcp/oauth.md): el protocolo de autorización completo
 - Repositorio [`CorrectRoadH/toggl-cli`](https://github.com/CorrectRoadH/toggl-cli)
 - `skills/toggl-cli/SKILL.md` en ese repositorio: el archivo de habilidad

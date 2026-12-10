@@ -75,7 +75,9 @@ There's no mobile app yet, but you can add the web app to your phone's home scre
 
 ## Hook Up AI Agents
 
-OpenTickly doesn't have Toggl's 30 requests/hour limit, so Claude, Cursor, and other agents can use it as much as they need. Set up [`toggl-cli`](/docs/ai-integration) and in a few minutes your agent can start and stop timers and organize projects for you.
+OpenTickly doesn't have Toggl's 30 requests/hour limit, so Claude, Cursor, and other agents can use it as much as they need. Connect them to the built-in MCP server at `https://<your-domain>/mcp`, or set up `toggl-cli`. See [AI Integration](/docs/ai-integration).
+
+For MCP clients to sign in with OAuth, set an HTTPS **Site URL** under **Instance Admin → Config** (see [HTTPS and reverse proxy](/docs/reverse-proxy)). Without it, MCP clients can only connect with an API token.
 
 ## Upgrade
 

@@ -75,7 +75,9 @@ docker compose up -d
 
 ## AI エージェントをつなぐ
 
-OpenTickly には Toggl のような 1 時間 30 回の制限がないので、Claude や Cursor などのエージェントを好きなだけ使えます。[`toggl-cli`](/ja/docs/ai-integration) を設定すれば、数分でエージェントがタイマーの開始・停止やプロジェクトの整理をしてくれるようになります。
+OpenTickly には Toggl のような 1 時間 30 回の制限がないので、Claude や Cursor などのエージェントを好きなだけ使えます。内蔵の MCP サーバー `https://<your-domain>/mcp` につなぐか、`toggl-cli` を設定してください。詳しくは [AI 連携](/ja/docs/ai-integration) を見てください。
+
+MCP クライアントが OAuth でサインインできるようにするには、**インスタンス管理 → 設定** で HTTPS の **サイトURL** を設定します（[HTTPS とリバースプロキシ](/ja/docs/reverse-proxy) を参照）。設定していないと、MCP クライアントは API トークンでしか接続できません。
 
 ## アップグレード
 

@@ -47,6 +47,12 @@ toggl auth <YOUR_API_TOKEN> \
 
 Toggl のアドレスがアプリに埋め込まれていて変更する設定がないサードパーティ製アプリは、OpenTickly に向けることができません。
 
+## MCP と OAuth
+
+内蔵の MCP エンドポイント（`/mcp`）とその OAuth サインインは、OpenTickly が独自に追加している機能で、Toggl にはありません。Track v9、Reports v3、Webhooks v1 の動作は変わりません。
+
+MCP クライアントに発行される OAuth トークンは `/mcp` でしか使えず、Toggl 互換 API では拒否されます。スクリプトや CLI はこれまでどおり API トークンを使ってください。API トークンは `/mcp` でも使えます。詳しくは [AI 連携](/ja/docs/ai-integration) を見てください。
+
 ## 切り替える前に試す
 
 API 全体ではなく、自分のツールが実際に送るリクエストを試してください。本格的に使う前に：

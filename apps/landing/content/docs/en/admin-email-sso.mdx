@@ -11,6 +11,8 @@ Sign in as an instance admin and open **Instance Admin → Configuration**. Set 
 
 Don't use an internal Docker hostname, and don't add `/api` or any other path. If you change the domain later, check that email links still work and update the SSO settings in your identity provider.
 
+MCP clients also need the Site URL to connect with OAuth (see [AI Integration](/docs/ai-integration)). Until it is set, they can only connect with an API token.
+
 ## Configure outgoing SMTP email
 
 In **Instance Admin → Configuration → Email / SMTP**, enter:

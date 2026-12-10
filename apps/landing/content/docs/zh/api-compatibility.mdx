@@ -47,6 +47,12 @@ toggl auth <YOUR_API_TOKEN> \
 
 如果某个第三方应用把 Toggl 的地址写死了，也没有地方可以改，那它就没法连 OpenTickly。
 
+## MCP 与 OAuth
+
+内置的 MCP 端点（`/mcp`）和它的 OAuth 登录是 OpenTickly 额外提供的功能，Toggl 本身没有。它们不影响 Track v9、Reports v3 和 Webhooks v1 的行为。
+
+发给 MCP 客户端的 OAuth 令牌只能用于 `/mcp`，Toggl 兼容 API 会拒绝它们，所以脚本和 CLI 仍然用 API Token。API Token 在 `/mcp` 上也能用。详见 [AI 集成](/zh/docs/ai-integration)。
+
 ## 切换前先测一下
 
 只需要测你的工具真正会调用的接口。正式切换前：

@@ -20,6 +20,40 @@ OpenTickly 的用法和 Toggl 保持一致：数据可以完整地从 Toggl 搬�
 
 ## 与 AI 集成
 
+### 内置 MCP 服务
+
+OpenTickly 自带 [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) 服务，地址是 `https://your-instance.example/mcp`（Streamable HTTP）。按常规[自托管说明](https://opentoggl.com/zh/docs/self-hosting)部署就有，不需要另外装 MCP 包、起容器或做服务端配置。
+
+**用 OAuth 连接（推荐）。** Claude Code、claude.ai、ChatGPT、Cursor、MCP Inspector 等支持 OAuth 的客户端只需要填 URL：
+
+1. 把 `https://your-instance.example/mcp` 添加为远程 MCP 服务器，不加任何请求头。Claude Code 里运行 `claude mcp add --transport http opentickly https://your-instance.example/mcp`，再用 `/mcp` 登录。
+2. 客户端会打开浏览器，登录 OpenTickly 并批准申请的权限。
+3. 授权后这个应用会出现在 **个人资料 → Connected apps** 里，随时可以撤销。
+
+OAuth 令牌只能用于 `/mcp`。scope 有两个：`time:read` 对应读取类工具，`time:write` 对应修改时间记录和计时的工具。自托管实例需要管理员先在 **实例管理 → 配置** 里设置 HTTPS 的 **站点 URL**；没设置时 OAuth 不可用，`/mcp` 只接受 API 令牌。
+
+**用 API 令牌连接。** 不支持 OAuth 的客户端，可以在头像菜单 → **个人资料** → **API 令牌** 复制令牌，以 `Authorization: Bearer <YOUR_API_TOKEN>` 发送。令牌放在客户端的密钥存储或环境变量里，不要写进会提交的配置文件。
+
+通过网络访问时请用 HTTPS，每个人用自己的账号连接。MCP 调用沿用该用户在 OpenTickly 里的权限：工作区成员身份、项目可见性和时间记录归属，都由其他客户端用的同一套 API 路由检查。MCP 服务不会给出管理员权限，也不会绕过工作区权限。
+
+| MCP 工具            | 作用                                   |
+| ------------------- | -------------------------------------- |
+| `list_workspaces`   | 列出能访问的工作区                     |
+| `list_projects`     | 列出工作区里的项目                     |
+| `list_clients`      | 列出工作区里的客户                     |
+| `list_tags`         | 列出工作区里的标签                     |
+| `list_time_entries` | 列出你在两个日期之间的时间记录         |
+| `get_current_timer` | 获取你正在运行的计时                   |
+| `create_time_entry` | 按开始时间和时长补记一条已完成的工作   |
+| `start_timer`       | 开始计时，可以关联项目                 |
+| `stop_timer`        | 停止正在运行的计时（或指定的记录）     |
+| `update_time_entry` | 修改记录的描述、项目、开始时间或时长   |
+| `delete_time_entry` | 删除一条时间记录                       |
+
+[MCP 配置与工具详情](docs/mcp/README.md) · [OAuth 详情](docs/mcp/oauth.md) · [各客户端接入步骤](https://opentoggl.com/zh/docs/ai-integration)
+
+### toggl-cli
+
 配合 [`toggl-cli`](https://github.com/CorrectRoadH/toggl-cli) 使用，AI Agent 就能帮你记录、整理和复盘时间。再结合柳比歇夫时间统计法，就能看清时间都花到哪儿去了。
 
 详细文档见[这里](https://opentoggl.com/zh/docs/ai-integration)。

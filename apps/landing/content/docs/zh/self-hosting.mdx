@@ -74,7 +74,9 @@ docker compose up -d
 
 ## 接入 AI Agent
 
-OpenTickly 没有 Toggl 那种每小时 30 次的 API 限制，Claude、Cursor 这类 Agent 想调多少次都行。装好 [`toggl-cli`](/zh/docs/ai-integration)，几分钟就能让 AI 帮你开始、停止计时，整理项目。
+OpenTickly 没有 Toggl 那种每小时 30 次的 API 限制，Claude、Cursor 这类 Agent 想调多少次都行。把它们接到内置的 MCP 服务 `https://<你的域名>/mcp`，或者装好 `toggl-cli`，详见 [AI 集成](/zh/docs/ai-integration)。
+
+MCP 客户端要用 OAuth 登录，需要先在 **实例管理 → 配置** 里把 **站点 URL** 设成 HTTPS 地址（见[配置 HTTPS 和反向代理](/zh/docs/reverse-proxy)）。没设置时，MCP 客户端只能用 API 令牌连接。
 
 ## 升级
 

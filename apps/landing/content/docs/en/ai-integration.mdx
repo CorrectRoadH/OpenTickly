@@ -1,18 +1,173 @@
 ---
 title: AI Integration
-description: Let Claude, Cursor, and other AI agents track your time through the built-in MCP endpoint or toggl-cli.
+description: Connect Claude, ChatGPT, Cursor, and other AI agents to OpenTickly through the built-in MCP server with a browser sign-in, or use toggl-cli from the command line.
 ---
 
-[`toggl-cli`](https://github.com/CorrectRoadH/toggl-cli) lets Claude Code, OpenClaw, Hermes Agent, Codex, Cursor, and other AI agents use OpenTickly from the command line. They can track time, start and stop timers, and manage projects and tags for you.
+AI agents can use OpenTickly in two ways:
 
-OpenTickly also has a built-in MCP endpoint at `https://your-instance.com/mcp` for clients that support Streamable HTTP. Authenticate with your API token as `Authorization: Bearer <API_TOKEN>`. It provides workspace, project, client, tag, and time-entry tools, including starting and stopping timers, and editing or deleting time entries. Each call uses your existing OpenTickly permissions. See [MCP server](https://github.com/CorrectRoadH/OpenTickly/blob/main/docs/mcp/README.md) for the tool list and setup details.
+- **Built-in MCP server (recommended)**: any client that supports remote MCP servers connects with just a URL. You sign in once in the browser, with no token to copy.
+- **[`toggl-cli`](https://github.com/CorrectRoadH/toggl-cli)**: a command-line tool plus a skill file, for agents that run shell commands.
+
+Both work with your normal OpenTickly permissions. An agent can never see or change more than you can in the web app.
+
+## Built-in MCP server (recommended)
+
+### Endpoint
+
+Every OpenTickly instance serves MCP at:
+
+```text
+https://your-instance.com/mcp
+```
+
+It uses the Streamable HTTP transport and runs inside the same server as the web app, so there's nothing extra to install or deploy. Replace `your-instance.com` with your own domain, and use HTTPS when connecting over a network.
+
+### Connect with OAuth
+
+Clients that support OAuth only need the URL:
+
+1. Add `https://your-instance.com/mcp` as a remote MCP server in your client. Don't add any headers.
+2. The client opens your browser. Sign in to OpenTickly as usual (2FA and SSO work as normal), check what the app is asking for, and click **Approve**.
+3. Go back to the client. The OpenTickly tools are ready to use.
+
+The client gets a token that only works for `/mcp`, not for the Toggl-compatible API. The app now appears under **Profile → Connected apps**.
+
+On a self-hosted instance, an admin must set the Site URL first. See [Troubleshooting](#troubleshooting).
+
+### Claude Code
+
+Add the server from your terminal:
+
+```bash
+claude mcp add --transport http opentickly https://your-instance.com/mcp
+```
+
+Add `--scope user` to make it available in all your projects. Then start Claude Code, run `/mcp`, choose `opentickly`, and follow the steps in your browser. You can also sign in from the shell with `claude mcp login opentickly`.
+
+### claude.ai
+
+Custom connectors work in claude.ai, Claude Desktop, and Cowork. Free plans can add one custom connector.
+
+- **Pro or Max**: open **Customize → Connectors**, click **+ Add**, then **Add custom connector**. Enter `https://your-instance.com/mcp`, click **Continue**, keep **OAuth** as the sign-in method, and click **Add**. In a chat, turn it on from the **+** button → **Connectors**.
+- **Team or Enterprise**: an owner adds it under **Organization settings → Connectors → Add → Custom → Web**. Each member then opens **Customize → Connectors**, finds the connector, and clicks **Connect**.
+
+### Cursor (Grok Build)
+
+Cursor is now called Grok Build, but it still reads `.cursor/mcp.json`. Add OpenTickly to `~/.cursor/mcp.json` for all projects, or to `.cursor/mcp.json` in a single project:
+
+```json
+{
+  "mcpServers": {
+    "opentickly": {
+      "url": "https://your-instance.com/mcp"
+    }
+  }
+}
+```
+
+Leave out `headers` so it signs in with OAuth. Enable the server under **Customize** in the sidebar, and sign in to OpenTickly when the browser opens.
+
+### ChatGPT
+
+Custom MCP servers are available on ChatGPT Business, Enterprise, and Edu, on the web only. On Business, only admins and owners can add them. On Enterprise and Edu, admins can also let selected members add them.
+
+1. Open **Plugins**, click the plus button, and choose **Add custom MCP server**.
+2. Enter a name, such as `OpenTickly`.
+3. Under **Connection**, enter `https://your-instance.com/mcp`.
+4. Choose **OAuth** for authentication.
+5. Check **I understand and want to continue**, then click **Create as a plugin**, and approve access in OpenTickly when asked.
+
+In a new conversation, type `@` and pick the plugin. ChatGPT asks you to confirm before it runs a tool that changes data.
+
+### MCP Inspector
+
+The [MCP Inspector](https://modelcontextprotocol.io/docs/2026-07-28/tools/inspector) is handy for checking that your instance is set up correctly:
+
+```bash
+npx @modelcontextprotocol/inspector --server-url https://your-instance.com/mcp --transport http
+```
+
+It opens the browser for sign-in and consent, then lists the tools. The Connection Info panel shows the scopes you approved.
+
+### Connect with an API token
+
+If your client doesn't support OAuth, use your API token. You can find it in the OpenTickly web app under your avatar → **Profile** → **API Token**. Send it in the `Authorization` header:
+
+```text
+Authorization: Bearer <YOUR_API_TOKEN>
+```
+
+HTTP Basic authentication also works, with the token as the username and `api_token` as the password. For example, in Claude Code:
+
+```bash
+claude mcp add --transport http opentickly https://your-instance.com/mcp \
+  --header "Authorization: Bearer ${OPENTICKLY_API_TOKEN}"
+```
+
+An API token has full read and write access, and it also works on the Toggl-compatible API. Keep it in your client's secret store or an environment variable, not in a config file you commit. Each person should use their own token.
+
+### Permissions and connected apps
+
+When a client connects with OAuth, it asks for one or both of these scopes. The consent page lists them in plain language.
+
+| Scope        | What the app can do                                                      |
+| ------------ | ------------------------------------------------------------------------ |
+| `time:read`  | See your workspaces, projects, clients, tags, time entries, and timer    |
+| `time:write` | Create, change, and delete time entries, and start or stop your timer    |
+
+Scopes only limit the app. It still works with your own permissions: if you can't see a project in the web app, the agent can't either.
+
+**Profile → Connected apps** lists every app you've approved, with its access and when it was last used. Click **Revoke** to sign an app out right away. It needs your approval again to reconnect.
+
+OpenTickly revokes all of your connected apps when you change or reset your password, turn two-factor authentication on or off, or close your account, and when an admin deactivates you. Reconnect each client afterwards.
+
+### Tools
+
+Read tools need `time:read`:
+
+| Tool                | What it does                                       |
+| ------------------- | -------------------------------------------------- |
+| `list_workspaces`   | List the workspaces you can access                 |
+| `list_projects`     | List projects in a workspace                       |
+| `list_clients`      | List clients in a workspace                        |
+| `list_tags`         | List tags in a workspace                           |
+| `list_time_entries` | List your time entries between two dates           |
+| `get_current_timer` | Get your running timer, if any                     |
+
+Write tools need `time:write`:
+
+| Tool                | What it does                                                   |
+| ------------------- | -------------------------------------------------------------- |
+| `create_time_entry` | Record finished work with a start time and duration            |
+| `start_timer`       | Start a timer, optionally on a project                         |
+| `stop_timer`        | Stop your running timer                                        |
+| `update_time_entry` | Change an entry's description, project, start, or duration     |
+| `delete_time_entry` | Delete a time entry                                            |
+
+For parameters and return values, see the [MCP server reference](https://github.com/CorrectRoadH/OpenTickly/blob/main/docs/mcp/README.md).
+
+### Troubleshooting
+
+**The client gets a 503, or the browser shows "App connections are not available".** The self-hosted instance has no Site URL yet. An admin needs to open **Instance Admin → Config** and set **Site URL** to the public HTTPS address (see [Configure SMTP Email and SAML SSO](/docs/admin-email-sso)). Until then, `/mcp` only accepts API tokens.
+
+**A tool fails with 403 `insufficient_scope`.** The app was approved for read access only, so it can't change your data. Revoke it in **Profile → Connected apps** (or clear its sign-in in the client), then connect again. Check that the consent page lists "Create, change, and delete time entries" before you approve.
+
+**The agent can't find a project, client, or entry.** The tools see exactly what you see in the web app. Check that you're a member of that workspace and can open the project there. `list_time_entries` only returns your own entries.
+
+**The consent page says "Unverified app (dynamically registered)".** The client registered itself with OpenTickly, so its name hasn't been checked and could be copied from another app. This is normal for many MCP clients. Approve only if you started the connection yourself, and check the address under "After you decide, you will be sent to".
+
+**The client was working and now asks you to sign in again.** Its access was revoked, either by you, by a password or 2FA change, or by an admin. Connect again.
+
+## toggl-cli
+
+[`toggl-cli`](https://github.com/CorrectRoadH/toggl-cli) lets Claude Code, OpenClaw, Hermes Agent, Codex, Cursor, and other AI agents use OpenTickly from the command line. They can track time, start and stop timers, and manage projects and tags for you.
 
 It comes in two parts:
 
 - `toggl`: the command-line tool itself
 - `SKILL.md`: a skill file that teaches your agent how to use it
 
-## Install toggl-cli
+### Install toggl-cli
 
 ```bash
 npm install -g @correctroadh/toggl-cli
@@ -20,7 +175,7 @@ npm install -g @correctroadh/toggl-cli
 npx skills add CorrectRoadH/toggl-cli
 ```
 
-## Configure
+### Configure
 
 The CLI works with both Toggl and OpenTickly, and talks to Toggl by default. Toggl only allows 30 API requests per hour, which an agent can use up in a minute, so we recommend using it with OpenTickly.
 
@@ -36,5 +191,7 @@ Not sure what to do with it next? [Practices & Workflow](/docs/practices) has a 
 
 ## References
 
+- [MCP server reference](https://github.com/CorrectRoadH/OpenTickly/blob/main/docs/mcp/README.md): tools, inputs, and outputs
+- [MCP OAuth design](https://github.com/CorrectRoadH/OpenTickly/blob/main/docs/mcp/oauth.md): the full authorization protocol
 - [`CorrectRoadH/toggl-cli`](https://github.com/CorrectRoadH/toggl-cli) repository
 - `skills/toggl-cli/SKILL.md` in that repo: the skill file
