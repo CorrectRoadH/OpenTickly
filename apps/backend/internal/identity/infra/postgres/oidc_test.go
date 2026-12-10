@@ -15,7 +15,7 @@ const testIssuer = "https://accounts.google.com"
 
 func seedOIDCConfig(t *testing.T, db *pgtest.Database, enabled bool) {
 	t.Helper()
-	if _, err := db.Pool.Exec(context.Background(), `INSERT INTO instance_admin_oidc_config (id, enabled, issuer_url, client_id, client_secret) VALUES (1, $1, $2, 'cid', 'secret')
+	if _, err := db.Pool.Exec(context.Background(), `INSERT INTO instance_admin_oidc_config (id, enabled, issuer_url, client_id) VALUES (1, $1, $2, 'cid')
 		ON CONFLICT (id) DO UPDATE SET enabled = EXCLUDED.enabled, issuer_url = EXCLUDED.issuer_url`, enabled, testIssuer); err != nil {
 		t.Fatalf("seed oidc config: %v", err)
 	}
@@ -146,5 +146,48 @@ func TestOIDCLoginRejectsSecondIdentityForSameUser(t *testing.T) {
 	base.Subject = "sub-b"
 	if _, err := repo.Login(ctx, application.OIDCLoginWrite{Identity: base, AllowEmailLink: true, SessionID: "s2"}); !errors.Is(err, application.ErrSSOBindingTaken) {
 		t.Fatalf("a second subject for the same user must be rejected, got %v", err)
+	}
+}
+
+// A provider assertion alone must not take over an account that guards the
+// instance or that asked for a second factor; an existing binding still works.
+func TestOIDCLoginNeverLinksProtectedAccountsByEmail(t *testing.T) {
+	db := pgtest.OpenEphemeral(t)
+	ctx := context.Background()
+	seedOIDCConfig(t, db, true)
+	seedUser(t, db, 7101, "admin@example.com")
+	seedUser(t, db, 7102, "totp@example.com")
+	seedUser(t, db, 7103, "pending-totp@example.com")
+	if _, err := db.Pool.Exec(ctx, `UPDATE identity_users SET is_instance_admin = true WHERE id = 7101`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Pool.Exec(ctx, `INSERT INTO identity_user_totp (user_id, secret_ciphertext, enabled_at) VALUES (7102, 'x', now()), (7103, 'x', NULL)`); err != nil {
+		t.Fatal(err)
+	}
+	repo := identitypostgres.NewOIDCRepository(db.Pool)
+	login := func(subject, email, session string) (application.OIDCStoredLogin, error) {
+		identity := application.OIDCIdentity{Issuer: testIssuer, Subject: subject, Email: email, EmailVerified: true}
+		return repo.Login(ctx, application.OIDCLoginWrite{Identity: identity, AllowEmailLink: true, SessionID: session})
+	}
+
+	for _, email := range []string{"admin@example.com", "totp@example.com"} {
+		if _, err := login("sub-"+email, email, "sess-"+email); !errors.Is(err, application.ErrOIDCLinkNotAllowed) {
+			t.Fatalf("%s: expected link refusal, got %v", email, err)
+		}
+	}
+	var bindings, sessions int
+	if err := db.Pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM identity_oidc_bindings), (SELECT count(*) FROM identity_sessions)`).Scan(&bindings, &sessions); err != nil || bindings != 0 || sessions != 0 {
+		t.Fatalf("a refused link must leave no binding or session: bindings=%d sessions=%d err=%v", bindings, sessions, err)
+	}
+
+	if result, err := login("sub-pending", "pending-totp@example.com", "sess-pending"); err != nil || !result.Linked {
+		t.Fatalf("an unfinished TOTP enrollment must not block linking: %+v %v", result, err)
+	}
+
+	if _, err := db.Pool.Exec(ctx, `INSERT INTO identity_oidc_bindings (issuer, subject, user_id) VALUES ($1, 'sub-bound-admin', 7101)`, testIssuer); err != nil {
+		t.Fatal(err)
+	}
+	if result, err := login("sub-bound-admin", "admin@example.com", "sess-bound"); err != nil || result.User.ID() != 7101 {
+		t.Fatalf("an existing binding must keep working for a protected account: %+v %v", result, err)
 	}
 }

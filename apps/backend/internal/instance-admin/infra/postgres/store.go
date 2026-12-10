@@ -9,12 +9,15 @@ import (
 	"opentoggl/backend/apps/backend/internal/instance-admin/domain"
 
 	"github.com/jackc/pgx/v5"
+	"opentoggl/backend/apps/backend/internal/secretbox"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // Store implements all instance-admin postgres ports.
 type Store struct {
-	pool *pgxpool.Pool
+	pool          *pgxpool.Pool
+	oidcSecretBox *secretbox.Box
 }
 
 func NewStore(pool *pgxpool.Pool) *Store {

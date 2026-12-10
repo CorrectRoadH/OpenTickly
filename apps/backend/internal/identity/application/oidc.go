@@ -13,6 +13,9 @@ var (
 	ErrOIDCEmailUnverified = errors.New("the identity provider did not verify this email")
 	ErrOIDCEmailNotAllowed = errors.New("this email domain is not allowed to sign in")
 	ErrOIDCAccountNotFound = errors.New("no account matches this identity and provisioning is disabled")
+	// ErrOIDCLinkNotAllowed protects instance administrators and accounts with
+	// two-factor authentication from being linked by a matching email alone.
+	ErrOIDCLinkNotAllowed = errors.New("this account cannot be linked to the identity provider by email")
 )
 
 // OIDCIdentity is a verified ID token projected to what the login needs. The

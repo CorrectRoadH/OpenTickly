@@ -59,8 +59,8 @@ func TestOIDCConfigNormalizeAndAllowsEmail(t *testing.T) {
 		IssuerURL:           " https://accounts.google.com/ ",
 		AllowedEmailDomains: []string{" @Example.COM ", "", "example.com", "Niitsuma.net"},
 	}.Normalize()
-	if cfg.IssuerURL != "https://accounts.google.com" {
-		t.Fatalf("issuer not normalized: %q", cfg.IssuerURL)
+	if cfg.IssuerURL != "https://accounts.google.com/" {
+		t.Fatalf("issuer must keep its trailing slash and lose only whitespace: %q", cfg.IssuerURL)
 	}
 	if len(cfg.AllowedEmailDomains) != 2 || cfg.AllowedEmailDomains[0] != "example.com" || cfg.AllowedEmailDomains[1] != "niitsuma.net" {
 		t.Fatalf("domains not normalized: %v", cfg.AllowedEmailDomains)
@@ -101,5 +101,51 @@ func TestOIDCConfigDisplayName(t *testing.T) {
 	}
 	if (OIDCConfig{ProviderName: "Google"}).DisplayName() != "Google" {
 		t.Fatal("expected provider name")
+	}
+}
+
+func TestOIDCConfigAutoProvisionForAnyDomainNeedsConfirmation(t *testing.T) {
+	cfg := validOIDC()
+	cfg.AutoProvision = true
+	err := cfg.Validate("https://track.example.com")
+	var validation *OIDCValidationError
+	if !errors.As(err, &validation) || validation.Field != "allowed_email_domains" {
+		t.Fatalf("open provisioning without confirmation must be rejected, got %v", err)
+	}
+	cfg.Enabled = false
+	if err := cfg.Validate(""); err == nil {
+		t.Fatal("a disabled draft must not store unconfirmed open provisioning")
+	}
+	cfg.Enabled = true
+	cfg.AllowAnyEmailDomain = true
+	if err := cfg.Validate("https://track.example.com"); err != nil {
+		t.Fatalf("confirmed open provisioning must save: %v", err)
+	}
+	cfg.AllowAnyEmailDomain = false
+	cfg.AllowedEmailDomains = []string{"example.com"}
+	if err := cfg.Validate("https://track.example.com"); err != nil {
+		t.Fatalf("domain-restricted provisioning must save: %v", err)
+	}
+}
+
+func TestOIDCConfigNormalizeDropsStaleAnyDomainConfirmation(t *testing.T) {
+	restricted := OIDCConfig{AutoProvision: true, AllowAnyEmailDomain: true, AllowedEmailDomains: []string{"example.com"}}.Normalize()
+	if restricted.AllowAnyEmailDomain {
+		t.Fatal("a confirmation must not outlive the open provisioning it confirmed")
+	}
+	manual := OIDCConfig{AllowAnyEmailDomain: true}.Normalize()
+	if manual.AllowAnyEmailDomain {
+		t.Fatal("a confirmation without auto provisioning must be dropped")
+	}
+}
+
+func TestOIDCConfigLoginReady(t *testing.T) {
+	if !validOIDC().LoginReady() {
+		t.Fatal("an enabled, complete configuration must be ready")
+	}
+	disabled := validOIDC()
+	disabled.Enabled = false
+	if disabled.LoginReady() {
+		t.Fatal("a disabled configuration must not offer login")
 	}
 }

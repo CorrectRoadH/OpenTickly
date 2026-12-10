@@ -148,6 +148,8 @@ Docker Compose 从 `.env` 读取以下配置。
 | `OPENTOGGL_POSTGRES_PASSWORD`   | `postgres`  | Postgres 密码（生产必改）                                                                           |
 | `OPENTOGGL_REDIS_PASSWORD`      | `opentoggl` | Redis 密码（生产必改）                                                                              |
 | `OPENTOGGL_TOTP_ENCRYPTION_KEY` |             | 可选的 TOTP 密钥。用 `openssl rand -base64 32` 生成。请随数据库一起备份，避免用户失去账户访问权限。 |
+| `OPENTOGGL_OIDC_ENCRYPTION_KEY` | | 加密 OpenID Connect 客户端密钥。配置单点登录前必须设置。用 `openssl rand -base64 32` 生成，并随数据库一起备份。 |
+| `OPENTOGGL_OIDC_ALLOW_PRIVATE_TARGETS` | `false` | 仅当 OpenID Connect 提供方位于你的私有网络时设为 `true`。默认拒绝位于回环或私有地址的提供方。 |
 
 其他配置（数据库名、用户名、镜像版本、连接地址、数据卷名）都直接写在 `docker-compose.yml` 里，要改就编辑这个文件。
 

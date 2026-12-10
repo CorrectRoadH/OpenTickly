@@ -21,6 +21,7 @@ type StartupConfig struct {
 	Telemetry         TelemetryConfig
 	BrowserSentry     BrowserSentryConfig
 	Webhook           WebhookConfig
+	OIDC              OIDCConfig
 }
 
 // BrowserSentryConfig contains only explicitly public browser settings.
@@ -68,4 +69,14 @@ type TelemetryConfig struct {
 // set OPENTOGGL_WEBHOOK_ALLOW_PRIVATE_TARGETS=true to opt back in.
 type WebhookConfig struct {
 	AllowPrivateTargets bool
+}
+
+// OIDCConfig controls the outbound requests to the instance OpenID Connect
+// provider and the encryption of its client secret. AllowPrivateTargets=false
+// is the safe default (see WebhookConfig); a provider on a private network
+// needs OPENTOGGL_OIDC_ALLOW_PRIVATE_TARGETS=true. EncryptionKey is the
+// OPENTOGGL_OIDC_ENCRYPTION_KEY that seals the client secret at rest.
+type OIDCConfig struct {
+	AllowPrivateTargets bool
+	EncryptionKey       string
 }

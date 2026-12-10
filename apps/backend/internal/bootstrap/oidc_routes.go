@@ -30,8 +30,8 @@ func (handlers *routeHandlers) ssoProviders(ctx *echo.Context) error {
 	if err != nil {
 		return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
 	}
-	provider := webapi.InstanceOidcProvider{Enabled: config.Enabled, LoginPath: instanceadminapplication.OIDCLoginPath}
-	if config.Enabled {
+	provider := webapi.InstanceOidcProvider{Enabled: config.LoginReady(), LoginPath: instanceadminapplication.OIDCLoginPath}
+	if provider.Enabled {
 		provider.ProviderName = config.DisplayName()
 	}
 	return ctx.JSON(http.StatusOK, webapi.SsoProviders{Oidc: provider})
@@ -39,7 +39,7 @@ func (handlers *routeHandlers) ssoProviders(ctx *echo.Context) error {
 
 func (handlers *routeHandlers) oidcLogin(ctx *echo.Context) error {
 	config, err := handlers.oidcConfig.GetOIDCConfig(ctx.Request().Context())
-	if err != nil || !config.Enabled {
+	if err != nil || !config.LoginReady() {
 		return ctx.Redirect(http.StatusFound, oidcLoginErrorRedirect+"configuration_changed")
 	}
 	target, err := handlers.startOIDCFlow(ctx, config)
@@ -70,15 +70,18 @@ func (handlers *routeHandlers) oidcCallback(ctx *echo.Context) error {
 		return fail("verification_failed")
 	}
 	config, err := handlers.oidcConfig.GetOIDCConfig(requestCtx)
-	if err != nil || !config.Enabled || config.Revision != pending.Revision {
+	if err != nil || !config.LoginReady() || config.Revision != pending.Revision {
 		return fail("configuration_changed")
 	}
-	provider, err := handlers.oidcProviders.provider(requestCtx, config.IssuerURL)
+	provider, err := handlers.oidcProviders.forConfig(requestCtx, config)
 	if err != nil {
+		ctx.Logger().Warn("oidc provider discovery failed", "error", err)
 		return fail("unavailable")
 	}
+	// Token exchange and JWKS refreshes must use the hardened client too.
+	providerCtx := handlers.oidcProviders.clientContext(requestCtx)
 	oauth := handlers.oidcOAuthConfig(provider, config, instanceadminapplication.OIDCRedirectURL(handlers.samlBaseURL(ctx)))
-	token, err := oauth.Exchange(oidc.ClientContext(requestCtx, handlers.oidcProviders.client), ctx.QueryParam("code"), oauth2.VerifierOption(pending.PKCEVerifier))
+	token, err := oauth.Exchange(providerCtx, ctx.QueryParam("code"), oauth2.VerifierOption(pending.PKCEVerifier))
 	if err != nil {
 		ctx.Logger().Warn("oidc code exchange failed", "error", err)
 		return fail("verification_failed")
@@ -87,7 +90,8 @@ func (handlers *routeHandlers) oidcCallback(ctx *echo.Context) error {
 	if !ok || rawIDToken == "" {
 		return fail("verification_failed")
 	}
-	idToken, err := provider.Verifier(&oidc.Config{ClientID: config.ClientID}).Verify(requestCtx, rawIDToken)
+	verifier := provider.Verifier(&oidc.Config{ClientID: config.ClientID, SupportedSigningAlgs: oidcSigningAlgorithms})
+	idToken, err := verifier.Verify(providerCtx, rawIDToken)
 	if err != nil || idToken.Nonce != pending.Nonce {
 		return fail("verification_failed")
 	}
@@ -121,6 +125,8 @@ func oidcErrorCode(err error) string {
 		return "email_not_allowed"
 	case errors.Is(err, identityapplication.ErrOIDCEmailUnverified):
 		return "email_unverified"
+	case errors.Is(err, identityapplication.ErrOIDCLinkNotAllowed):
+		return "link_not_allowed"
 	case errors.Is(err, identityapplication.ErrSSOBindingTaken):
 		return "identity_taken"
 	case errors.Is(err, identityapplication.ErrSSOConfigurationChanged):

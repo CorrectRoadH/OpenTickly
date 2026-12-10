@@ -9,8 +9,16 @@ import (
 	"opentoggl/backend/apps/backend/internal/instance-admin/domain"
 )
 
-// ErrOIDCDiscoveryUnavailable is returned when no discoverer was wired.
-var ErrOIDCDiscoveryUnavailable = errors.New("instance-admin: provider discovery is not available")
+var (
+	// ErrOIDCDiscoveryUnavailable is returned when no discoverer was wired.
+	ErrOIDCDiscoveryUnavailable = errors.New("instance-admin: provider discovery is not available")
+	// The discovery failure classes an administrator may be told about. The
+	// discoverer wraps the network cause in one of them; the cause itself is
+	// only logged because it describes the server's own network.
+	ErrOIDCDiscoveryForbiddenTarget  = errors.New("instance-admin: issuer resolves to a network that is not allowed")
+	ErrOIDCDiscoveryInsecureEndpoint = errors.New("instance-admin: provider metadata names an endpoint that is not https")
+	ErrOIDCDiscoveryFailed           = errors.New("instance-admin: provider metadata could not be loaded")
+)
 
 // OIDCConfigUpdate is the write model for the instance OIDC provider. A nil
 // ClientSecret keeps the stored secret; the revision is an optimistic lock.
@@ -23,6 +31,7 @@ type OIDCConfigUpdate struct {
 	ClientSecret        *string
 	AllowedEmailDomains []string
 	AutoProvision       bool
+	AllowAnyEmailDomain bool
 }
 
 // GetOIDCConfig returns the stored provider configuration (secret included; the
@@ -49,6 +58,7 @@ func (s *Service) UpdateOIDCConfig(ctx context.Context, update OIDCConfigUpdate)
 		ClientSecret:        current.ClientSecret,
 		AllowedEmailDomains: update.AllowedEmailDomains,
 		AutoProvision:       update.AutoProvision,
+		AllowAnyEmailDomain: update.AllowAnyEmailDomain,
 		Revision:            update.Revision,
 	}
 	if update.ClientSecret != nil && strings.TrimSpace(*update.ClientSecret) != "" {
@@ -66,7 +76,7 @@ func (s *Service) UpdateOIDCConfig(ctx context.Context, update OIDCConfigUpdate)
 	next.UpdatedAt = s.clock.Now()
 	saved, err := s.oidcConfig.SaveOIDCConfig(ctx, next)
 	if err != nil {
-		if errors.Is(err, domain.ErrOIDCConfigConflict) {
+		if errors.Is(err, domain.ErrOIDCConfigConflict) || errors.Is(err, domain.ErrOIDCConfigInvalid) {
 			return domain.OIDCConfig{}, err
 		}
 		return domain.OIDCConfig{}, fmt.Errorf("instance-admin save oidc config: %w", err)

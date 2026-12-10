@@ -37,6 +37,7 @@ func (h *Handler) UpdateInstanceOidcConfig(ctx *echo.Context) error {
 		ClientSecret:        req.ClientSecret,
 		AllowedEmailDomains: req.AllowedEmailDomains,
 		AutoProvision:       req.AutoProvision,
+		AllowAnyEmailDomain: req.AllowAnyEmailDomain,
 	})
 	var validation *domain.OIDCValidationError
 	switch {
@@ -52,6 +53,8 @@ func (h *Handler) UpdateInstanceOidcConfig(ctx *echo.Context) error {
 
 // TestInstanceOidcConfig runs discovery and always answers 200 with the outcome
 // in the payload, mirroring the SMTP test: reverse proxies replace 5xx bodies.
+// A failure answers with a fixed message per class; the network cause names
+// hosts the server can reach, so it is logged and never returned.
 func (h *Handler) TestInstanceOidcConfig(ctx *echo.Context) error {
 	var req adminapi.OidcDiscoveryRequest
 	if err := ctx.Bind(&req); err != nil || req.IssuerUrl == "" {
@@ -65,7 +68,8 @@ func (h *Handler) TestInstanceOidcConfig(ctx *echo.Context) error {
 		return httperror.New(http.StatusBadRequest, validation.Error()).WithCause(err)
 	}
 	if err != nil {
-		return ctx.JSON(http.StatusOK, adminapi.OidcDiscoveryResult{Ok: false, Message: err.Error()})
+		ctx.Logger().Warn("oidc discovery test failed", "error", err)
+		return ctx.JSON(http.StatusOK, adminapi.OidcDiscoveryResult{Ok: false, Message: oidcDiscoveryFailureMessage(err)})
 	}
 	return ctx.JSON(http.StatusOK, adminapi.OidcDiscoveryResult{
 		Ok:                    true,
@@ -75,6 +79,17 @@ func (h *Handler) TestInstanceOidcConfig(ctx *echo.Context) error {
 		TokenEndpoint:         lo.ToPtr(discovery.TokenEndpoint),
 		JwksUri:               lo.ToPtr(discovery.JWKSURI),
 	})
+}
+
+func oidcDiscoveryFailureMessage(err error) string {
+	switch {
+	case errors.Is(err, application.ErrOIDCDiscoveryForbiddenTarget):
+		return "The issuer resolves to a private or local network address, which is not allowed. A provider on a private network needs OPENTOGGL_OIDC_ALLOW_PRIVATE_TARGETS=true on the server."
+	case errors.Is(err, application.ErrOIDCDiscoveryInsecureEndpoint):
+		return "The provider metadata names an authorization, token or JWKS endpoint that is not an https URL."
+	default:
+		return "Could not load the provider metadata. Check the issuer URL exactly as the provider publishes it, including any trailing slash, and that the server can reach it."
+	}
 }
 
 func (h *Handler) writeOIDCConfig(ctx *echo.Context, cfg domain.OIDCConfig) error {
@@ -91,6 +106,7 @@ func (h *Handler) writeOIDCConfig(ctx *echo.Context, cfg domain.OIDCConfig) erro
 		ClientSecretConfigured: cfg.ClientSecret != "",
 		AllowedEmailDomains:    lo.Ternary(cfg.AllowedEmailDomains == nil, []string{}, cfg.AllowedEmailDomains),
 		AutoProvision:          cfg.AutoProvision,
+		AllowAnyEmailDomain:    cfg.AllowAnyEmailDomain,
 		RedirectUrl:            application.OIDCRedirectURL(instance.SiteURL),
 		LoginUrl:               application.OIDCLoginPath,
 		SiteUrlConfigured:      instance.SiteURL != "",

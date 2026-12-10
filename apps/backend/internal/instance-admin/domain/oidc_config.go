@@ -11,6 +11,9 @@ import (
 var (
 	ErrOIDCConfigInvalid  = errors.New("invalid OpenID Connect configuration")
 	ErrOIDCConfigConflict = errors.New("OpenID Connect configuration was changed by someone else")
+	// ErrOIDCSecretKeyUnavailable means a client secret is stored but
+	// OPENTOGGL_OIDC_ENCRYPTION_KEY is missing or is not the key that sealed it.
+	ErrOIDCSecretKeyUnavailable = errors.New("OPENTOGGL_OIDC_ENCRYPTION_KEY is missing or cannot decrypt the stored OpenID Connect client secret")
 )
 
 const maxOIDCProviderNameLength = 64
@@ -25,6 +28,9 @@ type OIDCConfig struct {
 	ClientSecret        string
 	AllowedEmailDomains []string
 	AutoProvision       bool
+	// AllowAnyEmailDomain is the administrator's explicit confirmation that
+	// AutoProvision with no domain allow-list is intended.
+	AllowAnyEmailDomain bool
 	Revision            int64
 	UpdatedAt           time.Time
 }
@@ -41,14 +47,28 @@ func (e *OIDCValidationError) Error() string {
 
 func (e *OIDCValidationError) Unwrap() error { return ErrOIDCConfigInvalid }
 
-// Normalize trims every text field and lower-cases the email domains.
+// Normalize trims every text field and lower-cases the email domains. The
+// issuer keeps a trailing slash: OpenID Connect compares issuers as exact
+// strings and some providers publish one that ends with "/".
 func (c OIDCConfig) Normalize() OIDCConfig {
 	c.ProviderName = strings.TrimSpace(c.ProviderName)
-	c.IssuerURL = strings.TrimRight(strings.TrimSpace(c.IssuerURL), "/")
+	c.IssuerURL = strings.TrimSpace(c.IssuerURL)
 	c.ClientID = strings.TrimSpace(c.ClientID)
 	c.ClientSecret = strings.TrimSpace(c.ClientSecret)
 	c.AllowedEmailDomains = NormalizeEmailDomains(c.AllowedEmailDomains)
+	c.AllowAnyEmailDomain = c.AllowAnyEmailDomain && c.provisionsAnyEmailDomain()
 	return c
+}
+
+// provisionsAnyEmailDomain is true when every user of the provider could
+// create an account here.
+func (c OIDCConfig) provisionsAnyEmailDomain() bool {
+	return c.AutoProvision && len(c.AllowedEmailDomains) == 0
+}
+
+// LoginReady reports whether the login page may offer this provider.
+func (c OIDCConfig) LoginReady() bool {
+	return c.Enabled && c.IssuerURL != "" && c.ClientID != "" && c.ClientSecret != ""
 }
 
 // NormalizeEmailDomains lower-cases, trims, drops empties and duplicates.
@@ -86,6 +106,9 @@ func (c OIDCConfig) Validate(siteURL string) error {
 		if err := validateHTTPSURL(c.IssuerURL); err != nil {
 			return &OIDCValidationError{Field: "issuer_url", Reason: err.Error()}
 		}
+	}
+	if c.provisionsAnyEmailDomain() && !c.AllowAnyEmailDomain {
+		return &OIDCValidationError{Field: "allowed_email_domains", Reason: "add at least one domain, or confirm that any user of the provider may create an account"}
 	}
 	if !c.Enabled {
 		return nil

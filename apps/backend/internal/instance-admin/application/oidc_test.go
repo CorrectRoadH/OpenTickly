@@ -56,7 +56,7 @@ func TestUpdateOIDCConfigKeepsSecretWhenOmitted(t *testing.T) {
 	if err != nil {
 		t.Fatalf("update: %v", err)
 	}
-	if saved.ClientSecret != "stored" || saved.Revision != 2 || saved.IssuerURL != "https://accounts.google.com" {
+	if saved.ClientSecret != "stored" || saved.Revision != 2 || saved.IssuerURL != "https://accounts.google.com/" {
 		t.Fatalf("unexpected saved config: %+v", saved)
 	}
 	if len(saved.AllowedEmailDomains) != 1 || saved.AllowedEmailDomains[0] != "example.com" {
@@ -101,5 +101,23 @@ func TestOIDCRedirectURL(t *testing.T) {
 	}
 	if OIDCRedirectURL("") != "" {
 		t.Fatal("empty site url must yield empty redirect")
+	}
+}
+
+func TestUpdateOIDCConfigOpenProvisioningNeedsConfirmation(t *testing.T) {
+	store := &memOIDCStore{cfg: domain.OIDCConfig{ClientSecret: "stored", Revision: 1}}
+	service := newOIDCService(t, store, "https://track.example.com")
+	update := OIDCConfigUpdate{Revision: 1, Enabled: true, IssuerURL: "https://accounts.google.com", ClientID: "cid", AutoProvision: true}
+
+	_, err := service.UpdateOIDCConfig(context.Background(), update)
+	var validation *domain.OIDCValidationError
+	if !errors.As(err, &validation) || validation.Field != "allowed_email_domains" || store.saved != 0 {
+		t.Fatalf("open provisioning must be rejected and not saved, got %v saved=%d", err, store.saved)
+	}
+
+	update.AllowAnyEmailDomain = true
+	saved, err := service.UpdateOIDCConfig(context.Background(), update)
+	if err != nil || !saved.AllowAnyEmailDomain {
+		t.Fatalf("confirmed open provisioning must save: %+v %v", saved, err)
 	}
 }

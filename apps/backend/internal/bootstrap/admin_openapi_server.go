@@ -20,7 +20,7 @@ import (
 )
 
 func newAdminRoutes(handlers *routeHandlers) (httpapp.RouteRegistrar, error) {
-	store := instanceadminpostgres.NewStore(handlers.pool)
+	store := instanceadminpostgres.NewStore(handlers.pool).WithOIDCSecretBox(handlers.platformHandles.OIDC.SecretBox)
 	userCreator := &identityUserCreator{
 		identityApp: handlers.identityApp,
 		pool:        handlers.pool,

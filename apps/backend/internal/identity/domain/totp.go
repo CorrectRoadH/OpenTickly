@@ -1,17 +1,15 @@
 package domain
 
 import (
-	"crypto/aes"
-	"crypto/cipher"
 	"crypto/rand"
 	"crypto/sha256"
-	"encoding/base64"
 	"encoding/hex"
-	"errors"
 	"strconv"
 	"strings"
 	"time"
 	"unicode"
+
+	"opentoggl/backend/apps/backend/internal/secretbox"
 
 	"github.com/pquerna/otp"
 	"github.com/pquerna/otp/totp"
@@ -19,44 +17,25 @@ import (
 
 const totpPeriod = 30
 
+// TOTPSecretBox encrypts a TOTP secret bound to the user that owns it.
 type TOTPSecretBox struct {
-	aead cipher.AEAD
+	box *secretbox.Box
 }
 
 func NewTOTPSecretBox(encoded string) (*TOTPSecretBox, error) {
-	if encoded == "" {
-		return nil, nil
-	}
-	key, err := base64.StdEncoding.Strict().DecodeString(encoded)
-	if err != nil || len(key) != 32 || base64.StdEncoding.EncodeToString(key) != encoded {
-		return nil, errors.New("OPENTOGGL_TOTP_ENCRYPTION_KEY must be standard base64 encoding of 32 bytes")
-	}
-	block, err := aes.NewCipher(key)
-	if err != nil {
+	box, err := secretbox.New("OPENTOGGL_TOTP_ENCRYPTION_KEY", encoded)
+	if err != nil || box == nil {
 		return nil, err
 	}
-	aead, err := cipher.NewGCM(block)
-	if err != nil {
-		return nil, err
-	}
-	return &TOTPSecretBox{aead: aead}, nil
+	return &TOTPSecretBox{box: box}, nil
 }
 
 func (box *TOTPSecretBox) Seal(userID int64, secret string) ([]byte, error) {
-	nonce := make([]byte, box.aead.NonceSize())
-	if _, err := rand.Read(nonce); err != nil {
-		return nil, err
-	}
-	return box.aead.Seal(nonce, nonce, []byte(secret), []byte(strconv.FormatInt(userID, 10))), nil
+	return box.box.Seal(secret, strconv.FormatInt(userID, 10))
 }
 
 func (box *TOTPSecretBox) Open(userID int64, ciphertext []byte) (string, error) {
-	n := box.aead.NonceSize()
-	if len(ciphertext) < n {
-		return "", errors.New("invalid encrypted TOTP secret")
-	}
-	plaintext, err := box.aead.Open(nil, ciphertext[:n], ciphertext[n:], []byte(strconv.FormatInt(userID, 10)))
-	return string(plaintext), err
+	return box.box.Open(ciphertext, strconv.FormatInt(userID, 10))
 }
 
 func NewTOTPKey(email string) (*otp.Key, error) {

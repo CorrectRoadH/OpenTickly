@@ -150,6 +150,8 @@ Docker Compose lee estas opciones de `.env`.
 | `OPENTOGGL_POSTGRES_PASSWORD`   | `postgres`  | Contraseña de Postgres (cámbiala en producción)                                                                                                     |
 | `OPENTOGGL_REDIS_PASSWORD`      | `opentoggl` | Contraseña de Redis (cámbiala en producción)                                                                                                        |
 | `OPENTOGGL_TOTP_ENCRYPTION_KEY` |             | Clave TOTP opcional. Genérala con `openssl rand -base64 32`. Guárdala con la copia de seguridad de la base de datos para evitar bloquear el acceso. |
+| `OPENTOGGL_OIDC_ENCRYPTION_KEY` | | Cifra el secreto de cliente de OpenID Connect. Es obligatoria para configurar el inicio de sesión único. Genérala con `openssl rand -base64 32` y guárdala con la copia de seguridad de la base de datos. |
+| `OPENTOGGL_OIDC_ALLOW_PRIVATE_TARGETS` | `false` | Usa `true` solo si el proveedor de OpenID Connect está en tu red privada. De forma predeterminada se rechazan los proveedores en direcciones locales o privadas. |
 
 Todo lo demás (nombre de la base de datos, usuario, versiones de las imágenes, cadenas de conexión, nombres de los volúmenes) está definido directamente en el `docker-compose.yml`. Si quieres cambiarlo, edita el archivo.
 

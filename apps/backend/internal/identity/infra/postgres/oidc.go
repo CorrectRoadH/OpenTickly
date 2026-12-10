@@ -48,16 +48,26 @@ func (repo *OIDCRepository) Login(ctx context.Context, input application.OIDCLog
 
 // linkOrProvision resolves a never-seen subject. The application already
 // decided whether the verified email may link (AllowEmailLink) and whether a
-// missing account may be created (NewUser); the transaction only applies them.
+// missing account may be created (NewUser); the transaction applies them, and
+// refuses to link an instance administrator or an account with TOTP enabled.
 func (repo *OIDCRepository) linkOrProvision(ctx context.Context, tx pgx.Tx, input application.OIDCLoginWrite, result *application.OIDCStoredLogin) (int64, error) {
 	if !input.AllowEmailLink {
 		return 0, application.ErrOIDCAccountNotFound
 	}
 	identity := input.Identity
 	var userID int64
-	err := tx.QueryRow(ctx, `SELECT id FROM identity_users WHERE lower(email)=lower($1) AND state <> 'deleted' FOR UPDATE`, identity.Email).Scan(&userID)
+	var protected bool
+	err := tx.QueryRow(ctx, `
+		SELECT u.id, u.is_instance_admin OR EXISTS (
+			SELECT 1 FROM identity_user_totp t WHERE t.user_id = u.id AND t.enabled_at IS NOT NULL)
+		FROM identity_users u
+		WHERE lower(u.email)=lower($1) AND u.state <> 'deleted'
+		FOR UPDATE OF u`, identity.Email).Scan(&userID, &protected)
 	switch {
 	case err == nil:
+		if protected {
+			return 0, application.ErrOIDCLinkNotAllowed
+		}
 		if err := insertOIDCBinding(ctx, tx, identity, userID); err != nil {
 			return 0, err
 		}

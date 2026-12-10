@@ -1,7 +1,6 @@
 package bootstrap
 
 import (
-	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"crypto/subtle"
@@ -10,7 +9,6 @@ import (
 	"errors"
 	"net/http"
 	"strings"
-	"sync"
 	"time"
 
 	instanceadminapplication "opentoggl/backend/apps/backend/internal/instance-admin/application"
@@ -40,57 +38,6 @@ type oidcPendingLogin struct {
 
 func oidcStateKey(state string) string { return "oidc:login:" + state }
 
-// oidcProviderCache memoises go-oidc providers per issuer so JWKS and metadata
-// are fetched once, not on every login. It also serves the admin discovery test.
-type oidcProviderCache struct {
-	mu        sync.Mutex
-	providers map[string]*oidc.Provider
-	client    *http.Client
-}
-
-func newOIDCProviderCache() *oidcProviderCache {
-	return &oidcProviderCache{
-		providers: map[string]*oidc.Provider{},
-		client:    &http.Client{Timeout: 10 * time.Second},
-	}
-}
-
-func (cache *oidcProviderCache) provider(ctx context.Context, issuer string) (*oidc.Provider, error) {
-	cache.mu.Lock()
-	defer cache.mu.Unlock()
-	if provider, ok := cache.providers[issuer]; ok {
-		return provider, nil
-	}
-	provider, err := oidc.NewProvider(oidc.ClientContext(ctx, cache.client), issuer)
-	if err != nil {
-		return nil, err
-	}
-	cache.providers[issuer] = provider
-	return provider, nil
-}
-
-// Discover implements instanceadminapplication.OIDCDiscoverer without caching
-// so a corrected issuer is re-fetched on every admin test.
-func (cache *oidcProviderCache) Discover(ctx context.Context, issuer string) (instanceadminapplication.OIDCDiscovery, error) {
-	provider, err := oidc.NewProvider(oidc.ClientContext(ctx, cache.client), issuer)
-	if err != nil {
-		return instanceadminapplication.OIDCDiscovery{}, err
-	}
-	var claims struct {
-		Issuer  string `json:"issuer"`
-		AuthURL string `json:"authorization_endpoint"`
-		Token   string `json:"token_endpoint"`
-		JWKS    string `json:"jwks_uri"`
-	}
-	if err := provider.Claims(&claims); err != nil {
-		return instanceadminapplication.OIDCDiscovery{}, err
-	}
-	if claims.AuthURL == "" || claims.Token == "" || claims.JWKS == "" {
-		return instanceadminapplication.OIDCDiscovery{}, errors.New("provider metadata is missing the authorization, token or jwks endpoint")
-	}
-	return instanceadminapplication.OIDCDiscovery{Issuer: claims.Issuer, AuthorizationEndpoint: claims.AuthURL, TokenEndpoint: claims.Token, JWKSURI: claims.JWKS}, nil
-}
-
 func (handlers *routeHandlers) oidcOAuthConfig(provider *oidc.Provider, config instanceadmindomain.OIDCConfig, redirectURL string) oauth2.Config {
 	return oauth2.Config{
 		ClientID:     config.ClientID,
@@ -110,7 +57,7 @@ func (handlers *routeHandlers) startOIDCFlow(ctx *echo.Context, config instancea
 	if !strings.HasPrefix(redirectURL, "https://") {
 		return "", errors.New("site url must be https")
 	}
-	provider, err := handlers.oidcProviders.provider(ctx.Request().Context(), config.IssuerURL)
+	provider, err := handlers.oidcProviders.forConfig(ctx.Request().Context(), config)
 	if err != nil {
 		return "", err
 	}
@@ -136,8 +83,10 @@ func (handlers *routeHandlers) startOIDCFlow(ctx *echo.Context, config instancea
 	return oauth.AuthCodeURL(state, oidc.Nonce(nonce), oauth2.S256ChallengeOption(verifier)), nil
 }
 
-// consumeOIDCFlow validates the callback's state against the browser cookie and
-// atomically consumes the Redis entry so a code can be exchanged only once.
+// consumeOIDCFlow binds the callback to the browser that started the login and
+// then consumes the state so a code can be exchanged only once. The browser
+// check reads without consuming: a callback that lacks the starting browser's
+// cookie must not burn that browser's in-flight login.
 func (handlers *routeHandlers) consumeOIDCFlow(ctx *echo.Context) (oidcPendingLogin, error) {
 	var pending oidcPendingLogin
 	state := ctx.QueryParam("state")
@@ -148,15 +97,22 @@ func (handlers *routeHandlers) consumeOIDCFlow(ctx *echo.Context) (oidcPendingLo
 	if err != nil || len(cookie.Value) != 64 {
 		return pending, errors.New("missing OIDC browser binding")
 	}
-	found, err := handlers.platformHandles.Cache.Consume(ctx.Request().Context(), oidcStateKey(state), &pending)
+	requestCtx := ctx.Request().Context()
+	found, err := handlers.platformHandles.Cache.Get(requestCtx, oidcStateKey(state), &pending)
+	if err != nil {
+		return pending, err
+	}
+	if !found || subtle.ConstantTimeCompare([]byte(pending.BrowserHash), []byte(samlBrowserHash(cookie.Value))) != 1 {
+		return pending, errors.New("OIDC browser binding mismatch")
+	}
+	// The read above only validates the browser. GETDEL is the authoritative,
+	// atomic consume; a concurrent callback must fail even if both reads hit.
+	found, err = handlers.platformHandles.Cache.Consume(requestCtx, oidcStateKey(state), &pending)
 	if err != nil {
 		return pending, err
 	}
 	if !found {
-		return pending, errors.New("OIDC state expired or already consumed")
-	}
-	if subtle.ConstantTimeCompare([]byte(pending.BrowserHash), []byte(samlBrowserHash(cookie.Value))) != 1 {
-		return pending, errors.New("OIDC browser binding mismatch")
+		return pending, errors.New("OIDC state already consumed")
 	}
 	setOIDCBrowserCookie(ctx, "", -1)
 	return pending, nil

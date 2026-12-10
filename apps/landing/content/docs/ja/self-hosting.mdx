@@ -150,6 +150,8 @@ Docker Compose は次の設定を `.env` から読み込みます。
 | `OPENTOGGL_POSTGRES_PASSWORD`   | `postgres`   | Postgres のパスワード（本番では必ず変更）                                                                                                                    |
 | `OPENTOGGL_REDIS_PASSWORD`      | `opentoggl`  | Redis のパスワード（本番では必ず変更）                                                                                                                       |
 | `OPENTOGGL_TOTP_ENCRYPTION_KEY` |              | オプションの TOTP キー。`openssl rand -base64 32` で生成します。アカウントにアクセスできなくなるのを防ぐため、データベースと一緒にバックアップしてください。 |
+| `OPENTOGGL_OIDC_ENCRYPTION_KEY` | | OpenID Connect のクライアントシークレットを暗号化します。シングルサインオンを設定する前に必要です。`openssl rand -base64 32` で生成し、データベースと一緒にバックアップしてください。 |
+| `OPENTOGGL_OIDC_ALLOW_PRIVATE_TARGETS` | `false` | OpenID Connect プロバイダーがプライベートネットワーク上にある場合のみ `true` に設定します。既定では、ループバックやプライベートアドレスのプロバイダーは拒否されます。 |
 
 それ以外（データベース名、ユーザー、イメージタグ、接続文字列、ボリューム名）は `docker-compose.yml` に直接書いてあります。変えたい場合はファイルを編集してください。
 

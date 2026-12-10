@@ -868,6 +868,10 @@
           "auto_provision": {
             "type": "boolean"
           },
+          "allow_any_email_domain": {
+            "type": "boolean",
+            "description": "Explicit confirmation that `auto_provision` with an empty `allowed_email_domains` is intended."
+          },
           "redirect_url": {
             "type": "string",
             "description": "`{site_url}/auth/oidc/callback`; empty until a Site URL is configured."
@@ -892,6 +896,7 @@
           "client_secret_configured",
           "allowed_email_domains",
           "auto_provision",
+          "allow_any_email_domain",
           "redirect_url",
           "login_url",
           "site_url_configured",
@@ -931,6 +936,10 @@
           },
           "auto_provision": {
             "type": "boolean"
+          },
+          "allow_any_email_domain": {
+            "type": "boolean",
+            "description": "Required to be true to save `auto_provision` with an empty `allowed_email_domains`; otherwise the save is rejected with 400."
           }
         },
         "required": [
@@ -940,7 +949,8 @@
           "issuer_url",
           "client_id",
           "allowed_email_domains",
-          "auto_provision"
+          "auto_provision",
+          "allow_any_email_domain"
         ]
       },
       "OidcDiscoveryRequest": {

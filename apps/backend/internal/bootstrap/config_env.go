@@ -41,6 +41,8 @@ func ConfigFromEnvironment(getEnv func(string) string) (Config, error) {
 	applyIntOverride(&cfg.Governance.AuditLogRetentionDays, getEnv("OPENTOGGL_AUDIT_LOG_RETENTION_DAYS"))
 	applyBoolOverride(&cfg.Telemetry.Enabled, getEnv("OPENTOGGL_TELEMETRY"))
 	applyBoolOverride(&cfg.Webhook.AllowPrivateTargets, getEnv("OPENTOGGL_WEBHOOK_ALLOW_PRIVATE_TARGETS"))
+	applyBoolOverride(&cfg.OIDC.AllowPrivateTargets, getEnv("OPENTOGGL_OIDC_ALLOW_PRIVATE_TARGETS"))
+	cfg.OIDC.EncryptionKey = getEnv("OPENTOGGL_OIDC_ENCRYPTION_KEY")
 
 	cfg.Sentry.DSN = getEnv("SENTRY_DSN")
 	cfg.Sentry.Environment = getEnv("SENTRY_ENVIRONMENT")
