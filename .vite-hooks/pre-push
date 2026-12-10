@@ -1,26 +1,57 @@
 #!/bin/sh
-# Pre-push hook: type-check the committed code, not the working directory.
-# Stashes uncommitted changes so the build runs against what will actually be pushed.
+# Pre-push hook: build the commits being pushed, never the working directory.
+#
+# Each pushed local sha is exported with `git archive` into a temp dir and
+# checked there. The working tree, index and stash are never touched, so
+# concurrent agents/editors can keep writing files while this runs.
+#
+# Escape hatch: OPENTICKLY_SKIP_PREPUSH=1 git push   (or `git push --no-verify`)
 
-set -e
+set -eu
 
-echo "pre-push: type-checking committed code..."
-
-# Check if there are uncommitted changes (staged or unstaged)
-if ! git diff --quiet HEAD 2>/dev/null || ! git diff --cached --quiet 2>/dev/null; then
-  STASHED=true
-  git stash push --include-untracked --quiet -m "pre-push-hook-stash"
-else
-  STASHED=false
+if [ "${OPENTICKLY_SKIP_PREPUSH:-}" = "1" ]; then
+  echo "pre-push: skipped (OPENTICKLY_SKIP_PREPUSH=1)"
+  exit 0
 fi
 
-restore_stash() {
-  if [ "$STASHED" = true ]; then
-    git stash pop --quiet 2>/dev/null || true
-  fi
-}
+ZERO=0000000000000000000000000000000000000000
 
-# Restore working directory on exit (success or failure)
-trap restore_stash EXIT
+# Collect unique local shas to push (skip deletions and non-commit objects such as tags of tags).
+SHAS=""
+while read -r local_ref local_sha _remote_ref _remote_sha; do
+  [ -n "${local_sha:-}" ] || continue
+  [ "$local_sha" = "$ZERO" ] && continue
+  case "$local_ref" in refs/tags/*) continue ;; esac
+  git cat-file -e "${local_sha}^{commit}" 2>/dev/null || continue
+  case " $SHAS " in *" $local_sha "*) continue ;; esac
+  SHAS="$SHAS $local_sha"
+done
 
-vp run website#build
+if [ -z "$SHAS" ]; then
+  echo "pre-push: nothing to check (deletion or tag-only push)"
+  exit 0
+fi
+
+TMP_ROOT=$(mktemp -d "${TMPDIR:-/tmp}/opentickly-prepush.XXXXXX")
+trap 'rm -rf "$TMP_ROOT"' EXIT INT TERM
+
+for sha in $SHAS; do
+  dir="$TMP_ROOT/$sha"
+  mkdir -p "$dir"
+  echo "pre-push: checking $sha in a clean export (working tree untouched)..."
+  git archive "$sha" | tar -x -C "$dir"
+
+  (
+    cd "$dir"
+    vp install --frozen-lockfile --offline || {
+      echo "pre-push: offline install failed, retrying online..."
+      vp install --frozen-lockfile
+    }
+    vp run website#build
+  ) || {
+    echo "pre-push: FAILED for $sha (fix it, or bypass with OPENTICKLY_SKIP_PREPUSH=1 / --no-verify)" >&2
+    exit 1
+  }
+done
+
+echo "pre-push: OK"
