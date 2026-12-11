@@ -18,10 +18,10 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "2.0.0-rc.9",
-    "@cloudflare/workers-types": "^5.20261203.1",
+    "@cloudflare/vite-plugin": "2.0.0-rc.10",
+    "@cloudflare/workers-types": "^5.20261207.1",
     "@types/node": "catalog:",
-    "cf": "1.0.0-rc.7",
+    "cf": "1.0.0-rc.9",
     "gray-matter": "^4.0.3",
     "typescript": "catalog:",
     "vite-plus": "catalog:"
