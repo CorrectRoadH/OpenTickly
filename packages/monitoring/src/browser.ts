@@ -8,6 +8,19 @@ import { envelopePrivacy } from "./envelope.ts";
 import * as Sentry from "@sentry/react";
 import { privacyOptions, telemetryConfig } from "./policy.ts";
 
+const benignBrowserError =
+  /^ResizeObserver loop (?:limit exceeded|completed with undelivered notifications)\.?$/;
+
+function isBenignBrowserError(event: Sentry.ErrorEvent): boolean {
+  const values = event.exception?.values;
+  if (values && values.length > 0) {
+    return values.every(
+      (item) => typeof item.value === "string" && benignBrowserError.test(item.value),
+    );
+  }
+  return typeof event.message === "string" && benignBrowserError.test(event.message);
+}
+
 export function initBrowser(
   component: "landing" | "web",
   input: unknown,
@@ -28,8 +41,10 @@ export function initBrowser(
   const targets = browserTargets(component, location.origin);
   try {
     installHeaderBoundary(globalThis, targets, location.origin, config);
+    const privacy = privacyOptions(component, config, profiling);
     Sentry.init({
-      ...privacyOptions(component, config, profiling),
+      ...privacy,
+      beforeSend: (event) => (isBenignBrowserError(event) ? null : privacy.beforeSend(event)),
       transport: options.transport,
       profileLifecycle: "trace",
       profileSessionSampleRate: profiling ? (options.profileSessionSampleRate ?? 0.1) : 0,

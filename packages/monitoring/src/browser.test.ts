@@ -155,4 +155,34 @@ describe("browser SDK", () => {
     expect(spans.every((span) => span.attributes.component?.value === "web")).toBe(true);
     expect(spans[0].trace_id).toBe(spans[1].trace_id);
   });
+  it("drops benign ResizeObserver loop notifications while forwarding real errors", async () => {
+    const envelopes: Envelope[] = [];
+    initBrowser(
+      "landing",
+      config,
+      { hostname: "opentickly.com", origin: "https://opentickly.com" },
+      {
+        profiling: false,
+        tracesSampleRate: 0,
+        transport: () => ({
+          send: async (envelope) => {
+            envelopes.push(envelope);
+            return { statusCode: 200 };
+          },
+          flush: async () => true,
+        }),
+      },
+    );
+    Sentry.captureException(
+      new Error("ResizeObserver loop completed with undelivered notifications."),
+    );
+    Sentry.captureException(new Error("ResizeObserver loop limit exceeded"));
+    Sentry.captureException(new Error("Real landing failure"));
+    await Sentry.flush(2000);
+    const errors = envelopes.flatMap((envelope) =>
+      envelope[1].filter(([item]) => item.type === "event"),
+    );
+    expect(errors).toHaveLength(1);
+    expect(JSON.stringify(errors[0])).toContain("Real landing failure");
+  });
 });
