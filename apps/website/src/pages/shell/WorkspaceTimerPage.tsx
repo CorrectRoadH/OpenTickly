@@ -43,6 +43,7 @@ import { useTimerViewStore } from "../../features/tracking/store/timer-view-stor
 import { useWeekNavigation } from "../../features/tracking/useWeekNavigation.ts";
 import { normalizeProjects, normalizeTags } from "../../features/tracking/useWorkspaceData.ts";
 import { TimerComposerBar } from "../../features/tracking/TimerComposerBar.tsx";
+import { TimerHeaderControls } from "../../features/tracking/TimerHeaderControls.tsx";
 import { TimerHeaderStats, ProjectFilterStrip } from "../../features/tracking/TimerHeaderStats.tsx";
 import { ConnectedListView } from "../../features/tracking/ConnectedListView.tsx";
 import { ConnectedCalendarView } from "../../features/tracking/ConnectedCalendarView.tsx";
@@ -85,11 +86,9 @@ export function WorkspaceTimerPage({
   const [displaySettings, setDisplaySettings] = useState<DisplaySettings>(() =>
     readDisplaySettings(),
   );
-  const [hideSecondaryHeaderLabels, setHideSecondaryHeaderLabels] = useState(false);
   const [deleteToast, setDeleteToast] = useState<DeletedEntrySnapshot | null>(null);
   const deleteToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const headerRef = useRef<HTMLElement | null>(null);
-  const headerControlsRef = useRef<HTMLDivElement | null>(null);
 
   // View state from Zustand — the only data subscriptions in WTP
   const view = useTimerViewStore((s) => s.view);
@@ -176,34 +175,6 @@ export function WorkspaceTimerPage({
     };
   }, []);
 
-  // Header density observer
-  useEffect(() => {
-    const node = headerControlsRef.current;
-    if (!node || typeof ResizeObserver === "undefined") return;
-
-    let frameId = 0;
-    const syncHeaderDensity = () => {
-      cancelAnimationFrame(frameId);
-      frameId = requestAnimationFrame(() => {
-        const shouldHideLabels = node.scrollWidth > node.clientWidth;
-        setHideSecondaryHeaderLabels((current) =>
-          current === shouldHideLabels ? current : shouldHideLabels,
-        );
-      });
-    };
-
-    syncHeaderDensity();
-    const observer = new ResizeObserver(syncHeaderDensity);
-    observer.observe(node);
-    window.addEventListener("resize", syncHeaderDensity);
-
-    return () => {
-      cancelAnimationFrame(frameId);
-      observer.disconnect();
-      window.removeEventListener("resize", syncHeaderDensity);
-    };
-  }, [view, calendarSubview]);
-
   const onShortcutsToggle = () => {
     setShortcutsOpen((prev) => !prev);
   };
@@ -224,7 +195,7 @@ export function WorkspaceTimerPage({
         />
 
         <div className="px-5 pb-4 pt-4">
-          <div className="flex items-center gap-4" ref={headerControlsRef}>
+          <TimerHeaderControls>
             <TimerRangePicker
               beginningOfWeek={beginningOfWeek}
               calendarSubview={calendarSubview}
@@ -236,7 +207,7 @@ export function WorkspaceTimerPage({
               setView={setView}
               view={view}
             />
-            <TimerHeaderStats hideLabel={hideSecondaryHeaderLabels} />
+            <TimerHeaderStats />
             <div className="ml-auto flex items-center gap-3">
               {view === "calendar" ? (
                 <CalendarSubviewSelect
@@ -283,7 +254,7 @@ export function WorkspaceTimerPage({
                 onClick={() => setSidebarOpen((prev) => !prev)}
               />
             </div>
-          </div>
+          </TimerHeaderControls>
           <ProjectFilterStrip />
         </div>
       </header>

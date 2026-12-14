@@ -13,9 +13,11 @@ describe("overview header compaction", () => {
   });
 
   it("can visually hide summary labels while keeping the value visible", () => {
-    render(<SummaryStat hideLabel label="Week total" value="30:14:53 h" />);
+    render(<SummaryStat label="Week total" value="30:14:53 h" />);
 
-    expect(screen.getByText("Week total").className).toContain("sr-only");
+    expect(screen.getByText("Week total").className).toContain(
+      "group-data-[compact]/timer-controls:sr-only",
+    );
     expect(screen.getByText("30:14:53 h")).toBeTruthy();
   });
 });

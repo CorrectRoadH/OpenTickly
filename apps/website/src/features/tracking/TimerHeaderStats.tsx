@@ -12,7 +12,7 @@ import { useTimeEntryViews } from "./useTimeEntryViews.ts";
  * Self-contained header stats: today total, week total, and project filter strip.
  * Subscribes to useTimeEntryViews internally so the parent doesn't need to.
  */
-export function TimerHeaderStats({ hideLabel }: { hideLabel: boolean }): ReactElement {
+export function TimerHeaderStats(): ReactElement {
   const { t } = useTranslation("tracking");
   const { durationFormat } = useUserPreferences();
   const { workspaceId, timezone } = useWorkspaceData();
@@ -23,7 +23,6 @@ export function TimerHeaderStats({ hideLabel }: { hideLabel: boolean }): ReactEl
     <>
       {view === "list" ? (
         <SummaryStat
-          hideLabel={hideLabel}
           label={t("todayTotal")}
           value={
             views.todayTotalSeconds > 0
@@ -33,7 +32,6 @@ export function TimerHeaderStats({ hideLabel }: { hideLabel: boolean }): ReactEl
         />
       ) : null}
       <SummaryStat
-        hideLabel={hideLabel}
         label={t("weekTotal")}
         value={formatClockDuration(views.weekTotalSeconds, durationFormat)}
       />
