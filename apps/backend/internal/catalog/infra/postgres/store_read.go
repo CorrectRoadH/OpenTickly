@@ -294,6 +294,14 @@ var projectUserRateJoins = fmt.Sprintf(`
 	) member_cost on true
 `, catalogapplication.EncodeProjectUserID(1, 0))
 
+func visibleProjectPredicate(userArg int) string {
+	return fmt.Sprintf(`(not p.is_private
+			or exists (select 1 from catalog_project_users pu where pu.project_id = p.id and pu.user_id = $%d)
+			or exists (select 1 from catalog_project_groups pg
+				join catalog_group_members gm on gm.group_id = pg.group_id
+				where pg.project_id = p.id and gm.user_id = $%d))`, userArg, userArg)
+}
+
 func (store *Store) ListProjectUsers(
 	ctx context.Context,
 	workspaceID int64,
@@ -304,6 +312,10 @@ func (store *Store) ListProjectUsers(
 	if len(filter.ProjectIDs) > 0 {
 		args = append(args, filter.ProjectIDs)
 		where = append(where, fmt.Sprintf("pu.project_id = any($%d)", len(args)))
+	}
+	if filter.VisibleToUserID != nil {
+		args = append(args, *filter.VisibleToUserID)
+		where = append(where, visibleProjectPredicate(len(args)))
 	}
 
 	rows, err := store.pool.Query(
@@ -376,12 +388,7 @@ func (store *Store) ListProjects(
 	}
 	if filter.VisibleToUserID != nil {
 		args = append(args, *filter.VisibleToUserID)
-		userArg := len(args)
-		where = append(where, fmt.Sprintf(`(not p.is_private
-			or exists (select 1 from catalog_project_users pu where pu.project_id = p.id and pu.user_id = $%d)
-			or exists (select 1 from catalog_project_groups pg
-				join catalog_group_members gm on gm.group_id = pg.group_id
-				where pg.project_id = p.id and gm.user_id = $%d))`, userArg, userArg))
+		where = append(where, visibleProjectPredicate(len(args)))
 	}
 	if filter.Active != nil {
 		args = append(args, *filter.Active)

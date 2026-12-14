@@ -1,6 +1,7 @@
 package publicapi
 
 import (
+	"errors"
 	"net/http"
 
 	publictrackapi "opentoggl/backend/apps/backend/internal/http/generated/publictrack"
@@ -57,20 +58,14 @@ func (handler *Handler) DeleteOrganizationUsersLeave(ctx *echo.Context) error {
 		return err
 	}
 
-	// Remove the user from all workspaces in the organization.
-	for _, workspaceID := range organization.WorkspaceIDs {
-		members, memberErr := handler.membership.ListWorkspaceMembers(ctx.Request().Context(), int64(workspaceID), requester.ID)
-		if memberErr != nil {
-			continue
-		}
-		for _, member := range members {
-			if member.UserID != nil && *member.UserID == requester.ID {
-				if _, remErr := handler.membership.RemoveWorkspaceMember(ctx.Request().Context(), int64(workspaceID), member.ID, requester.ID); remErr != nil {
-					continue
-				}
-				return ctx.JSON(http.StatusOK, "OK")
-			}
-		}
+	err = handler.membership.LeaveOrganization(ctx.Request().Context(), int64(organization.ID), requester.ID)
+	switch {
+	case errors.Is(err, membershipapplication.ErrLastAdministrator), errors.Is(err, membershipapplication.ErrNoRemainingWorkspace):
+		return httperror.New(http.StatusConflict, err.Error()).WithCause(err)
+	case errors.Is(err, membershipapplication.ErrWorkspaceMemberRequired):
+		return httperror.New(http.StatusForbidden, "Forbidden").WithCause(err)
+	case err != nil:
+		return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
 	}
 	return ctx.JSON(http.StatusOK, "OK")
 }

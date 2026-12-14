@@ -179,7 +179,8 @@ type ListTagsFilter struct {
 }
 
 type ListProjectUsersFilter struct {
-	ProjectIDs []int64
+	VisibleToUserID *int64
+	ProjectIDs      []int64
 }
 
 type ListProjectsFilter struct {

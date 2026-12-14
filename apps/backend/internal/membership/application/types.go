@@ -212,6 +212,7 @@ type CreateOrganizationInvitationsCommand struct {
 }
 
 type Store interface {
+	LeaveOrganization(context.Context, int64, int64) error
 	EnsureOrganizationMember(context.Context, EnsureOrganizationMemberCommand) (OrganizationMemberView, error)
 	ListOrganizationMembers(context.Context, int64) ([]OrganizationMemberView, error)
 	FindOrganizationMemberByUserID(context.Context, int64, int64) (OrganizationMemberView, bool, error)

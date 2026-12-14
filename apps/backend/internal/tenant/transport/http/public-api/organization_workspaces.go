@@ -66,10 +66,11 @@ func (handler *Handler) PostPublicTrackOrganizationWorkspace(ctx *echo.Context) 
 		return mapError(err)
 	}
 
-	if _, err := handler.membership.EnsureWorkspaceOwner(ctx.Request().Context(), membershipapplication.EnsureWorkspaceOwnerCommand{
+	member, err := handler.membership.EnsureWorkspaceOwner(ctx.Request().Context(), membershipapplication.EnsureWorkspaceOwnerCommand{
 		WorkspaceID: int64(result.WorkspaceID),
 		UserID:      requester.ID,
-	}); err != nil {
+	})
+	if err != nil {
 		return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
 	}
 
@@ -77,7 +78,7 @@ func (handler *Handler) PostPublicTrackOrganizationWorkspace(ctx *echo.Context) 
 	if err != nil {
 		return mapError(err)
 	}
-	return ctx.JSON(http.StatusOK, workspaceBody(view))
+	return ctx.JSON(http.StatusOK, workspaceBody(view, member.Role))
 }
 
 func (handler *Handler) GetPublicTrackOrganizationWorkspaceGroups(ctx *echo.Context) error {

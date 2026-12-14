@@ -19,89 +19,64 @@ import (
 func memberAccessPolicy(handlers *routeHandlers) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(ctx *echo.Context) error {
-			parts := strings.Split(strings.Trim(ctx.Request().URL.Path, "/"), "/")
-			method := ctx.Request().Method
-			if len(parts) >= 5 && parts[0] == "api" && parts[1] == "v9" && parts[2] == "audit_logs" {
-				organizationID, err := strconv.ParseInt(parts[3], 10, 64)
-				if err != nil {
-					return httperror.New(http.StatusBadRequest, "invalid organization_id")
-				}
-				if err := handlers.requireOrganizationAdmin(ctx, organizationID); err != nil {
-					return err
-				}
-			}
-			if len(parts) >= 4 && parts[0] == "api" && parts[1] == "v9" && parts[2] == "organizations" {
-				organizationID, err := strconv.ParseInt(parts[3], 10, 64)
-				if err != nil {
-					return httperror.New(http.StatusBadRequest, "invalid organization_id")
-				}
-				if err := handlers.requireOrganizationAdmin(ctx, organizationID); err != nil {
-					return err
-				}
-			}
-			if len(parts) >= 4 && parts[0] == "api" && parts[1] == "v9" && parts[2] == "workspaces" {
-				workspaceID, err := strconv.ParseInt(parts[3], 10, 64)
-				if err != nil {
-					return httperror.New(http.StatusBadRequest, "invalid workspace_id")
-				}
-				if err := handlers.authorizeWorkspaceMemberRequest(ctx, workspaceID, method, parts[4:]); err != nil {
-					return err
-				}
-			}
-			if len(parts) >= 5 && parts[0] == "web" && parts[1] == "v1" && parts[2] == "workspaces" {
-				workspaceID, err := strconv.ParseInt(parts[3], 10, 64)
-				if err != nil {
-					return httperror.New(http.StatusBadRequest, "invalid workspace_id")
-				}
-				switch parts[4] {
-				case "members", "permissions", "settings", "sso-config":
-					if err := handlers.requireWorkspaceAdmin(ctx, workspaceID); err != nil {
-						return err
-					}
-				}
-			}
-			if len(parts) >= 4 && parts[0] == "web" && parts[1] == "v1" && parts[2] == "organizations" {
-				organizationID, err := strconv.ParseInt(parts[3], 10, 64)
-				if err != nil {
-					return httperror.New(http.StatusBadRequest, "invalid organization_id")
-				}
-				if err := handlers.requireOrganizationAdmin(ctx, organizationID); err != nil {
-					return err
-				}
-			}
-			if len(parts) >= 5 && parts[0] == "webhooks" && parts[1] == "api" && parts[2] == "v1" && parts[3] == "subscriptions" {
-				workspaceID, err := strconv.ParseInt(parts[4], 10, 64)
-				if err != nil {
-					return httperror.New(http.StatusBadRequest, "invalid workspace_id")
-				}
-				if err := handlers.requireWorkspaceAdmin(ctx, workspaceID); err != nil {
-					return err
-				}
-			}
-			if len(parts) >= 5 && parts[0] == "reports" && parts[1] == "api" && parts[2] == "v3" && parts[3] == "workspace" {
-				workspaceID, err := strconv.ParseInt(parts[4], 10, 64)
-				if err != nil {
-					return httperror.New(http.StatusBadRequest, "invalid workspace_id")
-				}
-				ownReport := len(parts) >= 7 && (parts[5] == "weekly" || parts[5] == "summary") && strings.HasPrefix(parts[6], "time_entries")
-				if !ownReport {
-					if err := handlers.requireWorkspaceAdmin(ctx, workspaceID); err != nil {
-						return err
-					}
-				}
-			}
-			if len(parts) >= 5 && parts[0] == "insights" && parts[1] == "api" && parts[2] == "v1" && parts[3] == "workspace" {
-				workspaceID, err := strconv.ParseInt(parts[4], 10, 64)
-				if err != nil {
-					return httperror.New(http.StatusBadRequest, "invalid workspace_id")
-				}
-				if err := handlers.requireWorkspaceAdmin(ctx, workspaceID); err != nil {
-					return err
-				}
+			if err := handlers.authorizeMemberRoute(ctx); err != nil {
+				return err
 			}
 			return next(ctx)
 		}
 	}
+}
+
+func (handlers *routeHandlers) authorizeMemberRoute(ctx *echo.Context) error {
+	route, method := ctx.Path(), ctx.Request().Method
+	const organization = "/api/v9/organizations/:organization_id"
+	switch {
+	case strings.HasPrefix(route, organization), strings.HasPrefix(route, "/api/v9/audit_logs/"), strings.HasPrefix(route, "/web/v1/organizations/:organization_id"):
+		id, ok := parseOptionalPathID(ctx, "organization_id")
+		if !ok {
+			return httperror.New(http.StatusBadRequest, "invalid organization_id")
+		}
+		if (method == http.MethodGet && route == organization) || (method == http.MethodDelete && route == organization+"/users/leave") {
+			return nil
+		}
+		return handlers.requireOrganizationAdmin(ctx, id)
+	}
+	if !strings.Contains(route, ":workspace_id") {
+		return nil
+	}
+	id, ok := parseOptionalPathID(ctx, "workspace_id")
+	if !ok {
+		return httperror.New(http.StatusBadRequest, "invalid workspace_id")
+	}
+	const track = "/api/v9/workspaces/:workspace_id"
+	const web = "/web/v1/workspaces/:workspace_id/"
+	const reports = "/reports/api/v3/workspace/:workspace_id/"
+	switch {
+	case strings.HasPrefix(route, track):
+		path := strings.TrimPrefix(route, track)
+		if path == "" && method == http.MethodGet {
+			return nil
+		}
+		return handlers.authorizeWorkspaceMemberRequest(ctx, id, method, strings.Split(strings.TrimPrefix(path, "/"), "/"))
+	case strings.HasPrefix(route, web):
+		resource, _, _ := strings.Cut(strings.TrimPrefix(route, web), "/")
+		switch resource {
+		case "members", "permissions", "settings", "sso-config":
+			return handlers.requireWorkspaceAdmin(ctx, id)
+		}
+	case strings.HasPrefix(route, "/webhooks/api/v1/"), strings.HasPrefix(route, "/insights/api/v1/"):
+		return handlers.requireWorkspaceAdmin(ctx, id)
+	case strings.HasPrefix(route, reports):
+		switch strings.TrimPrefix(route, reports) {
+		case "filters/users", "search/users", "data_trends/users",
+			"search/time_entries", "search/time_entries/totals", "search/time_entries.pdf", "search/time_entries.:extension",
+			"weekly/time_entries", "weekly/time_entries.csv", "weekly/time_entries.pdf",
+			"summary/time_entries", "summary/time_entries.pdf", "summary/time_entries.:extension":
+			return nil
+		}
+		return handlers.requireWorkspaceAdmin(ctx, id)
+	}
+	return nil
 }
 
 func (handlers *routeHandlers) requireWorkspaceAdmin(ctx *echo.Context, workspaceID int64) error {
@@ -149,12 +124,6 @@ func (handlers *routeHandlers) requireOrganizationAdmin(ctx *echo.Context, organ
 }
 
 func (handlers *routeHandlers) authorizeWorkspaceMemberRequest(ctx *echo.Context, workspaceID int64, method string, path []string) error {
-	if len(path) == 0 {
-		if method != http.MethodGet {
-			return handlers.requireWorkspaceAdmin(ctx, workspaceID)
-		}
-		return nil
-	}
 	resource := path[0]
 	switch resource {
 	case "time_entries", "favorites":
@@ -164,14 +133,15 @@ func (handlers *routeHandlers) authorizeWorkspaceMemberRequest(ctx *echo.Context
 			return nil
 		}
 		return handlers.requireWorkspaceAdmin(ctx, workspaceID)
-	case "currencies", "logo":
-		if method == http.MethodGet {
+	case "currencies", "logo", "preferences", "timesheets", "track_reminders", "project_users":
+		if method == http.MethodGet && len(path) == 1 {
 			return nil
 		}
 		return handlers.requireWorkspaceAdmin(ctx, workspaceID)
-	case "project_users", "project_groups", "groups", "goals", "invoices", "rates", "reports", "exports", "subscription", "users", "workspace_users", "alerts":
-		return handlers.requireWorkspaceAdmin(ctx, workspaceID)
 	case "clients":
+		if method == http.MethodGet || (method == http.MethodPost && len(path) == 2 && path[1] == "data") {
+			return nil
+		}
 		if method == http.MethodPost && len(path) == 1 {
 			workspace, err := handlers.tenantApp.GetWorkspace(ctx.Request().Context(), tenantdomain.WorkspaceID(workspaceID))
 			if err != nil {
@@ -182,7 +152,10 @@ func (handlers *routeHandlers) authorizeWorkspaceMemberRequest(ctx *echo.Context
 			}
 		}
 		return handlers.requireWorkspaceAdmin(ctx, workspaceID)
-	case "dashboard":
+	case "users", "dashboard":
+		if resource == "users" && (method != http.MethodGet || len(path) != 1) {
+			return handlers.requireWorkspaceAdmin(ctx, workspaceID)
+		}
 		workspace, err := handlers.tenantApp.GetWorkspace(ctx.Request().Context(), tenantdomain.WorkspaceID(workspaceID))
 		if err != nil {
 			return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
@@ -214,7 +187,7 @@ func (handlers *routeHandlers) authorizeWorkspaceMemberRequest(ctx *echo.Context
 			if len(path) >= 3 && (path[2] == "statistics" || path[2] == "periods") {
 				return handlers.requireWorkspaceAdmin(ctx, workspaceID)
 			}
-			for _, rawID := range strings.Split(path[1], ",") {
+			for _, rawID := range strings.Split(ctx.Param("project_id"), ",") {
 				projectID, err := strconv.ParseInt(rawID, 10, 64)
 				if err != nil {
 					return handlers.requireWorkspaceAdmin(ctx, workspaceID)

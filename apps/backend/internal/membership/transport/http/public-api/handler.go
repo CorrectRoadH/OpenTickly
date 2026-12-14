@@ -48,7 +48,18 @@ func NewHandler(
 }
 
 func (handler *Handler) GetPublicTrackWorkspaceUsers(ctx *echo.Context) error {
-	_, _, members, err := handler.workspaceMembers(ctx)
+	workspaceID, requester, members, err := handler.workspaceMembers(ctx)
+	if errors.Is(err, membershipapplication.ErrWorkspaceManagerRequired) {
+		directory, err := handler.membership.ListWorkspaceMemberDirectory(ctx.Request().Context(), workspaceID, requester.ID)
+		if err != nil {
+			return writeMembershipError(err)
+		}
+		response := make([]publictrackapi.ModelsSimpleWorkspaceUser, 0, len(directory))
+		for _, entry := range directory {
+			response = append(response, publictrackapi.ModelsSimpleWorkspaceUser{Id: lo.ToPtr(int(entry.UserID)), Fullname: lo.ToPtr(entry.FullName)})
+		}
+		return ctx.JSON(http.StatusOK, response)
+	}
 	if err != nil {
 		return err
 	}
@@ -184,7 +195,7 @@ func (handler *Handler) workspaceMembers(
 	}
 	members, err := handler.membership.ListWorkspaceMembers(ctx.Request().Context(), workspaceID, requester.ID)
 	if err != nil {
-		return 0, nil, nil, writeMembershipError(err)
+		return workspaceID, requester, nil, writeMembershipError(err)
 	}
 	return workspaceID, requester, members, nil
 }
@@ -297,7 +308,7 @@ func publicTrackWorkspaceRole(value string) (membershipdomain.WorkspaceRole, err
 
 func writeMembershipError(err error) error {
 	switch {
-	case errors.Is(err, membershipapplication.ErrWorkspaceManagerRequired):
+	case errors.Is(err, membershipapplication.ErrWorkspaceManagerRequired), errors.Is(err, membershipapplication.ErrWorkspaceMemberRequired):
 		return httperror.New(http.StatusForbidden, "Forbidden").WithCause(err)
 	case errors.Is(err, membershipapplication.ErrWorkspaceMemberNotFound):
 		return httperror.New(http.StatusNotFound, "Not Found").WithCause(err)

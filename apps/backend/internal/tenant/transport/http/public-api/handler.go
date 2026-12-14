@@ -82,22 +82,6 @@ func NewHandler(
 	}
 }
 
-func (handler *Handler) GetPublicTrackOrganizations(ctx *echo.Context) error {
-	user, err := handler.scope.RequirePublicTrackUser(ctx)
-	if err != nil {
-		return err
-	}
-
-	organizations, err := handler.tenant.ListOrganizationsByUserID(ctx.Request().Context(), user.ID)
-	if err != nil {
-		return mapError(err)
-	}
-
-	return ctx.JSON(http.StatusOK, lo.Map(organizations, func(view tenantapplication.OrganizationView, _ int) publictrackapi.ModelsMeOrganization {
-		return meOrganizationBody(view)
-	}))
-}
-
 func (handler *Handler) GetPublicTrackQuota(ctx *echo.Context) error {
 	organizationID, workspaceID, err := handler.scope.RequirePublicTrackHome(ctx)
 	if err != nil {
@@ -167,7 +151,15 @@ func (handler *Handler) GetPublicTrackOrganization(ctx *echo.Context) error {
 	if err != nil {
 		return mapError(err)
 	}
-	return ctx.JSON(http.StatusOK, organizationBody(view))
+	user, err := handler.scope.RequirePublicTrackUser(ctx)
+	if err != nil {
+		return err
+	}
+	role, err := handler.membership.OrganizationRole(ctx.Request().Context(), organizationID, user.ID)
+	if err != nil {
+		return mapError(err)
+	}
+	return ctx.JSON(http.StatusOK, organizationBody(view, role))
 }
 
 func (handler *Handler) PutPublicTrackOrganization(ctx *echo.Context) error {
@@ -206,7 +198,15 @@ func (handler *Handler) GetPublicTrackWorkspace(ctx *echo.Context) error {
 	if err != nil {
 		return mapError(err)
 	}
-	return ctx.JSON(http.StatusOK, workspaceBody(view))
+	user, err := handler.scope.RequirePublicTrackUser(ctx)
+	if err != nil {
+		return err
+	}
+	role, err := handler.workspaceRole(ctx.Request().Context(), workspaceID, user.ID)
+	if err != nil {
+		return mapError(err)
+	}
+	return ctx.JSON(http.StatusOK, workspaceBody(view, role))
 }
 
 func (handler *Handler) PutPublicTrackWorkspace(ctx *echo.Context) error {
@@ -266,63 +266,6 @@ func (handler *Handler) PutPublicTrackWorkspace(ctx *echo.Context) error {
 		return mapError(err)
 	}
 	return handler.GetPublicTrackWorkspace(ctx)
-}
-
-func (handler *Handler) GetPublicTrackWorkspaces(ctx *echo.Context) error {
-	user, err := handler.scope.RequirePublicTrackUser(ctx)
-	if err != nil {
-		return err
-	}
-
-	workspaces, err := handler.tenant.ListWorkspacesByUserID(ctx.Request().Context(), user.ID)
-	if err != nil {
-		return mapError(err)
-	}
-
-	response := make([]publictrackapi.WorkspaceWithActiveProjectCount, 0, len(workspaces))
-	for _, view := range workspaces {
-		projects, projectErr := handler.catalog.ListProjects(
-			ctx.Request().Context(),
-			int64(view.ID),
-			catalogapplication.ListProjectsFilter{
-				Active:  lo.ToPtr(true),
-				Page:    1,
-				PerPage: 200,
-			},
-		)
-		if projectErr != nil {
-			return httperror.New(http.StatusInternalServerError, projectErr.Error()).WithCause(projectErr)
-		}
-
-		response = append(response, publictrackapi.WorkspaceWithActiveProjectCount{
-			ActiveProjectCount: lo.ToPtr(len(projects)),
-			Admin:              lo.ToPtr(true),
-			BusinessWs:         lo.ToPtr(view.Commercial.Subscription.Plan == billingdomain.PlanEnterprise),
-			DefaultCurrency:    lo.ToPtr(view.Settings.DefaultCurrency()),
-			DefaultHourlyRate:  float32Ptr(view.Settings.DefaultHourlyRate()),
-			HideStartEndTimes:  lo.ToPtr(view.Settings.HideStartEndTimes()),
-			Id:                 intPointer(int64(view.ID)),
-			LimitPublicProjectData: lo.ToPtr(
-				view.Settings.PublicProjectAccess() == tenantdomain.WorkspacePublicProjectAccessAdmins,
-			),
-			LogoUrl:                     lo.ToPtr(brandingURL(view.Branding.LogoStorageKey)),
-			Name:                        lo.ToPtr(view.Name),
-			OnlyAdminsMayCreateProjects: lo.ToPtr(view.Settings.OnlyAdminsMayCreateProjects()),
-			OnlyAdminsMayCreateTags:     lo.ToPtr(view.Settings.OnlyAdminsMayCreateTags()),
-			OnlyAdminsSeeTeamDashboard:  lo.ToPtr(view.Settings.OnlyAdminsSeeTeamDashboard()),
-			OrganizationId:              intPointer(int64(view.OrganizationID)),
-			Premium:                     lo.ToPtr(view.Commercial.Subscription.Plan != billingdomain.PlanFree),
-			ProjectsBillableByDefault:   lo.ToPtr(view.Settings.ProjectsBillableByDefault()),
-			ProjectsEnforceBillable:     lo.ToPtr(view.Settings.ProjectsEnforceBillable()),
-			ProjectsPrivateByDefault:    lo.ToPtr(view.Settings.ProjectsPrivateByDefault()),
-			ReportsCollapse:             lo.ToPtr(view.Settings.ReportsCollapse()),
-			Role:                        lo.ToPtr("admin"),
-			Rounding:                    lo.ToPtr(int(view.Settings.Rounding())),
-			RoundingMinutes:             lo.ToPtr(view.Settings.RoundingMinutes()),
-		})
-	}
-
-	return ctx.JSON(http.StatusOK, response)
 }
 
 func (handler *Handler) GetPublicTrackWorkspaceSubscription(ctx *echo.Context) error {
@@ -390,61 +333,6 @@ func (handler *Handler) GetPublicTrackWorkspaceStatistics(ctx *echo.Context) err
 		GroupsCount:  lo.ToPtr(len(groups)),
 		MembersCount: lo.ToPtr(memberCount),
 	})
-}
-
-func meOrganizationBody(view tenantapplication.OrganizationView) publictrackapi.ModelsMeOrganization {
-	permissions := []string{"admin"}
-	return publictrackapi.ModelsMeOrganization{
-		Admin:                   lo.ToPtr(true),
-		Id:                      intPointer(int64(view.ID)),
-		IsMultiWorkspaceEnabled: lo.ToPtr(true),
-		MaxWorkspaces:           intPointer(12),
-		Name:                    lo.ToPtr(view.Name),
-		Owner:                   lo.ToPtr(true),
-		Permissions:             &permissions,
-		PricingPlanEnterprise:   lo.ToPtr(view.Commercial.Subscription.Plan == billingdomain.PlanEnterprise),
-		PricingPlanName:         lo.ToPtr(titleCasePlan(view.Commercial.Subscription.Plan)),
-		UserCount:               intPointer(int64(len(view.WorkspaceIDs))),
-	}
-}
-
-func organizationBody(view tenantapplication.OrganizationView) organizationResponse {
-	return organizationResponse{
-		ID:                      int64(view.ID),
-		Name:                    view.Name,
-		Admin:                   true,
-		MaxWorkspaces:           12,
-		PricingPlanName:         titleCasePlan(view.Commercial.Subscription.Plan),
-		IsMultiWorkspaceEnabled: true,
-		UserCount:               len(view.WorkspaceIDs),
-	}
-}
-
-func workspaceBody(view tenantapplication.WorkspaceView) publictrackapi.GithubComTogglTogglApiInternalModelsWorkspace {
-	return publictrackapi.GithubComTogglTogglApiInternalModelsWorkspace{
-		Admin:                       lo.ToPtr(true),
-		BusinessWs:                  lo.ToPtr(view.Commercial.Subscription.Plan == billingdomain.PlanEnterprise),
-		DefaultCurrency:             lo.ToPtr(view.Settings.DefaultCurrency()),
-		DefaultHourlyRate:           float32Ptr(view.Settings.DefaultHourlyRate()),
-		DisableTimesheetView:        lo.ToPtr(!view.Settings.ShowTimesheetView()),
-		HideStartEndTimes:           lo.ToPtr(view.Settings.HideStartEndTimes()),
-		Id:                          intPointer(int64(view.ID)),
-		LimitPublicProjectData:      lo.ToPtr(view.Settings.PublicProjectAccess() == tenantdomain.WorkspacePublicProjectAccessAdmins),
-		LogoUrl:                     lo.ToPtr(brandingURL(view.Branding.LogoStorageKey)),
-		Name:                        lo.ToPtr(view.Name),
-		OnlyAdminsMayCreateProjects: lo.ToPtr(view.Settings.OnlyAdminsMayCreateProjects()),
-		OnlyAdminsMayCreateTags:     lo.ToPtr(view.Settings.OnlyAdminsMayCreateTags()),
-		OnlyAdminsSeeTeamDashboard:  lo.ToPtr(view.Settings.OnlyAdminsSeeTeamDashboard()),
-		OrganizationId:              intPointer(int64(view.OrganizationID)),
-		Premium:                     lo.ToPtr(view.Commercial.Subscription.Plan != billingdomain.PlanFree),
-		ProjectsBillableByDefault:   lo.ToPtr(view.Settings.ProjectsBillableByDefault()),
-		ProjectsEnforceBillable:     lo.ToPtr(view.Settings.ProjectsEnforceBillable()),
-		ProjectsPrivateByDefault:    lo.ToPtr(view.Settings.ProjectsPrivateByDefault()),
-		ReportsCollapse:             lo.ToPtr(view.Settings.ReportsCollapse()),
-		Role:                        lo.ToPtr("admin"),
-		Rounding:                    lo.ToPtr(int(view.Settings.Rounding())),
-		RoundingMinutes:             lo.ToPtr(view.Settings.RoundingMinutes()),
-	}
 }
 
 func brandingURL(storageKey string) string {

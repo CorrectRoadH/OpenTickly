@@ -90,25 +90,17 @@ func (handler *Handler) GetPublicTrackProjectUsers(ctx *echo.Context) error {
 	if err != nil {
 		return writePublicTrackCatalogError(ctx, err)
 	}
+	filter := catalogapplication.ListProjectUsersFilter{}
+	if !canManageCosts {
+		filter.VisibleToUserID = &user.ID
+	}
 	if raw := strings.TrimSpace(ctx.QueryParam("project_ids")); raw != "" {
-		projectIDs, err := parseCSVInt64s(raw)
+		filter.ProjectIDs, err = parseCSVInt64s(raw)
 		if err != nil {
 			return ctx.JSON(http.StatusBadRequest, "Bad Request")
 		}
-		views, err := handler.catalog.ListProjectUsers(ctx.Request().Context(), workspaceID, catalogapplication.ListProjectUsersFilter{
-			ProjectIDs: projectIDs,
-		})
-		if err != nil {
-			return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
-		}
-		users := make([]publictrackapi.ModelsProjectUser, 0, len(views))
-		for _, view := range views {
-			users = append(users, projectUserViewToAPI(view, canManageCosts))
-		}
-		return ctx.JSON(http.StatusOK, users)
 	}
-
-	views, err := handler.catalog.ListProjectUsers(ctx.Request().Context(), workspaceID, catalogapplication.ListProjectUsersFilter{})
+	views, err := handler.catalog.ListProjectUsers(ctx.Request().Context(), workspaceID, filter)
 	if err != nil {
 		return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
 	}

@@ -15,8 +15,7 @@ import (
 )
 
 func (handler *Handler) GetPublicTrackClients(ctx *echo.Context) error {
-	user, err := handler.scope.RequirePublicTrackUser(ctx)
-	if err != nil {
+	if _, err := handler.scope.RequirePublicTrackUser(ctx); err != nil {
 		return err
 	}
 	workspaceIDs, err := handler.publicTrackWorkspaceIDs(ctx)
@@ -36,13 +35,6 @@ func (handler *Handler) GetPublicTrackClients(ctx *echo.Context) error {
 
 	clients := make([]publictrackapi.ModelsClient, 0)
 	for _, workspaceID := range workspaceIDs {
-		isAdmin, err := handler.catalog.IsWorkspaceAdmin(ctx.Request().Context(), workspaceID, user.ID)
-		if err != nil {
-			return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
-		}
-		if !isAdmin {
-			continue
-		}
 		views, err := handler.catalog.ListClients(ctx.Request().Context(), workspaceID, filter)
 		if err != nil {
 			return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
@@ -55,8 +47,7 @@ func (handler *Handler) GetPublicTrackClients(ctx *echo.Context) error {
 }
 
 func (handler *Handler) GetPublicTrackClientsData(ctx *echo.Context) error {
-	user, err := handler.scope.RequirePublicTrackUser(ctx)
-	if err != nil {
+	if _, err := handler.scope.RequirePublicTrackUser(ctx); err != nil {
 		return err
 	}
 	workspaceIDs, err := handler.publicTrackWorkspaceIDs(ctx)
@@ -72,13 +63,6 @@ func (handler *Handler) GetPublicTrackClientsData(ctx *echo.Context) error {
 	clientIDs := intsToInt64s(request)
 	clientsByID := make(map[int64]catalogapplication.ClientView)
 	for _, workspaceID := range workspaceIDs {
-		isAdmin, err := handler.catalog.IsWorkspaceAdmin(ctx.Request().Context(), workspaceID, user.ID)
-		if err != nil {
-			return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
-		}
-		if !isAdmin {
-			continue
-		}
 		views, err := handler.catalog.ListClientsByIDs(ctx.Request().Context(), workspaceID, clientIDs)
 		if err != nil {
 			if errors.Is(err, catalogapplication.ErrClientNotFound) {
@@ -109,8 +93,7 @@ func (handler *Handler) GetPublicTrackClient(ctx *echo.Context) error {
 	if !ok {
 		return ctx.JSON(http.StatusBadRequest, "Bad Request")
 	}
-	user, err := handler.scope.RequirePublicTrackUser(ctx)
-	if err != nil {
+	if _, err := handler.scope.RequirePublicTrackUser(ctx); err != nil {
 		return err
 	}
 	workspaceIDs, err := handler.publicTrackWorkspaceIDs(ctx)
@@ -119,13 +102,6 @@ func (handler *Handler) GetPublicTrackClient(ctx *echo.Context) error {
 	}
 
 	for _, workspaceID := range workspaceIDs {
-		isAdmin, err := handler.catalog.IsWorkspaceAdmin(ctx.Request().Context(), workspaceID, user.ID)
-		if err != nil {
-			return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
-		}
-		if !isAdmin {
-			continue
-		}
 		view, err := handler.catalog.GetClient(ctx.Request().Context(), workspaceID, clientID)
 		if err != nil {
 			if errors.Is(err, catalogapplication.ErrClientNotFound) {

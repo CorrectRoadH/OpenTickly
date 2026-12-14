@@ -601,3 +601,7 @@ func stringIndex(haystack, needle string) int {
 	}
 	return -1
 }
+
+func (s *inMemoryInviteStore) LeaveOrganization(context.Context, int64, int64) error {
+	panic("unexpected organization leave")
+}
