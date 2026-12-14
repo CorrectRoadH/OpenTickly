@@ -121,7 +121,8 @@ func (handler *Handler) GetPublicTrackProjectUsers(ctx *echo.Context) error {
 }
 
 func (handler *Handler) GetPublicTrackProjects(ctx *echo.Context) error {
-	if _, err := handler.scope.RequirePublicTrackUser(ctx); err != nil {
+	user, err := handler.scope.RequirePublicTrackUser(ctx)
+	if err != nil {
 		return err
 	}
 	workspaceIDs, err := handler.publicTrackWorkspaceIDs(ctx)
@@ -166,7 +167,15 @@ func (handler *Handler) GetPublicTrackProjects(ctx *echo.Context) error {
 
 	projects := make([]trackProjectResponse, 0)
 	for _, workspaceID := range workspaceIDs {
-		views, err := handler.catalog.ListProjects(ctx.Request().Context(), workspaceID, filter)
+		workspaceFilter := filter
+		isAdmin, err := handler.catalog.IsWorkspaceAdmin(ctx.Request().Context(), workspaceID, user.ID)
+		if err != nil {
+			return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
+		}
+		if !isAdmin {
+			workspaceFilter.VisibleToUserID = &user.ID
+		}
+		views, err := handler.catalog.ListProjects(ctx.Request().Context(), workspaceID, workspaceFilter)
 		if err != nil {
 			return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
 		}
@@ -178,7 +187,8 @@ func (handler *Handler) GetPublicTrackProjects(ctx *echo.Context) error {
 }
 
 func (handler *Handler) GetPublicTrackProjectTemplates(ctx *echo.Context) error {
-	if _, err := handler.scope.RequirePublicTrackUser(ctx); err != nil {
+	user, err := handler.scope.RequirePublicTrackUser(ctx)
+	if err != nil {
 		return err
 	}
 	workspaceIDs, err := handler.publicTrackWorkspaceIDs(ctx)
@@ -188,11 +198,19 @@ func (handler *Handler) GetPublicTrackProjectTemplates(ctx *echo.Context) error 
 
 	projects := make([]trackProjectResponse, 0)
 	for _, workspaceID := range workspaceIDs {
-		views, err := handler.catalog.ListProjects(ctx.Request().Context(), workspaceID, catalogapplication.ListProjectsFilter{
+		filter := catalogapplication.ListProjectsFilter{
 			OnlyTemplates: true,
 			Page:          1,
 			PerPage:       200,
-		})
+		}
+		isAdmin, err := handler.catalog.IsWorkspaceAdmin(ctx.Request().Context(), workspaceID, user.ID)
+		if err != nil {
+			return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
+		}
+		if !isAdmin {
+			filter.VisibleToUserID = &user.ID
+		}
+		views, err := handler.catalog.ListProjects(ctx.Request().Context(), workspaceID, filter)
 		if err != nil {
 			return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
 		}

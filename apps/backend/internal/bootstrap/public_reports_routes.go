@@ -34,6 +34,7 @@ func newPublicReportsRoutes(handlers *routeHandlers) (httpapp.RouteRegistrar, er
 	return func(server *echo.Echo) {
 		group := server.Group("")
 		group.Use(validator)
+		group.Use(memberAccessPolicy(handlers))
 		publicreportsapi.RegisterHandlers(group, newPublicReportsOpenAPIServer(handlers))
 	}, nil
 }

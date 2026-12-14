@@ -83,20 +83,48 @@ func (provider *billingBackedSessionShell) SessionShell(
 	if err != nil {
 		return identityweb.SessionShellData{}, err
 	}
+	organizationBodies := make([]webapi.OrganizationSettings, 0, len(organizations))
+	for _, organization := range organizations {
+		body := tenantweb.OrganizationBody(organization)
+		body.Admin = false
+		members, err := provider.membership.ListOrganizationMembers(ctx, int64(organization.ID))
+		if err != nil {
+			return identityweb.SessionShellData{}, err
+		}
+		for _, member := range members {
+			if member.UserID == user.ID && member.State == membershipdomain.OrganizationMemberStateJoined &&
+				(member.Role == membershipdomain.OrganizationRoleAdmin || member.Role == membershipdomain.OrganizationRoleOwner) {
+				body.Admin = true
+				break
+			}
+		}
+		organizationBodies = append(organizationBodies, body)
+	}
+	workspaceBodies := make([]webapi.WorkspaceSettings, 0, len(workspaces))
+	for _, workspace := range workspaces {
+		body := tenantweb.WorkspaceBody(workspace)
+		body.Admin = false
+		body.Role = ""
+		member, found, err := provider.membership.FindWorkspaceMemberByUserID(ctx, int64(workspace.ID), user.ID)
+		if err != nil {
+			return identityweb.SessionShellData{}, err
+		}
+		if found && (member.State == membershipdomain.WorkspaceMemberStateJoined || member.State == membershipdomain.WorkspaceMemberStateRestored) {
+			body.Admin = member.Role == membershipdomain.WorkspaceRoleAdmin
+			body.Role = string(member.Role)
+		}
+		workspaceBodies = append(workspaceBodies, body)
+	}
 
 	return identityweb.SessionShellData{
 		CurrentOrganizationID:    lo.ToPtr(int(home.organizationID)),
 		CurrentWorkspaceID:       lo.ToPtr(int(home.workspaceID)),
 		OrganizationSubscription: tenantweb.SubscriptionBody(organization.Commercial),
 		WorkspaceSubscription:    tenantweb.SubscriptionBody(workspace.Commercial),
-		Organizations: lo.Map(organizations, func(organization tenantapplication.OrganizationView, _ int) webapi.OrganizationSettings {
-			return tenantweb.OrganizationBody(organization)
-		}),
-		Workspaces: lo.Map(workspaces, func(workspace tenantapplication.WorkspaceView, _ int) webapi.WorkspaceSettings {
-			return tenantweb.WorkspaceBody(workspace)
-		}),
-		WorkspaceCapabilities: tenantweb.CapabilitySnapshotToWeb(capabilities),
-		WorkspaceQuota:        tenantweb.QuotaWindowToWeb(quota),
+		Organizations:            organizationBodies,
+		Workspaces:               workspaceBodies,
+		WorkspaceCapabilities:    tenantweb.CapabilitySnapshotToWeb(capabilities),
+		WorkspaceQuota:           tenantweb.QuotaWindowToWeb(quota),
 	}, nil
 }
 

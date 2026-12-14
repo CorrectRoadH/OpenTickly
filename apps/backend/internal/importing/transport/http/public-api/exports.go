@@ -30,6 +30,7 @@ import (
 type ScopeAuthorizer interface {
 	RequirePublicTrackUser(ctx *echo.Context) (*identityapplication.UserSnapshot, error)
 	RequirePublicTrackWorkspace(ctx *echo.Context, workspaceID int64) error
+	RequirePublicTrackWorkspaceAdmin(ctx *echo.Context, workspaceID int64) error
 }
 
 type OrganizationCreator interface {
@@ -414,7 +415,7 @@ func (handler *Handler) GetImportJob(ctx *echo.Context, jobID string) error {
 	if err != nil {
 		return writeImportingError(err)
 	}
-	if err := handler.scope.RequirePublicTrackWorkspace(ctx, job.WorkspaceID); err != nil {
+	if err := handler.scope.RequirePublicTrackWorkspaceAdmin(ctx, job.WorkspaceID); err != nil {
 		return err
 	}
 	return ctx.JSON(http.StatusOK, importJobBody(job))
@@ -543,7 +544,7 @@ func (handler *Handler) createTimeEntriesImportJob(
 	if err != nil {
 		return httperror.New(http.StatusBadRequest, "Bad Request").WithCause(err)
 	}
-	if err := handler.scope.RequirePublicTrackWorkspace(ctx, workspaceID); err != nil {
+	if err := handler.scope.RequirePublicTrackWorkspaceAdmin(ctx, workspaceID); err != nil {
 		return err
 	}
 	job, err := handler.importing.StartWorkspaceTimeEntriesImport(

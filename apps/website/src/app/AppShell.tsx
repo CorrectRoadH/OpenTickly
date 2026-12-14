@@ -15,7 +15,10 @@ import {
   resolveEntryDurationSeconds,
 } from "../features/tracking/overview-data.ts";
 import { useUserPreferences } from "../shared/query/useUserPreferences.ts";
-import { shellNavigationItems } from "../shared/lib/shell-navigation.ts";
+import {
+  shellNavigationItems,
+  splitShellNavigationSections,
+} from "../shared/lib/shell-navigation.ts";
 import { UserAvatar } from "../shared/ui/UserAvatar.tsx";
 import {
   buildOrganizationSettingsPath,
@@ -46,8 +49,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
   const updateProfileMutation = useUpdateProfileMutation();
   const updateWebSessionMutation = useUpdateWebSessionMutation();
   const sections = shellNavigationItems(session, t);
-  const adminSection = sections[sections.length - 1];
-  const primarySections = sections.slice(0, -1);
+  const { adminSection, primarySections } = splitShellNavigationSections(sections);
   const profileName = session.user.fullName || session.user.email || "Profile";
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const closeMobileMenu = () => setMobileMenuOpen(false);

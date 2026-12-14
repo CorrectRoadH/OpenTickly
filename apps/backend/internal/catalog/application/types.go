@@ -183,26 +183,29 @@ type ListProjectUsersFilter struct {
 }
 
 type ListProjectsFilter struct {
-	Active        *bool
-	OnlyTemplates bool
-	Name          string
-	Search        string
-	Page          int
-	PerPage       int
-	SortField     ProjectSortField
-	SortOrder     SortOrder
-	SortPinned    bool
+	Active          *bool
+	ProjectID       *int64
+	VisibleToUserID *int64
+	OnlyTemplates   bool
+	Name            string
+	Search          string
+	Page            int
+	PerPage         int
+	SortField       ProjectSortField
+	SortOrder       SortOrder
+	SortPinned      bool
 }
 
 type ListTasksFilter struct {
-	Active     *bool
-	IncludeAll bool
-	ProjectID  *int64
-	Search     string
-	Page       int
-	PerPage    int
-	SortField  TaskSortField
-	SortOrder  SortOrder
+	Active          *bool
+	IncludeAll      bool
+	ProjectID       *int64
+	VisibleToUserID *int64
+	Search          string
+	Page            int
+	PerPage         int
+	SortField       TaskSortField
+	SortOrder       SortOrder
 }
 
 type CreateClientCommand struct {

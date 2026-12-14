@@ -147,6 +147,7 @@ func (service *Service) BuildWeeklyReportEntries(
 	if err != nil {
 		return nil, err
 	}
+	entries = visibleReportEntries(entries, query.VisibleUserID)
 	// Apply query filters.
 	var filtered []trackingapplication.TimeEntryView
 	for _, entry := range entries {
@@ -220,6 +221,7 @@ func (service *Service) BuildWeeklyReport(ctx context.Context, query Query) (tra
 		)
 		return WeeklyReport{}, err
 	}
+	entries = visibleReportEntries(entries, query.VisibleUserID)
 	directory, err := service.membership.ListWorkspaceMemberDirectory(ctx, query.WorkspaceID, query.RequestedBy)
 	if err != nil {
 		service.logger.ErrorContext(ctx, "failed to get workspace members for weekly report",
@@ -837,6 +839,19 @@ func buildTrackedWeekdays(startDate time.Time, dayCount int, location *time.Loca
 		days = append(days, localStart.AddDate(0, 0, index))
 	}
 	return days
+}
+
+func visibleReportEntries(entries []trackingapplication.TimeEntryView, userID *int64) []trackingapplication.TimeEntryView {
+	if userID == nil {
+		return entries
+	}
+	visible := make([]trackingapplication.TimeEntryView, 0, len(entries))
+	for _, entry := range entries {
+		if entry.UserID == *userID {
+			visible = append(visible, entry)
+		}
+	}
+	return visible
 }
 
 func buildUserNameIndex(directory []membershipapplication.WorkspaceMemberDirectoryEntry) map[int64]string {

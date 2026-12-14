@@ -4,6 +4,8 @@ import { Suspense, useEffect, useState } from "react";
 import { AuthenticatedAppFrame } from "../app/AuthenticatedAppFrame.tsx";
 import { useSessionBootstrapQuery } from "../shared/query/web-shell.ts";
 import { resolveHomePath } from "../shared/lib/workspace-routing.ts";
+import { mapSessionBootstrap } from "../entities/session/session-bootstrap.ts";
+import { memberCanViewPath } from "../shared/lib/member-route-access.ts";
 import { parseAcceptInviteSearch } from "../shared/url-state/accept-invite-location.ts";
 import { clearPendingReturnPath, readPendingReturnPath } from "../shared/lib/return-path.ts";
 import { parseLoginSearch } from "../shared/url-state/login-location.ts";
@@ -47,6 +49,7 @@ function useWorkspaceIdFromUrl(): number | undefined {
 function ProtectedLayoutComponent() {
   const sessionQuery = useSessionBootstrapQuery();
   const requestedWorkspaceId = useWorkspaceIdFromUrl();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
 
   if (sessionQuery.isPending) {
     return <SessionPendingPanel />;
@@ -58,6 +61,11 @@ function ProtectedLayoutComponent() {
 
   if (sessionQuery.isError || !sessionQuery.data) {
     return <SessionUnavailablePanel />;
+  }
+
+  const session = mapSessionBootstrap(sessionQuery.data, { requestedWorkspaceId });
+  if (!session.currentWorkspace.isAdmin && !memberCanViewPath(pathname, session.currentWorkspace)) {
+    return <Navigate replace to={resolveHomePath()} />;
   }
 
   return (

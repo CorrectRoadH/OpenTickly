@@ -124,8 +124,9 @@ export function useUpdateWorkspacePermissionsMutation(workspaceId: number) {
   });
 }
 
-export function useWorkspaceMembersQuery(workspaceId: number) {
+export function useWorkspaceMembersQuery(workspaceId: number, enabled = true) {
   return useQuery({
+    enabled,
     queryFn: () =>
       unwrapWebApiResult(
         listWorkspaceMembers({

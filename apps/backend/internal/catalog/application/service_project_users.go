@@ -7,6 +7,10 @@ import (
 )
 
 func (service *Service) CanManageLaborCosts(ctx context.Context, workspaceID, actorID int64) (bool, error) {
+	return service.IsWorkspaceAdmin(ctx, workspaceID, actorID)
+}
+
+func (service *Service) IsWorkspaceAdmin(ctx context.Context, workspaceID, actorID int64) (bool, error) {
 	if service.members == nil {
 		return false, nil
 	}
