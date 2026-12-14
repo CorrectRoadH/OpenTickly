@@ -21,9 +21,15 @@ const registerSchema = z.object({
 
 type AuthMode = "login" | "register";
 
+export type OidcProviderButton = {
+  providerName: string;
+  loginPath: string;
+};
+
 type AuthFormProps = {
   isSubmitting?: boolean;
   mode: AuthMode;
+  oidcProvider?: OidcProviderButton | null;
   onSubmit: (payload: LoginRequestDto | RegisterRequestDto) => Promise<void> | void;
   /** Same-site path to return to after login; carried into the SSO entry. */
   redirectTo?: string;
@@ -38,6 +44,7 @@ const fieldClassName =
 export function AuthForm({
   isSubmitting = false,
   mode,
+  oidcProvider = null,
   onSubmit,
   redirectTo,
 }: AuthFormProps): ReactElement {
@@ -128,6 +135,16 @@ export function AuthForm({
             {t("orDivider")}
             <span className="h-px flex-1 bg-[var(--track-border)]" />
           </div>
+          {oidcProvider ? (
+            <button
+              className="flex h-10 w-full items-center justify-center rounded-[8px] border border-[var(--track-border)] bg-[var(--track-surface)] px-3 text-[14px] font-semibold text-[var(--track-text)] transition-colors duration-[var(--duration-fast)] hover:border-[var(--track-accent)] hover:bg-[var(--track-surface-hover)]"
+              data-testid="oidc-login-button"
+              onClick={() => window.location.assign(oidcProvider.loginPath)}
+              type="button"
+            >
+              {t("ssoContinueWith", { provider: oidcProvider.providerName })}
+            </button>
+          ) : null}
           <Link
             className="flex h-10 w-full items-center justify-center rounded-[8px] border border-[var(--track-border)] bg-[var(--track-surface)] px-3 text-[14px] font-semibold text-[var(--track-text)] transition-colors duration-[var(--duration-fast)] hover:border-[var(--track-accent)] hover:bg-[var(--track-surface-hover)]"
             search={buildLoginRedirectSearch(redirectTo)}

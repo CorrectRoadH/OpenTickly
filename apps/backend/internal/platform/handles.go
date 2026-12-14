@@ -8,6 +8,7 @@ import (
 	"opentoggl/backend/apps/backend/internal/monitoring"
 	platformconfig "opentoggl/backend/apps/backend/internal/platform/config"
 	"opentoggl/backend/apps/backend/internal/platform/safehttp"
+	"opentoggl/backend/apps/backend/internal/secretbox"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -34,6 +35,7 @@ type Handles struct {
 	FileStore FileStoreHandle
 	Jobs      *JobRunner
 	Webhook   WebhookHandle
+	OIDC      OIDCHandle
 }
 
 func NewHandles(cfg platformconfig.StartupConfig) *Handles {
@@ -65,6 +67,11 @@ func NewHandles(cfg platformconfig.StartupConfig) *Handles {
 				AllowPrivateTargets: cfg.Webhook.AllowPrivateTargets,
 			}),
 			allowPrivateTargets: cfg.Webhook.AllowPrivateTargets,
+		},
+		OIDC: OIDCHandle{
+			client: safehttp.NewClient(safehttp.Options{
+				AllowPrivateTargets: cfg.OIDC.AllowPrivateTargets,
+			}),
 		},
 	}
 }
@@ -148,4 +155,18 @@ func (h WebhookHandle) HTTPClient() *http.Client {
 
 func (h WebhookHandle) AllowPrivateTargets() bool {
 	return h.allowPrivateTargets
+}
+
+// OIDCHandle carries what the instance OpenID Connect provider integration
+// needs from the platform: the SSRF-hardened HTTP client for discovery, the
+// token exchange and JWKS (private targets only with the operator opt-in
+// OPENTOGGL_OIDC_ALLOW_PRIVATE_TARGETS), and the cipher for the client secret,
+// which is nil when OPENTOGGL_OIDC_ENCRYPTION_KEY is not set.
+type OIDCHandle struct {
+	client    *http.Client
+	SecretBox *secretbox.Box
+}
+
+func (h OIDCHandle) HTTPClient() *http.Client {
+	return h.client
 }

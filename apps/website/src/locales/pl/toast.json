@@ -51,5 +51,7 @@
   "verificationEmailResent": "E-mail weryfikacyjny wysłany. Sprawdź skrzynkę odbiorczą.",
   "appUpdateAvailable": "Dostępna jest nowa wersja OpenTickly",
   "appUpdateAvailableDescription": "Odśwież po zakończeniu bieżącej edycji.",
-  "appUpdateReload": "Odśwież"
+  "appUpdateReload": "Odśwież",
+  "ssoSettingsUpdated": "Zapisano ustawienia logowania jednokrotnego.",
+  "failedToUpdateSsoSettings": "Nie udało się zapisać ustawień logowania jednokrotnego."
 }

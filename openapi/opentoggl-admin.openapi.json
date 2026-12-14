@@ -380,6 +380,87 @@
           }
         }
       }
+    },
+    "/admin/v1/sso/oidc": {
+      "get": {
+        "summary": "Read the instance OpenID Connect single sign-on configuration",
+        "operationId": "get-instance-oidc-config",
+        "responses": {
+          "200": {
+            "description": "Instance OIDC configuration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstanceOidcConfig"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Update the instance OpenID Connect single sign-on configuration",
+        "operationId": "update-instance-oidc-config",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInstanceOidcConfigRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated instance OIDC configuration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstanceOidcConfig"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation failed; `message` names the field"
+          },
+          "409": {
+            "description": "Stale revision: the configuration was changed by someone else"
+          }
+        }
+      }
+    },
+    "/admin/v1/sso/oidc/test": {
+      "post": {
+        "summary": "Run OpenID Connect discovery for an issuer",
+        "operationId": "test-instance-oidc-config",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OidcDiscoveryRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Discovery finished. `ok` reports whether the issuer published usable metadata; a failed discovery is still a 200 so the admin sees the reason.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OidcDiscoveryResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Issuer URL missing or not https"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -753,6 +834,162 @@
           }
         },
         "required": ["organizations", "total_count"]
+      },
+      "InstanceOidcConfig": {
+        "type": "object",
+        "description": "Instance-level OpenID Connect provider plus the derived URLs to register at the provider. The client secret is never returned.",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "provider_name": {
+            "type": "string"
+          },
+          "issuer_url": {
+            "type": "string"
+          },
+          "client_id": {
+            "type": "string"
+          },
+          "client_secret_configured": {
+            "type": "boolean"
+          },
+          "allowed_email_domains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "auto_provision": {
+            "type": "boolean"
+          },
+          "allow_any_email_domain": {
+            "type": "boolean",
+            "description": "Explicit confirmation that `auto_provision` with an empty `allowed_email_domains` is intended."
+          },
+          "redirect_url": {
+            "type": "string",
+            "description": "`{site_url}/auth/oidc/callback`; empty until a Site URL is configured."
+          },
+          "login_url": {
+            "type": "string"
+          },
+          "site_url_configured": {
+            "type": "boolean"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "revision",
+          "enabled",
+          "provider_name",
+          "issuer_url",
+          "client_id",
+          "client_secret_configured",
+          "allowed_email_domains",
+          "auto_provision",
+          "allow_any_email_domain",
+          "redirect_url",
+          "login_url",
+          "site_url_configured",
+          "updated_at"
+        ]
+      },
+      "UpdateInstanceOidcConfigRequest": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "Optimistic lock: the revision last read. Zero for a fresh instance."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "provider_name": {
+            "type": "string"
+          },
+          "issuer_url": {
+            "type": "string"
+          },
+          "client_id": {
+            "type": "string"
+          },
+          "client_secret": {
+            "type": "string",
+            "description": "Omit or send empty to keep the stored secret."
+          },
+          "allowed_email_domains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "auto_provision": {
+            "type": "boolean"
+          },
+          "allow_any_email_domain": {
+            "type": "boolean",
+            "description": "Required to be true to save `auto_provision` with an empty `allowed_email_domains`; otherwise the save is rejected with 400."
+          }
+        },
+        "required": [
+          "revision",
+          "enabled",
+          "provider_name",
+          "issuer_url",
+          "client_id",
+          "allowed_email_domains",
+          "auto_provision",
+          "allow_any_email_domain"
+        ]
+      },
+      "OidcDiscoveryRequest": {
+        "type": "object",
+        "properties": {
+          "issuer_url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "issuer_url"
+        ]
+      },
+      "OidcDiscoveryResult": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "authorization_endpoint": {
+            "type": "string"
+          },
+          "token_endpoint": {
+            "type": "string"
+          },
+          "jwks_uri": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ok",
+          "message"
+        ]
       }
     }
   }

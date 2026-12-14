@@ -13,6 +13,7 @@ type JobsConfig = platformconfig.JobsConfig
 type GovernanceConfig = platformconfig.GovernanceConfig
 type TelemetryConfig = platformconfig.TelemetryConfig
 type WebhookConfig = platformconfig.WebhookConfig
+type OIDCConfig = platformconfig.OIDCConfig
 
 func DefaultConfig() Config {
 	return Config{

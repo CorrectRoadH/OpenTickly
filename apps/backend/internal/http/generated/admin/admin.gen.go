@@ -183,6 +183,26 @@ type InstanceHealth struct {
 // InstanceHealthStatus defines model for InstanceHealth.Status.
 type InstanceHealthStatus string
 
+// InstanceOidcConfig Instance-level OpenID Connect provider plus the derived URLs to register at the provider. The client secret is never returned.
+type InstanceOidcConfig struct {
+	// AllowAnyEmailDomain Explicit confirmation that `auto_provision` with an empty `allowed_email_domains` is intended.
+	AllowAnyEmailDomain    bool     `json:"allow_any_email_domain"`
+	AllowedEmailDomains    []string `json:"allowed_email_domains"`
+	AutoProvision          bool     `json:"auto_provision"`
+	ClientId               string   `json:"client_id"`
+	ClientSecretConfigured bool     `json:"client_secret_configured"`
+	Enabled                bool     `json:"enabled"`
+	IssuerUrl              string   `json:"issuer_url"`
+	LoginUrl               string   `json:"login_url"`
+	ProviderName           string   `json:"provider_name"`
+
+	// RedirectUrl `{site_url}/auth/oidc/callback`; empty until a Site URL is configured.
+	RedirectUrl       string    `json:"redirect_url"`
+	Revision          int64     `json:"revision"`
+	SiteUrlConfigured bool      `json:"site_url_configured"`
+	UpdatedAt         time.Time `json:"updated_at"`
+}
+
 // InstanceUser defines model for InstanceUser.
 type InstanceUser struct {
 	CreatedAt       time.Time          `json:"created_at"`
@@ -214,6 +234,21 @@ type InstanceVersion struct {
 	ReleaseUrl      *string                `json:"release_url"`
 	ReleasedAt      *time.Time             `json:"released_at"`
 	UpdateAvailable bool                   `json:"update_available"`
+}
+
+// OidcDiscoveryRequest defines model for OidcDiscoveryRequest.
+type OidcDiscoveryRequest struct {
+	IssuerUrl string `json:"issuer_url"`
+}
+
+// OidcDiscoveryResult defines model for OidcDiscoveryResult.
+type OidcDiscoveryResult struct {
+	AuthorizationEndpoint *string `json:"authorization_endpoint,omitempty"`
+	Issuer                *string `json:"issuer,omitempty"`
+	JwksUri               *string `json:"jwks_uri,omitempty"`
+	Message               string  `json:"message"`
+	Ok                    bool    `json:"ok"`
+	TokenEndpoint         *string `json:"token_endpoint,omitempty"`
 }
 
 // OrganizationList defines model for OrganizationList.
@@ -258,6 +293,24 @@ type UpdateInstanceConfigRequest struct {
 // UpdateInstanceConfigRequestRegistrationMode defines model for UpdateInstanceConfigRequest.RegistrationMode.
 type UpdateInstanceConfigRequestRegistrationMode string
 
+// UpdateInstanceOidcConfigRequest defines model for UpdateInstanceOidcConfigRequest.
+type UpdateInstanceOidcConfigRequest struct {
+	// AllowAnyEmailDomain Required to be true to save `auto_provision` with an empty `allowed_email_domains`; otherwise the save is rejected with 400.
+	AllowAnyEmailDomain bool     `json:"allow_any_email_domain"`
+	AllowedEmailDomains []string `json:"allowed_email_domains"`
+	AutoProvision       bool     `json:"auto_provision"`
+	ClientId            string   `json:"client_id"`
+
+	// ClientSecret Omit or send empty to keep the stored secret.
+	ClientSecret *string `json:"client_secret,omitempty"`
+	Enabled      bool    `json:"enabled"`
+	IssuerUrl    string  `json:"issuer_url"`
+	ProviderName string  `json:"provider_name"`
+
+	// Revision Optimistic lock: the revision last read. Zero for a fresh instance.
+	Revision int64 `json:"revision"`
+}
+
 // UpdateRegistrationPolicyRequest defines model for UpdateRegistrationPolicyRequest.
 type UpdateRegistrationPolicyRequest struct {
 	Mode UpdateRegistrationPolicyRequestMode `json:"mode"`
@@ -294,6 +347,12 @@ type SendTestEmailJSONRequestBody SendTestEmailJSONBody
 // UpdateRegistrationPolicyJSONRequestBody defines body for UpdateRegistrationPolicy for application/json ContentType.
 type UpdateRegistrationPolicyJSONRequestBody = UpdateRegistrationPolicyRequest
 
+// UpdateInstanceOidcConfigJSONRequestBody defines body for UpdateInstanceOidcConfig for application/json ContentType.
+type UpdateInstanceOidcConfigJSONRequestBody = UpdateInstanceOidcConfigRequest
+
+// TestInstanceOidcConfigJSONRequestBody defines body for TestInstanceOidcConfig for application/json ContentType.
+type TestInstanceOidcConfigJSONRequestBody = OidcDiscoveryRequest
+
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
 	// GetBootstrapState Get current bootstrap state
@@ -326,6 +385,15 @@ type ServerInterface interface {
 	// UpdateRegistrationPolicy Update registration policy
 	// (PUT /admin/v1/registration-policy)
 	UpdateRegistrationPolicy(ctx *echo.Context) error
+	// GetInstanceOidcConfig Read the instance OpenID Connect single sign-on configuration
+	// (GET /admin/v1/sso/oidc)
+	GetInstanceOidcConfig(ctx *echo.Context) error
+	// UpdateInstanceOidcConfig Update the instance OpenID Connect single sign-on configuration
+	// (PUT /admin/v1/sso/oidc)
+	UpdateInstanceOidcConfig(ctx *echo.Context) error
+	// TestInstanceOidcConfig Run OpenID Connect discovery for an issuer
+	// (POST /admin/v1/sso/oidc/test)
+	TestInstanceOidcConfig(ctx *echo.Context) error
 	// ListInstanceUsers List instance users
 	// (GET /admin/v1/users)
 	ListInstanceUsers(ctx *echo.Context, params ListInstanceUsersParams) error
@@ -439,6 +507,33 @@ func (w *ServerInterfaceWrapper) UpdateRegistrationPolicy(ctx *echo.Context) err
 
 	// Invoke the callback with all the unmarshaled arguments
 	err = w.Handler.UpdateRegistrationPolicy(ctx)
+	return err
+}
+
+// GetInstanceOidcConfig converts echo context to params.
+func (w *ServerInterfaceWrapper) GetInstanceOidcConfig(ctx *echo.Context) error {
+	var err error
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.GetInstanceOidcConfig(ctx)
+	return err
+}
+
+// UpdateInstanceOidcConfig converts echo context to params.
+func (w *ServerInterfaceWrapper) UpdateInstanceOidcConfig(ctx *echo.Context) error {
+	var err error
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.UpdateInstanceOidcConfig(ctx)
+	return err
+}
+
+// TestInstanceOidcConfig converts echo context to params.
+func (w *ServerInterfaceWrapper) TestInstanceOidcConfig(ctx *echo.Context) error {
+	var err error
+
+	// Invoke the callback with all the unmarshaled arguments
+	err = w.Handler.TestInstanceOidcConfig(ctx)
 	return err
 }
 
@@ -579,6 +674,9 @@ func RegisterHandlersWithOptions(router EchoRouter, si ServerInterface, options 
 	router.GET(options.BaseURL+"/admin/v1/organizations", wrapper.ListOrganizations, options.OperationMiddlewares["list-organizations"]...)
 	router.GET(options.BaseURL+"/admin/v1/registration-policy", wrapper.GetRegistrationPolicy, options.OperationMiddlewares["get-registration-policy"]...)
 	router.PUT(options.BaseURL+"/admin/v1/registration-policy", wrapper.UpdateRegistrationPolicy, options.OperationMiddlewares["update-registration-policy"]...)
+	router.GET(options.BaseURL+"/admin/v1/sso/oidc", wrapper.GetInstanceOidcConfig, options.OperationMiddlewares["get-instance-oidc-config"]...)
+	router.PUT(options.BaseURL+"/admin/v1/sso/oidc", wrapper.UpdateInstanceOidcConfig, options.OperationMiddlewares["update-instance-oidc-config"]...)
+	router.POST(options.BaseURL+"/admin/v1/sso/oidc/test", wrapper.TestInstanceOidcConfig, options.OperationMiddlewares["test-instance-oidc-config"]...)
 	router.GET(options.BaseURL+"/admin/v1/users", wrapper.ListInstanceUsers, options.OperationMiddlewares["list-instance-users"]...)
 	router.POST(options.BaseURL+"/admin/v1/users/:user_id/disable", wrapper.DisableInstanceUser, options.OperationMiddlewares["disable-instance-user"]...)
 	router.POST(options.BaseURL+"/admin/v1/users/:user_id/restore", wrapper.RestoreInstanceUser, options.OperationMiddlewares["restore-instance-user"]...)
@@ -591,48 +689,60 @@ func RegisterHandlersWithOptions(router EchoRouter, si ServerInterface, options 
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
+	"7Btpjxu39a8QbIG2wKy0Tt1L/uSs09SAA7trOy2aGFpq5kmixSHHJEdrZaH/XjySc3NGsjfeoMeXZDV8",
+	"JN998fmOpiovlARpDV3c0S2wDLT7UxUgrdpsxIXZMg3Z8p8XLwuQb9ynvwKzpYaLb5kFBM7ApJoXlitJ",
+	"F/SKFWzFBbcHsoMDKQ1kZK00sVsgaak1SEvW4YQNs0AySLnhSs5oQk26hZzhofZQAF1QYzWXG3o8HqtF",
+	"h9/TLOfypd4wyX9i/uI7WmhVgLYcHAjP8L9rpXNm6YJyaf/4mCbVuVxa2ICmx4TmkK9AL1NVStu6uQUh",
+	"WQ4RnBJ6q/TOFCyF8d3HhGr4UHINGV38gFiF84a7e6i8q5FVq/eQWrzwa6WssZoV1/ChBGOHZEPOuOhQ",
+	"7r8kQ+wLZsyt0o5POZcvQG7sli7+PADt0VAdWO+fxPS1DWrSxZOhBJc1tgPkUDUFWMhaqyulBDDZWV4y",
+	"26E2YxYuLHcMlqUQbCWALqwu4RRZzY0xep5BATIDmR7+BkzY7ZAiwSwuL3MT1yJjmS3dGsgyxxvLgiY0",
+	"U7eSvjuFXNgcwyyYI1rjs2BKEXYLoW5HmVmb7HIHh6g4PpTKOrv8tYY1XdBfzRvfMQ+GOR94jb/jrn9w",
+	"malb6ghiRsk2Byq0EloIJpca8MbUui/uyiV83LLS+C9cGstkCsuMG5RrdppvPdKS1o0BmxhLn4eLnkqp",
+	"SplCDtIOPV17lRhV6hRdnVa583VlYawGlpOyQJ0kaO2gnxBT6jVDSKuIMwJDuHQ71B70nsMtsWyFzrAr",
+	"wZXKDsuc6Z1TmJiM4GPBNZh7WEQSvObgs+Byhwsn9xflSnCznbbLwS4De9DcHtqqweVaoZNkWiJUQlPN",
+	"LU+ZiAg9oZZbEffRVjNphAsSwfFkHH8w8arD3ynFjunDm+ZcvKarGi8LfwUpQF8IlTIBxMJH62SseQYG",
+	"gyNkZHUgX1+9unj8J7JiBohgclOyDZDfwmwzIz/Sn7Y/0t/NyFOH9B4WJBUcUSN2yyzhG6k0ELvleB4U",
+	"RKOPQsqdQmWwZqWwxDFn3lGgGR2ofSxSuZ20JaCehJOeWp5rTG3mDezqhePXhSkg5Wue1jxzaQSThLUO",
+	"+o0h2zJn8kIDy1AzyZqDyMyMPJUHonJuLWT+G1kzIQxZsXSHtocMap9UcetzLO9s8xhT0+ME366UXPPN",
+	"SKRfolzWPHWsXDbyi7l5DRturPagucqgbW7ou9HIhDLB1+65haWS4hA1OOM0bSKAB4DR3Mng8aUe2Zzb",
+	"Ypk6wstRehzQVhk7fkQ7xRmBUHok63PLpQE9SoL37J/i6vpRveJBj59d7g3ZkUwKPybpDrJTVjqW3aRb",
+	"SHef6NYzZhm6tVPudZBbHRP6Xq2WaKpCbeLi0ZBx8zknD/OwrVtD55bBRrPM8bCU1eeY+pemztNPJ/3h",
+	"xhZDKvS7dHaOTdosn5LYS56ljY/outIK5kLAHgTBGu75M3KlpITUkkKrPc9Ak0KUJkQMzfeQkbfXLww6",
+	"Sa9IoAmzbr3aMSNvthBiETGQarCEGyIxTBANttQSsqEndcnXksmD1/NlpnLGIxHgm4+F4Cm3xOk8qhpX",
+	"0oe8G1ZatXR4GK7kDbnldotRAfLCHshNyO86F5gbRA6lIzOP1tCZRPchZtxCJ6NvOXP/gWnNDu6IDmYj",
+	"qbZj2XIkzQqrnqEn/R9InwRHF7kxJehRByvUhsvR1UrM494b1VdDaqsjuvK7uas823HOSrudK56l85QJ",
+	"gap+8yQIq5SWC8LIa24BVQ6l1BA9i7kUDQ13B7V9ziXP0aQvY3V+hdJJvt7brddINjLq87QjoLZaTCjB",
+	"mJIONC8ZM7Se3NpqEOfP2WHjrQEdCRoaPpGTCR3PKM7u6HCzrEtFV2LF5SyYsUuWYl59r5ppPMUZRBp/",
+	"G03o+RUsr8M9TZpIMiQxaXP7lKhe8FjvqGAbiAfbAvRyfNUqy8RUAw3DWteZnlNtvTXh+I6f7bHHH93F",
+	"IfGUtNCe4sf3oEd6Jq3q4NOx7/QOItEi3TK5AaE2o144dEuX+wbBoR9nFkwH5KS6ahDATJ17nwuf3ctG",
+	"vBtZsj3jAXBokf3WTY/8yCF9LiY9mcXEjunSM25SrCoPo23UyfDZt9AG9owLTSki92GUVDo0s5cgs0Jx",
+	"GS9s/HXRpfe3O7MsNY8u5mBM14SbNbWLu0irdjCJTo8Vakebi6LMaPXs405ItSDOt7rhg0DE5E74qT4t",
+	"HUS6u2OkXbeKrldK8PQwJO6+Vfe9U5PzisE3YOw3GHLG1DUNdHTTvu9YuuUSml6MKm2qcpiRq9C1cq0w",
+	"bnzL6gm5Cari8nOsLzS7Ja+/e/OKZGAZF67jk3G2kcpYnpoZTWrWGXCeXqpejpT64ma5ZtwnXlaY5gfa",
+	"WfNLQ8oLl21pQNo9PM9BldaVgDsZ785PW5Mp0xSMOcPHVZCJ5+i07bx1Quu2habfgf6bu0O/XOPneFI2",
+	"TUk+Kp9zS+HrIDSsxldAMLzin4bt4TNr4SdE2S3oW2+G4I/ihlQm4E95fHn5n1IoD5n2MueWKE1QywIz",
+	"rPIdckexVchRvztaZt6ntD6neG4oH74b5Bx9HbrK3cI7xQBOsGAh6Fxn5F+gle+Hk7UGsyVVNYDkfFJh",
+	"/LPWrvctUMfd3jC6jprW/ZxXLGDG0Bo8dv7/HfZnf4edJCRSu4xnksGRjNQpnbYyKiKSMNJ1NmCx9kbf",
+	"YybK4U9MML35NJcPbqqOHbIJj3WPpYu76n2J1sM6pApJxGXI5Omr5zShdblIL2ePZpcVq1nB6YL+3n1K",
+	"aMHs1lE4dw2G+f7RfFUNdeDnjfe8yHFHwvOMLui3YHuTH46SQknjhfLV5SV1CaS04VGdFdjsdUfM3we9",
+	"bOaApvS8d5PjRNef1hDEBBDMzvKc6YNHth5JWvUhE1ooE6GwPrIu9EP7RXt/9LXKDj8/hZWzO3aVCLX4",
+	"OODwo1+Ew838zDGhjy//MoxuDSwTGMYO7T0dyVy5VpaLfmuuja3Dmx+Z8JFAeZNq1DOtX0HGdLP3pvoF",
+	"dbN3U4RztWVW5UuoWwcqykcA8S0+QmasTPhC6jlVkZylqQ/Jb49sRvg5fPfAU7B9tZtbMPairnjizuM1",
+	"yKwuru8hlG6gs+qcgb9e9LFqJJY8nMz6bYaI0J6B4Ng3I8xaTOTJGq1/C9mM3ITi+YZoKJS2htxuASsb",
+	"5zbwWHLLDGFpCoX1oza44NoLBvQeh7EY8b2A+nhuiLFc4KvUV5eXxKh64EZDCnwP4fBeo8PnME5dgGVE",
+	"rQkjG2bhlh0IaK00wTb0zHvGy1iVFxoRhGWZBmNIzo3BOR6lSc4EynbgJFGZCCOod8TJHIscV/EfPJVT",
+	"ShtGcM38rpuaHc9xn61U1yUKmuVgXYv/hzvKkSBMHqpJ18Uw++vq2NTc77svqH+xjD2igwGMdKaVadKe",
+	"l54aj45hELbOz5+zPh67wr8Go8QeCCMNcz2G1bB15bt6gt/WAx6npBxGJh7AaYebpoKkR5tUDJiIkhHI",
+	"hvpBdznKBOxMv+y1f78YEwYt8Qgb8Dt6lS76XSY4GCZEF4i4wQluav70GNJu+10Uddt6TDciTe4vyJrI",
+	"bRHmXIUUvk0KKSrwsYQ/Cj2ZUo3Q/qXSqvGOxwOH6fOkUKVXp6XgIUcBG900RrnJkXOcVWsK6gEcVuu2",
+	"Kaf18vmzq8k08xqzhbaz7o9oYQ4ggBi+kRdKflYF0OPMl64Chr3vX6gSmJbRoBqIyWokW/ueCZ55vfXp",
+	"Y/slC1MeEypXEOPF8GvLRNPb9Z3ezvUue/Xv2y55NSoHJYGAMBC3qM9XpKjZuYpmvJbB7P3BdCz6av/A",
+	"ihV7yI+VLBVIu1ZRu3iZ4jvppB6qJ6XrqJIcLMuYZa0SJavPHRYpeJSTHzEQtM+XJOMlx3N/M47dtWoN",
+	"qSzZWlv0k4vrUvY1qsEnzOV7WnrKVI/+jCZa7XEfM1JOfChBH5p6oh6DagQXpvfpAjvLNJmYuHK952jH",
+	"On5Z9XO8RhnZGIaQIjg+ij3DjBxSjTBFD/pD7EHn3QM413qILGIAr9iGS+dcRUhba6fktSGSt0Ygejo0",
+	"v8P/LXl2nAdRjrumZx6gjexZdWq4YbJAPTl/+GD8j4Y1A5rUqu5s//HQ9h0UmvpalbLfVgjMcxbdlsoJ",
+	"oWhwz6rjQrn2AP+rQgn8+UyhBOYRVgt3UjitecBTiXM1/vgA/KmuirAoLBH3kDVR3AfCCJNZ9Q8rw5bj",
+	"8d8DAA==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

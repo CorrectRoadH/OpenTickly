@@ -59,6 +59,7 @@ type Config struct {
 	TwoFactor            TwoFactorRepository
 	TOTPBox              *domain.TOTPSecretBox
 	OAuthGrants          OAuthGrantRevoker
+	OIDC                 OIDCRepository
 }
 
 // OAuthGrantRevoker revokes every OAuth grant (and token) of a user. Changing
@@ -232,6 +233,7 @@ type Service struct {
 	twoFactor            TwoFactorRepository
 	totpBox              *domain.TOTPSecretBox
 	oauthGrants          OAuthGrantRevoker
+	oidc                 OIDCRepository
 }
 
 func NewService(cfg Config) *Service {
@@ -264,6 +266,7 @@ func NewService(cfg Config) *Service {
 		twoFactor:            cfg.TwoFactor,
 		totpBox:              cfg.TOTPBox,
 		oauthGrants:          cfg.OAuthGrants,
+		oidc:                 cfg.OIDC,
 	}
 }
 
