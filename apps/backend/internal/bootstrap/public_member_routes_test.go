@@ -11,11 +11,21 @@ import (
 
 func TestPublicMemberRoutes(t *testing.T) {
 	db := pgtest.Open(t)
-	app, err := NewApp(Config{ServiceName: "member-routes", Server: ServerConfig{ListenAddress: ":0"}, Database: DatabaseConfig{PrimaryDSN: db.ConnString()}, Redis: RedisConfig{Address: os.Getenv("REDIS_URL")}})
+	redisURL := os.Getenv("REDIS_URL")
+	if redisURL == "" {
+		redisURL = "redis://127.0.0.1:6379/0"
+	}
+	app, err := NewApp(Config{
+		ServiceName: "member-routes",
+		Server:      ServerConfig{ListenAddress: ":0"},
+		Database:    DatabaseConfig{PrimaryDSN: db.ConnString()},
+		Redis:       RedisConfig{Address: redisURL},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(app.Platform.Database.Close)
+	t.Cleanup(func() { _ = app.Platform.Cache.Close() })
 	owner, member := registerAuditUser(t, app), registerAuditUser(t, app)
 	exec := func(query string, args ...any) {
 		t.Helper()
