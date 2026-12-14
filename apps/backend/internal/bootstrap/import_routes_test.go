@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"net/http"
+	"os"
 	"strconv"
 	"testing"
 
@@ -34,7 +35,7 @@ func TestImportRoutesAcceptWorkspaceArchiveUpload(t *testing.T) {
 			PrimaryDSN: database.ConnString(),
 		},
 		Redis: RedisConfig{
-			Address: "redis://127.0.0.1:6379/0",
+			Address: lo.CoalesceOrEmpty(os.Getenv("REDIS_URL"), "redis://127.0.0.1:6379/0"),
 		},
 	})
 	if err != nil {
@@ -270,7 +271,7 @@ func TestImportRoutesAcceptTimeEntriesCSVUpload(t *testing.T) {
 			PrimaryDSN: database.ConnString(),
 		},
 		Redis: RedisConfig{
-			Address: "redis://127.0.0.1:6379/0",
+			Address: lo.CoalesceOrEmpty(os.Getenv("REDIS_URL"), "redis://127.0.0.1:6379/0"),
 		},
 	})
 	if err != nil {
