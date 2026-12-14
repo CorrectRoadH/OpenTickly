@@ -232,6 +232,7 @@ func TestRequiredTimeEntryFields_AllowsCreateWithProject(t *testing.T) {
 
 	// Create a project to reference.
 	project, err := catalogService.CreateProject(ctx, catalogapplication.CreateProjectCommand{
+		IsPrivate:   lo.ToPtr(false),
 		WorkspaceID: workspaceID,
 		CreatedBy:   userID,
 		Name:        "Required Project",

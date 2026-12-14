@@ -21,6 +21,8 @@ func writePublicTrackTrackingError(err error) error {
 	switch {
 	case errors.Is(err, trackingapplication.ErrRunningTimeEntryExists):
 		return httperror.New(http.StatusConflict, "Conflict").WithCause(err)
+	case errors.Is(err, trackingapplication.ErrProjectAccess):
+		return httperror.New(http.StatusForbidden, "Project access required").WithCause(err)
 	case trackingapplication.IsNotFound(err):
 		return httperror.New(http.StatusNotFound, "Not Found").WithCause(err)
 	case errors.Is(err, trackingapplication.ErrInvalidTimeRange),

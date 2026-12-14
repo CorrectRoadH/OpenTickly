@@ -27,6 +27,7 @@ func TestPatchTimeEntries_AppliesProjectAndTagIDs(t *testing.T) {
 	trackingService := mustNewTrackingService(t, database, catalogService, testLogger)
 
 	project, err := catalogService.CreateProject(ctx, catalogapplication.CreateProjectCommand{
+		IsPrivate:   lo.ToPtr(false),
 		WorkspaceID: workspaceID,
 		CreatedBy:   userID,
 		Name:        "Bulk Patch Project",
@@ -123,6 +124,7 @@ func TestPatchTimeEntries_ClearsProjectWhenIDZero(t *testing.T) {
 	trackingService := mustNewTrackingService(t, database, catalogService, testLogger)
 
 	project, err := catalogService.CreateProject(ctx, catalogapplication.CreateProjectCommand{
+		IsPrivate:   lo.ToPtr(false),
 		WorkspaceID: workspaceID,
 		CreatedBy:   userID,
 		Name:        "Detach Me",

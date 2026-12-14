@@ -389,6 +389,7 @@ func TestHistoricalEntriesSurviveProjectArchival(t *testing.T) {
 
 	// Create a project
 	project, err := catalogService.CreateProject(ctx, catalogapplication.CreateProjectCommand{
+		IsPrivate:   lo.ToPtr(false),
 		WorkspaceID: workspaceID,
 		CreatedBy:   userID,
 		Name:        "Archival Test Project",

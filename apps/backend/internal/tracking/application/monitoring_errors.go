@@ -4,6 +4,7 @@ package application
 var telemetryRejectedErrors = []error{
 	ErrInvalidWorkspace,
 	ErrTimeEntryNotFound,
+	ErrProjectAccess,
 	ErrRunningTimeEntryExists,
 	ErrFavoriteNotFound,
 	ErrGoalNotFound,

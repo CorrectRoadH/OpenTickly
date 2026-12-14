@@ -31,6 +31,7 @@ func TestCreateStoppedTimeEntryPersistsFact(t *testing.T) {
 
 	// Create a project for associations
 	project, err := catalogService.CreateProject(ctx, catalogapplication.CreateProjectCommand{
+		IsPrivate:   lo.ToPtr(false),
 		WorkspaceID: workspaceID,
 		CreatedBy:   userID,
 		Name:        "Entry Lifecycle Project",

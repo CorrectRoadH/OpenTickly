@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	catalogapplication "opentoggl/backend/apps/backend/internal/catalog/application"
 	"opentoggl/backend/apps/backend/internal/log"
 	tenantdomain "opentoggl/backend/apps/backend/internal/tenant/domain"
 )
@@ -117,6 +118,23 @@ func (service *Service) checkReportLock(
 	}
 	if entryStart.Before(lockTime) {
 		return ErrReportLocked
+	}
+	return nil
+}
+
+func (service *Service) requireProjectAccess(ctx context.Context, workspaceID, userID, projectID int64) error {
+	admin, err := service.catalog.IsWorkspaceAdmin(ctx, workspaceID, userID)
+	if err != nil || admin {
+		return err
+	}
+	projects, err := service.catalog.ListProjects(ctx, workspaceID, catalogapplication.ListProjectsFilter{
+		ProjectID: &projectID, VisibleToUserID: &userID, Page: 1, PerPage: 1,
+	})
+	if err != nil {
+		return err
+	}
+	if len(projects) == 0 {
+		return ErrProjectAccess
 	}
 	return nil
 }

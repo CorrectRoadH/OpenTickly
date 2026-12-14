@@ -12,6 +12,7 @@ var (
 	ErrStoreRequired          = errors.New("tracking store is required")
 	ErrCatalogQueriesRequired = errors.New("tracking catalog queries are required")
 	ErrInvalidWorkspace       = errors.New("tracking workspace id must be positive")
+	ErrProjectAccess          = errors.New("project access required")
 	ErrTimeEntryNotFound      = errors.New("tracking time entry not found")
 	ErrRunningTimeEntryExists = errors.New("tracking running time entry already exists")
 	ErrFavoriteNotFound       = errors.New("tracking favorite not found")
@@ -363,6 +364,8 @@ type Store interface {
 }
 
 type CatalogQueries interface {
+	IsWorkspaceAdmin(context.Context, int64, int64) (bool, error)
+	ListProjects(context.Context, int64, catalogapplication.ListProjectsFilter) ([]catalogapplication.ProjectView, error)
 	GetProject(context.Context, int64, int64) (catalogapplication.ProjectView, error)
 	GetTask(context.Context, int64, int64, int64) (catalogapplication.TaskView, error)
 }

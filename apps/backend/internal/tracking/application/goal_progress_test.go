@@ -31,6 +31,7 @@ func TestGoalProgressReflectsTrackedTimeEntries(t *testing.T) {
 
 	// Create a project for filtering
 	project, err := catalogService.CreateProject(ctx, catalogapplication.CreateProjectCommand{
+		IsPrivate:   lo.ToPtr(false),
 		WorkspaceID: workspaceID,
 		CreatedBy:   userID,
 		Name:        "Goal Target Project",
@@ -75,6 +76,7 @@ func TestGoalProgressReflectsTrackedTimeEntries(t *testing.T) {
 
 	// Create a time entry today on a DIFFERENT project (should NOT count)
 	otherProject, err := catalogService.CreateProject(ctx, catalogapplication.CreateProjectCommand{
+		IsPrivate:   lo.ToPtr(false),
 		WorkspaceID: workspaceID,
 		CreatedBy:   userID,
 		Name:        "Other Project",

@@ -71,6 +71,11 @@ func (service *Service) CreateTimeEntry(ctx context.Context, command CreateTimeE
 		"billable", command.Billable,
 	)
 
+	if command.ProjectID != nil {
+		if err := service.requireProjectAccess(ctx, command.WorkspaceID, command.UserID, *command.ProjectID); err != nil {
+			return TimeEntryView{}, err
+		}
+	}
 	clientID, err := service.resolveTrackingReferences(ctx, command.WorkspaceID, command.ProjectID, command.TaskID)
 	if err != nil {
 		service.logger.WarnContext(ctx, "failed to resolve tracking references",

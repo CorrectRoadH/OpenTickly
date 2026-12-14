@@ -62,6 +62,11 @@ func (service *Service) UpdateTimeEntry(ctx context.Context, command UpdateTimeE
 			current.TaskID = command.TaskID
 		}
 	}
+	if current.ProjectID != nil && (command.ProjectID != nil || lo.FromPtr(command.TaskID) != 0) {
+		if err := service.requireProjectAccess(ctx, command.WorkspaceID, command.UserID, *current.ProjectID); err != nil {
+			return TimeEntryView{}, err
+		}
+	}
 	clientID, err := service.resolveTrackingReferences(ctx, command.WorkspaceID, current.ProjectID, current.TaskID)
 	if err != nil {
 		service.logger.WarnContext(ctx, "failed to resolve tracking references on update",

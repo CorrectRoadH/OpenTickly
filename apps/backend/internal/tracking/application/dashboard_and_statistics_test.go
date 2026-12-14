@@ -28,6 +28,7 @@ func TestServiceReturnsProjectStatisticsFromTrackedEntries(t *testing.T) {
 	trackingService := mustNewTrackingService(t, database, catalogService, testLogger)
 
 	project, err := catalogService.CreateProject(ctx, catalogapplication.CreateProjectCommand{
+		IsPrivate:   lo.ToPtr(false),
 		WorkspaceID: workspaceID,
 		CreatedBy:   userID,
 		Name:        "Project Stats",
@@ -85,6 +86,7 @@ func TestServiceBuildsWorkspaceDashboardAggregates(t *testing.T) {
 	trackingService := mustNewTrackingService(t, database, catalogService, testLogger)
 
 	project, err := catalogService.CreateProject(ctx, catalogapplication.CreateProjectCommand{
+		IsPrivate:   lo.ToPtr(false),
 		WorkspaceID: workspaceID,
 		CreatedBy:   userID,
 		Name:        "Dashboard Project",
