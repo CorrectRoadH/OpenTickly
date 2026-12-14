@@ -314,7 +314,8 @@ jobs:
     if: >-
       always() && inputs.nightly &&
       (contains(needs.*.result, 'failure') || needs.release.result == 'success')
-    needs: [validate-ref, full-tests, build-image, build-and-push, build-frontend, build-binary, release]
+    needs:
+      [validate-ref, full-tests, build-image, build-and-push, build-frontend, build-binary, release]
     runs-on: ubuntu-latest
     permissions:
       issues: write
