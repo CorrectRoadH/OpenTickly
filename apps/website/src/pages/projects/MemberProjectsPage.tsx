@@ -1,6 +1,7 @@
-import type { ReactElement } from "react";
+import { type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  AppButton,
   CheckboxFilterDropdown,
   DirectoryStatusFilter,
   DirectorySurfaceMessage,
@@ -14,7 +15,7 @@ import {
 import { resolveProjectColorValue } from "../../shared/lib/project-colors.ts";
 import { useProjectsQuery } from "../../shared/query/web-shell.ts";
 import { useSession } from "../../shared/session/session-context.tsx";
-import { CloseIcon, ProjectsIcon, SearchIcon } from "../../shared/ui/icons.tsx";
+import { CloseIcon, PlusIcon, ProjectsIcon, SearchIcon } from "../../shared/ui/icons.tsx";
 import type { ProjectStatusFilter } from "../../shared/url-state/projects-location.ts";
 import {
   categorizeProject,
@@ -22,6 +23,7 @@ import {
   normalizeProjects,
   projectStatusOptions,
 } from "./projects-page-helpers.ts";
+import { ProjectEditorDialog } from "./ProjectEditorDialog.tsx";
 import { useProjectFilters } from "./useProjectFilters.ts";
 
 const memberProjectColumns = (t: (key: string) => string): DirectoryTableColumn[] => [
@@ -38,7 +40,7 @@ export function MemberProjectsPage({
   statusFilter: ProjectStatusFilter;
 }): ReactElement {
   const { t } = useTranslation("projects");
-  const workspaceId = useSession().currentWorkspace.id;
+  const { id: workspaceId, onlyAdminsMayCreateProjects } = useSession().currentWorkspace;
   const projectsQuery = useProjectsQuery(workspaceId, "all");
   const [filters, filterDispatch] = useProjectFilters(statusFilter);
   const { filterBillable, filterClientIds, filterName, filterTemplate, selectedStatuses } = filters;
@@ -127,7 +129,12 @@ export function MemberProjectsPage({
   );
 
   return (
-    <PageLayout title={t("projects")} toolbar={toolbar} data-testid="projects-page">
+    <PageLayout
+      headerActions={onlyAdminsMayCreateProjects ? undefined : <MemberCreateProjectButton />}
+      title={t("projects")}
+      toolbar={toolbar}
+      data-testid="projects-page"
+    >
       {projectsQuery.isPending ? <DirectorySurfaceMessage message={t("loadingProjects")} /> : null}
       {projectsQuery.isError ? (
         <DirectorySurfaceMessage message={t("unableToLoadProjects")} tone="error" />
@@ -173,5 +180,19 @@ export function MemberProjectsPage({
         />
       ) : null}
     </PageLayout>
+  );
+}
+
+function MemberCreateProjectButton() {
+  const { t } = useTranslation("projects");
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <AppButton onClick={() => setOpen(true)} data-testid="projects-create-button">
+        <PlusIcon className="size-3.5" />
+        {t("newProject")}
+      </AppButton>
+      {open ? <ProjectEditorDialog mode="create" onClose={() => setOpen(false)} /> : null}
+    </>
   );
 }

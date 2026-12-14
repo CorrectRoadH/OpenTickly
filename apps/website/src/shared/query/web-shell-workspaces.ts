@@ -1,3 +1,4 @@
+import { useReportScope } from "./useReportScope.ts";
 import { traceOperation } from "@opentickly/monitoring/operations";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -334,7 +335,9 @@ export function useWorkspaceWeeklyReportQuery(
   workspaceId: number,
   options: WeeklyReportQueryOptions,
 ) {
+  const scope = useReportScope();
   return useQuery({
+    enabled: scope.enabled,
     queryFn: () =>
       traceOperation(
         "report.load",
@@ -342,6 +345,7 @@ export function useWorkspaceWeeklyReportQuery(
           unwrapWebApiResult(
             postReportsApiV3WorkspaceByWorkspaceIdWeeklyTimeEntries({
               body: {
+                user_ids: scope.userIds,
                 rounding: options.rounding,
                 rounding_minutes: options.roundingMinutes,
                 description: options.description?.trim() || undefined,
@@ -358,6 +362,7 @@ export function useWorkspaceWeeklyReportQuery(
       ),
     queryKey: [
       "workspace-weekly-report",
+      scope.key,
       options.rounding,
       options.roundingMinutes,
       workspaceId,

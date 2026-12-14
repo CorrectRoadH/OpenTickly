@@ -1,3 +1,4 @@
+import { useReportScope } from "./useReportScope.ts";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { postReportsApiV3WorkspaceByWorkspaceIdSearchTimeEntries } from "../api/public/reports/index.ts";
@@ -44,14 +45,16 @@ export function useReportDetailedEntries(
   options: WeeklyReportQueryOptions,
   { enabled }: { enabled: boolean },
 ) {
+  const scope = useReportScope();
   return useQuery({
-    enabled,
-    queryKey: ["report-detailed-entries", workspaceId, options],
+    enabled: enabled && scope.enabled,
+    queryKey: ["report-detailed-entries", workspaceId, options, scope.key],
     queryFn: async (): Promise<ReportDetailedEntry[]> => {
       const payload = await unwrapWebApiResult(
         postReportsApiV3WorkspaceByWorkspaceIdSearchTimeEntries({
           path: { workspace_id: workspaceId },
           body: {
+            user_ids: scope.userIds,
             start_date: options.startDate,
             end_date: options.endDate,
             rounding: options.rounding,

@@ -21,7 +21,7 @@ import type {
 import {
   useProjectsQuery,
   useWorkspaceAllActivitiesQuery,
-  useWorkspaceMembersQuery,
+  useWorkspaceUsersQuery,
   useWorkspaceMostActiveQuery,
   useWorkspaceTopActivityQuery,
 } from "../../shared/query/web-shell.ts";
@@ -43,17 +43,12 @@ export function WorkspaceOverviewPage(): ReactElement {
   const allActivitiesQuery = useWorkspaceAllActivitiesQuery(workspaceId);
   const topActivityQuery = useWorkspaceTopActivityQuery(workspaceId, weekStartSeconds);
   const mostActiveQuery = useWorkspaceMostActiveQuery(workspaceId, weekStartSeconds);
-  const membersQuery = useWorkspaceMembersQuery(workspaceId, isAdmin);
-  const memberNameById = (() => {
-    const lookup = new Map<number, string>();
-    const members = membersQuery.data?.members ?? [];
-    for (const m of members) {
-      const uid = m.user_id ?? m.id;
-      if (uid && m.name) lookup.set(uid, m.name);
-      if (uid && m.email && !lookup.has(uid)) lookup.set(uid, m.email);
-    }
-    return lookup;
-  })();
+  const usersQuery = useWorkspaceUsersQuery(workspaceId);
+  const memberNameById = new Map<number, string>();
+  for (const user of usersQuery.data ?? []) {
+    const name = user.fullname?.trim() || user.email?.trim();
+    if (user.id != null && name) memberNameById.set(user.id, name);
+  }
   const projects = normalizeProjects(projectsQuery.data);
   const weekSummary = buildWeekSummary(allActivitiesQuery.data ?? [], weekDays, timezone);
   const topProjects = buildTopProjects(topActivityQuery.data ?? [], projects);
