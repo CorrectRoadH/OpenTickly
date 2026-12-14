@@ -2,6 +2,7 @@ package publicapi
 
 import (
 	"net/http"
+	tenantdomain "opentoggl/backend/apps/backend/internal/tenant/domain"
 	"slices"
 	"time"
 
@@ -261,13 +262,21 @@ func (handler *Handler) PostReportsApiV3WorkspaceWorkspaceIdDataTrendsUsers(
 		return err
 	}
 
-	entries, err := handler.reports.BuildWeeklyReportEntries(ctx.Request().Context(), reportsapplication.Query{
+	query := reportsapplication.Query{
 		WorkspaceID: int64(workspaceID),
 		RequestedBy: user.ID,
 		Timezone:    user.Timezone,
 		StartDate:   startDate,
 		EndDate:     endDate,
-	})
+	}
+	workspace, err := handler.tenant.GetWorkspace(ctx.Request().Context(), tenantdomain.WorkspaceID(query.WorkspaceID))
+	if err != nil {
+		return err
+	}
+	if err := handler.applyReportAccess(ctx, &query, workspace.Settings); err != nil {
+		return err
+	}
+	entries, err := handler.reports.BuildWeeklyReportEntries(ctx.Request().Context(), query)
 	if err != nil {
 		return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
 	}

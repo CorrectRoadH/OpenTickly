@@ -90,13 +90,10 @@ func (handler *Handler) PostReportsApiV3WorkspaceWorkspaceIdSummaryTimeEntriesEx
 	if err != nil {
 		return err
 	}
-	if err := handler.restrictQueryToMember(ctx, &query, user); err != nil {
-		return err
-	}
 	_ = startDate
 	_ = endDate
 	applyNullableIDFilters(&query, filters)
-	if err := handler.applyRounding(ctx, &query, request.Rounding, request.RoundingMinutes); err != nil {
+	if err := handler.prepareReportQuery(ctx, &query, request.Rounding, request.RoundingMinutes); err != nil {
 		return err
 	}
 	if request.Description != nil {
@@ -155,11 +152,8 @@ func (handler *Handler) PostReportsApiV3WorkspaceWorkspaceIdWeeklyTimeEntriesCsv
 	if err != nil {
 		return err
 	}
-	if err := handler.restrictQueryToMember(ctx, &query, user); err != nil {
-		return err
-	}
 	applyNullableIDFilters(&query, filters)
-	if err := handler.applyRounding(ctx, &query, request.Rounding, request.RoundingMinutes); err != nil {
+	if err := handler.prepareReportQuery(ctx, &query, request.Rounding, request.RoundingMinutes); err != nil {
 		return err
 	}
 	if request.Description != nil {

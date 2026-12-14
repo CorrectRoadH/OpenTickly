@@ -6,19 +6,19 @@ import (
 )
 
 type Query struct {
-	Rounding    DurationRounding
-	Description string
-	EndDate     time.Time
-	ProjectIDs  []int64
-	RequestedBy int64
-	StartDate   time.Time
-	TagIDs      []int64
-	TaskIDs     []int64
-	Timezone    string
-	WorkspaceID int64
-	// VisibleUserID restricts member reports to the caller's own entries.
-	VisibleUserID *int64
-	ViewerName    string
+	Rounding       DurationRounding
+	Description    string
+	EndDate        time.Time
+	ProjectIDs     []int64
+	RequestedBy    int64
+	StartDate      time.Time
+	TagIDs         []int64
+	TaskIDs        []int64
+	Timezone       string
+	WorkspaceID    int64
+	OwnEntriesOnly bool
+	// A nil set grants unrestricted project visibility to admins.
+	VisibleProjects map[int64]bool
 	// NoProject filters for entries with no project assigned. When combined
 	// with ProjectIDs, semantics are OR: entries without a project OR whose
 	// project is in the list (Toggl "[null]" filter convention).

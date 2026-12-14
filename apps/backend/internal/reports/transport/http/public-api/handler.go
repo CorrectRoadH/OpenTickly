@@ -390,11 +390,8 @@ func (handler *Handler) PostReportsApiV3WorkspaceWorkspaceIdSummaryTimeEntries(
 	if err != nil {
 		return err
 	}
-	if err := handler.restrictQueryToMember(ctx, &query, user); err != nil {
-		return err
-	}
 	applyNullableIDFilters(&query, filters)
-	if err := handler.applyRounding(ctx, &query, request.Rounding, request.RoundingMinutes); err != nil {
+	if err := handler.prepareReportQuery(ctx, &query, request.Rounding, request.RoundingMinutes); err != nil {
 		return err
 	}
 	if request.Description != nil {
@@ -454,11 +451,8 @@ func (handler *Handler) PostReportsApiV3WorkspaceWorkspaceIdWeeklyTimeEntries(
 	if err != nil {
 		return err
 	}
-	if err := handler.restrictQueryToMember(ctx, &query, user); err != nil {
-		return err
-	}
 	applyNullableIDFilters(&query, filters)
-	if err := handler.applyRounding(ctx, &query, request.Rounding, request.RoundingMinutes); err != nil {
+	if err := handler.prepareReportQuery(ctx, &query, request.Rounding, request.RoundingMinutes); err != nil {
 		return err
 	}
 	if request.Description != nil {
@@ -858,19 +852,7 @@ func buildQuery(
 		StartDate:   start,
 		Timezone:    user.Timezone,
 		WorkspaceID: workspaceID,
-		ViewerName:  user.FullName,
 	}, nil
-}
-
-func (handler *Handler) restrictQueryToMember(ctx *echo.Context, query *reportsapplication.Query, user *identityapplication.UserSnapshot) error {
-	isAdmin, err := handler.catalog.IsWorkspaceAdmin(ctx.Request().Context(), query.WorkspaceID, user.ID)
-	if err != nil {
-		return httperror.New(http.StatusInternalServerError, "Internal Server Error").WithCause(err)
-	}
-	if !isAdmin {
-		query.VisibleUserID = &user.ID
-	}
-	return nil
 }
 
 // applyNullableIDFilters writes the project/tag/task id lists and their

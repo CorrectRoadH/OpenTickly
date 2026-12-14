@@ -176,24 +176,40 @@ func TestWorkspaceMemberSeesOnlyPublicAndAssignedProjects(t *testing.T) {
 	if _, err := database.Pool.Exec(context.Background(),
 		`INSERT INTO tracking_time_entries (workspace_id, user_id, project_id, description, start_time, stop_time, duration_seconds)
 		 VALUES ($1, $2, $3, 'Admin work', '2026-03-23T09:00:00Z', '2026-03-23T10:00:00Z', 3600),
-		 ($1, $4, $3, 'Member work', '2026-03-23T10:00:00Z', '2026-03-23T10:30:00Z', 1800)`,
-		workspaceID, adminBody.User.ID, assignedID, memberBody.User.ID); err != nil {
+		 ($1, $2, $5, 'Hidden work', '2026-03-23T11:00:00Z', '2026-03-23T12:00:00Z', 3600),
+         ($1, $4, $3, 'Member work', '2026-03-23T10:00:00Z', '2026-03-23T10:30:00Z', 1800)`,
+		workspaceID, adminBody.User.ID, assignedID, memberBody.User.ID, hiddenID); err != nil {
 		t.Fatal(err)
 	}
-	weekly := performAuthorizedJSONRequest(t, app, http.MethodPost,
-		"/reports/api/v3/workspace/"+intToString(workspaceID)+"/weekly/time_entries",
-		map[string]any{"start_date": "2026-03-23", "end_date": "2026-03-29"}, memberAuth)
-	if weekly.Code != http.StatusOK {
-		t.Fatalf("member weekly report: %d %s", weekly.Code, weekly.Body.String())
-	}
-	var weeklyBody struct {
-		Totals struct {
-			Seconds int `json:"seconds"`
-		} `json:"totals"`
-	}
-	mustDecodeJSON(t, weekly.Body.Bytes(), &weeklyBody)
-	if weeklyBody.Totals.Seconds != 1800 {
-		t.Fatalf("member report includes other users: %d", weeklyBody.Totals.Seconds)
+	for _, tc := range []struct {
+		access  string
+		seconds int
+	}{{"members", 5400}, {"admins", 1800}} {
+		if _, err := database.Pool.Exec(context.Background(), "UPDATE tenant_workspaces SET public_project_access=$1 WHERE id=$2", tc.access, workspaceID); err != nil {
+			t.Fatal(err)
+		}
+		for _, endpoint := range []string{"weekly/time_entries", "search/time_entries/totals"} {
+			res := performAuthorizedJSONRequest(t, app, http.MethodPost,
+				"/reports/api/v3/workspace/"+intToString(workspaceID)+"/"+endpoint,
+				map[string]string{"start_date": "2026-03-23", "end_date": "2026-03-29"}, memberAuth)
+			if res.Code != http.StatusOK {
+				t.Fatalf("%s: %d %s", endpoint, res.Code, res.Body.String())
+			}
+			var body struct {
+				Totals struct {
+					Seconds int `json:"seconds"`
+				} `json:"totals"`
+				Seconds int `json:"seconds"`
+			}
+			mustDecodeJSON(t, res.Body.Bytes(), &body)
+			seconds := body.Totals.Seconds
+			if endpoint == "search/time_entries/totals" {
+				seconds = body.Seconds
+			}
+			if seconds != tc.seconds {
+				t.Errorf("%s %s: want %d, got %s", tc.access, endpoint, tc.seconds, res.Body.String())
+			}
+		}
 	}
 	hiddenDetail := performAuthorizedJSONRequest(t, app, http.MethodGet, base+"/projects/"+intToString(hiddenID), nil, memberAuth)
 	if hiddenDetail.Code != http.StatusForbidden {
@@ -205,10 +221,8 @@ func TestWorkspaceMemberSeesOnlyPublicAndAssignedProjects(t *testing.T) {
 	}{
 		{http.MethodPut, base + "/projects/" + intToString(hiddenID), map[string]any{"name": "Changed"}},
 		{http.MethodPost, base + "/project_users", map[string]any{"project_id": hiddenID, "user_id": memberBody.User.ID}},
-		{http.MethodGet, base + "/project_users", nil},
 		{http.MethodGet, base + "/invoices", nil},
 		{http.MethodGet, base + "/goals", nil},
-		{http.MethodGet, base + "/clients", nil},
 		{http.MethodGet, base + "/projects/" + intToString(assignedID) + "/statistics", nil},
 		{http.MethodGet, "/web/v1/workspaces/" + intToString(workspaceID) + "/settings", nil},
 		{http.MethodGet, "/api/v9/organizations/" + intToString(organizationID) + "/users", nil},

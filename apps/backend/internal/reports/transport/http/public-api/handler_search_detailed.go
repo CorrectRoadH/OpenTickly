@@ -52,7 +52,7 @@ func (handler *Handler) PostReportsApiV3WorkspaceWorkspaceIdSearchTimeEntries(
 		TaskIDs:     filters.TaskIDs,
 		NoTask:      filters.NoTask,
 	}
-	if err := handler.applyRounding(ctx, &query, request.Rounding, request.RoundingMinutes); err != nil {
+	if err := handler.prepareReportQuery(ctx, &query, request.Rounding, request.RoundingMinutes); err != nil {
 		return err
 	}
 	if request.Description != nil {
@@ -176,7 +176,7 @@ func (handler *Handler) PostReportsApiV3WorkspaceWorkspaceIdSearchTimeEntriesExt
 		TaskIDs:     filters.TaskIDs,
 		NoTask:      filters.NoTask,
 	}
-	if err := handler.applyRounding(ctx, &query, request.Rounding, request.RoundingMinutes); err != nil {
+	if err := handler.prepareReportQuery(ctx, &query, request.Rounding, request.RoundingMinutes); err != nil {
 		return err
 	}
 	if request.Description != nil {

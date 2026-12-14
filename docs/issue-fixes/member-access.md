@@ -20,3 +20,24 @@ The member project page uses the project directory table and local filters for
 accessible projects. It omits management controls and team-wide tracked time.
 The member report page offers summary and detailed views. Admins retain the
 full project and report controls.
+
+## Integration with existing workspace permissions
+
+The own-entry restriction applies when `limit_public_project_data` is enabled.
+Otherwise weekly, summary and detailed reports (including exports, totals and
+user trends) include teammates' unassigned time and time on public or assigned
+projects. Entries on other private projects stay hidden. Profitability remains
+admin-only. Members may read the team directory for an enabled overview and
+project assignments without labor costs for visible projects. When project
+creation is enabled for members, they can also list clients and create projects.
+
+Leaving an organization removes only the caller's access. Preserve a usable
+workspace and the last active administrator of each affected scope. Reject the
+operation if either invariant cannot be maintained.
+
+## Archive identities
+
+An archive UID identifies references inside the archive only. Allocate new
+identities locally. Never update an existing login from archive data. Only
+reuse a normalized email for the requester or an existing target workspace
+member. Roll back the import on an unrelated existing email.

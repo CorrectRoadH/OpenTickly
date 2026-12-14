@@ -170,8 +170,12 @@ func TestPublicReportsWorkspaceMemberAccess(t *testing.T) {
 	employeeProfitability := "/insights/api/v1/workspace/" + intToString(workspaceID) + "/profitability/employees.csv"
 	profitabilityRequest := map[string]any{"currency": "USD", "start_date": "2026-03-23", "end_date": "2026-03-29"}
 	profitability := performAuthorizedJSONRequest(t, app, http.MethodPost, employeeProfitability, profitabilityRequest, memberAuth)
+	if profitability.Code != http.StatusForbidden {
+		t.Fatalf("expected member profitability status 403, got %d", profitability.Code)
+	}
+	profitability = performAuthorizedJSONRequest(t, app, http.MethodPost, employeeProfitability, profitabilityRequest, adminAuth)
 	if profitability.Code != http.StatusOK {
-		t.Fatalf("expected member employee profitability status 200, got %d body=%s", profitability.Code, profitability.Body.String())
+		t.Fatalf("expected admin employee profitability status 200, got %d body=%s", profitability.Code, profitability.Body.String())
 	}
 	if !strings.Contains(profitability.Body.String(), "Reports Admin") {
 		t.Fatalf("expected employee profitability to name teammates, got %s", profitability.Body.String())
