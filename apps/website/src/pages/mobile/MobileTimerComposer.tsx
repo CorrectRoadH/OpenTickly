@@ -13,15 +13,18 @@ import {
 } from "../../shared/query/web-shell.ts";
 import { PlayIcon } from "../../shared/ui/icons.tsx";
 import { TimerActionButton } from "../../shared/ui/TimerActionButton.tsx";
+import { MobileTimerDraft } from "./MobileTimerDraft.tsx";
 import { MobileTimeEntryEditor } from "./MobileTimeEntryEditor.tsx";
 
 type MobileTimerComposerProps = {
   runningEntry: GithubComTogglTogglApiInternalModelsTimeEntry | null | undefined;
   workspaceId: number;
+  onDraftOpen?: (open: boolean) => void;
 };
 
 export function MobileTimerComposer({
   runningEntry,
+  onDraftOpen,
   workspaceId,
 }: MobileTimerComposerProps): ReactElement {
   const { t } = useTranslation("mobile");
@@ -32,7 +35,7 @@ export function MobileTimerComposer({
     ...getRecentTimeEntryRange(7),
     workspaceId,
   });
-  const [draftDescription, setDraftDescription] = useState("");
+
   const [editingEntry, setEditingEntry] =
     useState<GithubComTogglTogglApiInternalModelsTimeEntry | null>(null);
 
@@ -46,8 +49,7 @@ export function MobileTimerComposer({
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
-      })
-      .slice(0, 3);
+      });
   })();
 
   function reportFailure() {
@@ -58,17 +60,6 @@ export function MobileTimerComposer({
     if (!runningEntry?.id || stopMutation.isPending) return;
     void stopMutation
       .mutateAsync({ workspaceId, timeEntryId: runningEntry.id })
-      .catch(reportFailure);
-  }
-
-  function handleStart() {
-    if (startMutation.isPending) return;
-    const description = draftDescription.trim();
-    void startMutation
-      .mutateAsync({ description, start: new Date().toISOString() })
-      .then(() => {
-        setDraftDescription((current) => (current.trim() === description ? "" : current));
-      })
       .catch(reportFailure);
   }
 
@@ -84,6 +75,7 @@ export function MobileTimerComposer({
         start: new Date().toISOString(),
         tagIds: entry.tag_ids ?? [],
         tagNames: entry.tags ?? [],
+        taskId: entry.task_id ?? entry.tid ?? null,
       })
       .catch(reportFailure);
   }
@@ -96,7 +88,7 @@ export function MobileTimerComposer({
       {editingEntry ? (
         <MobileTimeEntryEditor entry={editingEntry} onClose={() => setEditingEntry(null)} />
       ) : null}
-      {runningEntry ? (
+      {runningEntry && !startMutation.isPending ? (
         <div className="flex items-center gap-3">
           <button
             className="min-w-0 flex-1 rounded-[6px] text-left transition active:opacity-70"
@@ -140,40 +132,15 @@ export function MobileTimerComposer({
           />
         </div>
       ) : (
-        <div className="flex flex-col-reverse gap-2 [@media(max-height:480px)]:flex-row-reverse">
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <div className="relative min-w-0 flex-1">
-              <input
-                className="min-h-11 w-full rounded-xl border border-[var(--track-border)] bg-[var(--track-surface)] px-3 py-2 pr-10 text-base text-white placeholder-[var(--track-text-muted)] outline-none focus:border-[var(--track-accent)]"
-                enterKeyHint="go"
-                onChange={(event) => setDraftDescription(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") handleStart();
-                }}
-                placeholder={t("whatAreYouWorkingOn")}
-                value={draftDescription}
-              />
-              {draftDescription ? (
-                <button
-                  aria-label={t("clearDraft")}
-                  className="absolute right-0.5 top-1/2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-[var(--track-text-muted)] transition active:bg-white/5"
-                  onClick={() => setDraftDescription("")}
-                  type="button"
-                >
-                  <span aria-hidden="true" className="text-[18px] leading-none">
-                    ×
-                  </span>
-                </button>
-              ) : null}
-            </div>
-            <TimerActionButton
-              disabled={startMutation.isPending}
-              isRunning={false}
-              onClick={handleStart}
-              size="md"
-            />
-          </div>
-          {!draftDescription && recentStoppedEntries.length > 0 ? (
+        <MobileTimerDraft
+          key={workspaceId}
+          onDraftOpen={onDraftOpen}
+          workspaceId={workspaceId}
+          recent={recentStoppedEntries}
+          start={startMutation}
+          onError={reportFailure}
+        >
+          {recentStoppedEntries.length > 0 ? (
             <div
               className="-mx-4 flex items-center gap-2 overflow-x-auto [@media(max-height:480px)]:mr-0 [@media(max-height:480px)]:max-w-[40%] px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               style={{
@@ -181,7 +148,7 @@ export function MobileTimerComposer({
                   "linear-gradient(to right, transparent 0, black 16px, black calc(100% - 24px), transparent 100%)",
               }}
             >
-              {recentStoppedEntries.map((entry) => (
+              {recentStoppedEntries.slice(0, 3).map((entry) => (
                 <button
                   aria-label={t("continueEntry", { description: entry.description })}
                   className="flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--track-border)] px-3 py-1.5 text-left transition active:scale-95 active:bg-white/5 disabled:opacity-70"
@@ -204,7 +171,7 @@ export function MobileTimerComposer({
               ))}
             </div>
           ) : null}
-        </div>
+        </MobileTimerDraft>
       )}
     </div>
   );

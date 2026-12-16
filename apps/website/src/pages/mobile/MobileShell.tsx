@@ -1,6 +1,6 @@
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { type ReactElement, useEffect } from "react";
+import { type ReactElement, useEffect, useState } from "react";
 
 import { resolveEntryDurationSeconds } from "../../features/tracking/overview-data.ts";
 import { useVisualViewportFrame } from "../../shared/hooks/visual-viewport.ts";
@@ -28,6 +28,7 @@ export function MobileShell(): ReactElement {
     { path: "/m/report", label: t("report"), Icon: ReportsIcon },
     { path: "/m/me", label: t("me"), Icon: ProfileIcon },
   ];
+  const [draftOpen, setDraftOpen] = useState(false);
   const session = useSession();
   const currentTimeEntryQuery = useCurrentTimeEntryQuery();
   const runningEntry = currentTimeEntryQuery.data;
@@ -61,31 +62,39 @@ export function MobileShell(): ReactElement {
       data-testid="app-shell"
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
-      <OfflineBanner />
-      <PwaInstallBanner />
-      <header className="flex shrink-0 items-center justify-between px-4 py-1 keyboard-open:hidden [@media(max-height:480px)]:hidden">
-        <h1 className="py-1 text-2xl font-bold tracking-tight">
-          {TABS.find((tab) => pathname.startsWith(tab.path))?.label}
-        </h1>
-        {!pathname.startsWith("/m/me") ? (
-          <Link
-            to="/m/me"
-            aria-label={t("settings")}
-            className="-mr-2 grid size-11 place-items-center rounded-full active:bg-[var(--track-accent-tint)]"
-          >
-            <SettingsIcon className="size-5" />
-          </Link>
-        ) : null}
-      </header>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <Outlet />
+      <div className="contents" inert={draftOpen}>
+        <OfflineBanner />
+        <PwaInstallBanner />
+        <header className="flex shrink-0 items-center justify-between px-4 py-1 keyboard-open:hidden [@media(max-height:480px)]:hidden">
+          <h1 className="py-1 text-2xl font-bold tracking-tight">
+            {TABS.find((tab) => pathname.startsWith(tab.path))?.label}
+          </h1>
+          {!pathname.startsWith("/m/me") ? (
+            <Link
+              to="/m/me"
+              aria-label={t("settings")}
+              className="-mr-2 grid size-11 place-items-center rounded-full active:bg-[var(--track-accent-tint)]"
+            >
+              <SettingsIcon className="size-5" />
+            </Link>
+          ) : null}
+        </header>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <Outlet />
+        </div>
       </div>
-
-      <MobileTimerComposer runningEntry={runningEntry} workspaceId={session.currentWorkspace.id} />
+      <MobileTimerComposer
+        onDraftOpen={setDraftOpen}
+        runningEntry={runningEntry}
+        workspaceId={session.currentWorkspace.id}
+      />
 
       {/* Bottom tab bar */}
       {/* Hidden while typing so the composer sits directly above the keyboard. */}
-      <nav className="flex shrink-0 bg-[var(--track-panel)] pb-[env(safe-area-inset-bottom)] keyboard-open:hidden">
+      <nav
+        hidden={draftOpen}
+        className="flex shrink-0 bg-[var(--track-panel)] pb-[env(safe-area-inset-bottom)] keyboard-open:hidden"
+      >
         {TABS.map(({ path, label, Icon }) => {
           const active = pathname.startsWith(path);
           return (

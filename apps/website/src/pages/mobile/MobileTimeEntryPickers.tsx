@@ -13,6 +13,7 @@ export type MobileActiveTask = {
 };
 
 type MobileEntryProjectPickerProps = {
+  onCreate?: (name: string) => void;
   onClose: () => void;
   onSelectProject: (projectId: number | null, taskId: number | null) => void;
   projectId: number | null;
@@ -21,13 +22,14 @@ type MobileEntryProjectPickerProps = {
 };
 
 export function MobileEntryProjectPicker({
+  onCreate,
   onClose,
   onSelectProject,
   projectId,
   projects,
   tasks,
 }: MobileEntryProjectPickerProps): ReactElement {
-  const { t } = useTranslation(["mobile", "tracking"]);
+  const { t } = useTranslation(["mobile", "tracking", "projects"]);
 
   return (
     <MobilePickerOverlay
@@ -67,7 +69,16 @@ export function MobileEntryProjectPicker({
                 <span className="text-[14px] text-[var(--track-text-muted)]">{t("noProject")}</span>
               </button>
             )}
-            {query && filtered.length === 0 && filteredTasks.length === 0 ? (
+            {onCreate && query && !projects.some((p) => p.name?.toLowerCase() === query) ? (
+              <button
+                type="button"
+                className="min-h-12 w-full break-words px-4 text-left text-sm text-[var(--track-text-accent)]"
+                onClick={() => onCreate(search.trim())}
+              >
+                + {t("projects:createProject")} · {t("projects:private")} · {search.trim()}
+              </button>
+            ) : null}
+            {!onCreate && query && filtered.length === 0 && filteredTasks.length === 0 ? (
               <p className="px-4 py-8 text-center text-[13px] text-[var(--track-text-muted)]">
                 {t("noMatches", { query: search.trim() })}
               </p>
@@ -147,6 +158,7 @@ export function MobileEntryProjectPicker({
 }
 
 type MobileEntryTagPickerProps = {
+  onCreate?: (name: string) => void;
   onClose: () => void;
   onToggleTag: (tagId: number) => void;
   tagIds: number[];
@@ -154,12 +166,13 @@ type MobileEntryTagPickerProps = {
 };
 
 export function MobileEntryTagPicker({
+  onCreate,
   onClose,
   onToggleTag,
   tagIds,
   tags,
 }: MobileEntryTagPickerProps): ReactElement {
-  const { t } = useTranslation("mobile");
+  const { t } = useTranslation(["mobile", "tracking"]);
 
   return (
     <MobilePickerOverlay onClose={onClose} testId="mobile-tag-picker" title={t("tags")}>
@@ -170,7 +183,16 @@ export function MobileEntryTagPicker({
           .filter((tag) => !query || (tag.name ?? "").toLowerCase().includes(query));
         return (
           <>
-            {filtered.length === 0 ? (
+            {onCreate && query && !tags.some((tag) => tag.name.toLowerCase() === query) ? (
+              <button
+                type="button"
+                className="min-h-12 w-full break-words px-4 text-left text-sm text-[var(--track-text-accent)]"
+                onClick={() => onCreate(search.trim())}
+              >
+                + {t("tracking:createTagNamed", { name: search.trim() })}
+              </button>
+            ) : null}
+            {!(onCreate && query) && filtered.length === 0 ? (
               <p className="px-4 py-8 text-center text-[13px] text-[var(--track-text-muted)]">
                 {query ? t("noMatches", { query: search.trim() }) : t("noTagsYet")}
               </p>

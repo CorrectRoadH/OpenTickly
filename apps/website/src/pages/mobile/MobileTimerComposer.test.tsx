@@ -25,6 +25,7 @@ vi.mock("sonner", () => ({
 }));
 
 vi.mock("../../shared/query/web-shell.ts", () => ({
+  useCreateTimeEntryMutation: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useStartTimeEntryMutation: () => ({ isPending: false, mutateAsync: start }),
   useStopTimeEntryMutation: () => ({ isPending: false, mutateAsync: stop }),
   useTimeEntriesQuery: (...args: unknown[]) => useTimeEntriesQuery(...args),

@@ -35,6 +35,7 @@ vi.mock("../../shared/query/useUserPreferences.ts", () => ({
 
 vi.mock("../../shared/query/web-shell.ts", () => ({
   useCurrentTimeEntryQuery: () => ({ data: null }),
+  useCreateTimeEntryMutation: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useStartTimeEntryMutation: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useStopTimeEntryMutation: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useTimeEntriesQuery: () => ({ data: [], isSuccess: true }),
