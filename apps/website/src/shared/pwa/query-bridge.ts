@@ -7,6 +7,7 @@
  */
 import type { QueryClient } from "@tanstack/react-query";
 
+import { clearMobileDrafts } from "./mobile-draft.ts";
 import { announceAccount, announceSignOut, onSignOutAnnounced } from "./sw-client.ts";
 import { onReplaySettled, startSyncStatusTracking } from "./sync-status.ts";
 import { setRunningTimerProbe } from "./unsaved-work.ts";
@@ -23,6 +24,7 @@ export function connectQueryClientToPwa(client: QueryClient): void {
   let announcedAccount: number | null = null;
 
   onSignOutAnnounced(() => {
+    clearMobileDrafts();
     announcedAccount = null;
   });
 

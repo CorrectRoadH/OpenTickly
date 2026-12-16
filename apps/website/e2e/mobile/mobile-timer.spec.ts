@@ -677,6 +677,10 @@ test.describe("Delete a Time Entry", () => {
     // Click delete
     await editor.getByRole("button", { name: "Delete this time entry" }).click();
 
+    const confirm = page.getByRole("dialog", { name: "Delete this time entry?" });
+    await expect(editor).toBeVisible();
+    await confirm.getByRole("button", { name: "Confirm deletion" }).click();
+
     // Editor closes and entry is gone. Assert on the row's unique Edit button
     // instead of getByText: the description also renders in MobileShell's
     // recent-continue chip, so getByText(ENTRY_DESCRIPTION) legitimately

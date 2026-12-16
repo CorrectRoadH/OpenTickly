@@ -18,6 +18,7 @@ import { MobileTimeEntryEditor } from "./MobileTimeEntryEditor.tsx";
 
 type MobileTimerComposerProps = {
   runningEntry: GithubComTogglTogglApiInternalModelsTimeEntry | null | undefined;
+  userId?: number;
   workspaceId: number;
   onDraftOpen?: (open: boolean) => void;
 };
@@ -25,6 +26,7 @@ type MobileTimerComposerProps = {
 export function MobileTimerComposer({
   runningEntry,
   onDraftOpen,
+  userId,
   workspaceId,
 }: MobileTimerComposerProps): ReactElement {
   const { t } = useTranslation("mobile");
@@ -139,7 +141,8 @@ export function MobileTimerComposer({
         </div>
       ) : (
         <MobileTimerDraft
-          key={workspaceId}
+          key={String(userId) + ":" + workspaceId}
+          owner={userId ? userId + ":" + workspaceId : ""}
           onDraftOpen={onDraftOpen}
           workspaceId={workspaceId}
           lastStop={stopped.find((entry) => Date.parse(entry.stop!) <= now)?.stop}

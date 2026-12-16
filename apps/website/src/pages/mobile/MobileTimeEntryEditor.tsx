@@ -1,295 +1,250 @@
-import { type ReactElement, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { MobileStartLink } from "./MobileStartLink.tsx";
-import { ChevronRight } from "lucide-react";
+import { AtSign, Hash, DollarSign } from "lucide-react";
 import { toast } from "sonner";
-
-import type { GithubComTogglTogglApiInternalModelsTimeEntry } from "../../shared/api/generated/public-track/types.gen.ts";
+import type { GithubComTogglTogglApiInternalModelsTimeEntry as Entry } from "../../shared/api/generated/public-track/types.gen.ts";
 import { resolveTimeEntryProjectId } from "../../features/tracking/time-entry-ids.ts";
 import { normalizeProjects, normalizeTags } from "../../features/tracking/useWorkspaceData.ts";
+import { formatClockDuration } from "../../features/tracking/overview-data.ts";
 import { useUserPreferences } from "../../shared/query/useUserPreferences.ts";
 import {
-  useDeleteTimeEntryMutation,
+  useCreateTimeEntryMutation,
   useProjectsQuery,
   useTagsQuery,
   useTasksQuery,
   useUpdateTimeEntryMutation,
 } from "../../shared/query/web-shell.ts";
 import { useSession } from "../../shared/session/session-context.tsx";
-import { TrashIcon } from "../../shared/ui/icons.tsx";
 import {
   type MobileActiveTask,
   MobileEntryProjectPicker,
   MobileEntryTagPicker,
 } from "./MobileTimeEntryPickers.tsx";
 import { MobileTimeEntryTimeSection } from "./MobileTimeEntryTimeSection.tsx";
+import { MobileStartLink } from "./MobileStartLink.tsx";
+import { MobileEntryActions, MobileEntrySheet } from "./MobileEntryActions.tsx";
+import type { DraftDetails } from "./MobileTimerDraft.tsx";
 
 type MobileTimeEntryEditorProps = {
-  entry: GithubComTogglTogglApiInternalModelsTimeEntry;
+  entry: Entry;
+  originalEntry?: Entry;
+  mode?: "create" | "edit" | "actions";
+  lastStop?: string;
   onClose: () => void;
 };
+const chip =
+  "inline-flex min-h-11 min-w-0 max-w-full items-center gap-1.5 rounded-lg border border-[var(--track-border)] px-2.5 text-sm aria-checked:bg-[var(--track-accent-tint)] aria-checked:text-[var(--track-text-accent)] aria-pressed:bg-[var(--track-accent-tint)] aria-pressed:text-[var(--track-text-accent)]";
 
 export function MobileTimeEntryEditor({
   entry,
+  originalEntry = entry,
+  mode = "edit",
   onClose,
-}: MobileTimeEntryEditorProps): ReactElement {
+  lastStop,
+}: MobileTimeEntryEditorProps) {
+  const { t } = useTranslation("mobile");
   const { t: toastT } = useTranslation("toast");
-  const { t } = useTranslation(["mobile", "tracking"]);
   const session = useSession();
   const { durationFormat } = useUserPreferences();
   const timezone = session.user.timezone ?? "UTC";
-  const workspaceId = entry.workspace_id ?? entry.wid ?? session.currentWorkspace.id;
-
-  const updateMutation = useUpdateTimeEntryMutation();
-  const deleteMutation = useDeleteTimeEntryMutation();
-  const projectsQuery = useProjectsQuery(workspaceId);
-  const tasksQuery = useTasksQuery(workspaceId);
-  const tagsQuery = useTagsQuery(workspaceId);
-
-  const [description, setDescription] = useState(entry.description ?? "");
-  const [projectId, setProjectId] = useState<number | null>(resolveTimeEntryProjectId(entry));
-  const [taskId, setTaskId] = useState<number | null>(entry.task_id ?? entry.tid ?? null);
-  const [tagIds, setTagIds] = useState<number[]>(entry.tag_ids ?? []);
-  const [billable, setBillable] = useState(entry.billable ?? false);
-  const [startIso, setStartIso] = useState(entry.start ?? "");
-  const [stopIso, setStopIso] = useState(entry.stop ?? "");
-  const [projectPickerOpen, setProjectPickerOpen] = useState(false);
-  const [tagPickerOpen, setTagPickerOpen] = useState(false);
-
-  const projects = normalizeProjects(projectsQuery.data);
-  const tags = normalizeTags(tagsQuery.data);
-  const tasks = (tasksQuery.data?.data ?? []).filter(
+  const workspaceId =
+    originalEntry.workspace_id ?? originalEntry.wid ?? session.currentWorkspace.id;
+  const update = useUpdateTimeEntryMutation();
+  const create = useCreateTimeEntryMutation(workspaceId);
+  const projects = normalizeProjects(useProjectsQuery(workspaceId).data);
+  const tags = normalizeTags(useTagsQuery(workspaceId).data);
+  const tasks = (useTasksQuery(workspaceId).data?.data ?? []).filter(
     (task): task is typeof task & MobileActiveTask =>
       task.id != null && task.name != null && task.project_id != null && task.active !== false,
   );
-
-  const isRunning = !stopIso;
-  const durationSeconds = (() => {
-    if (!startIso) return 0;
-    const endMs = stopIso ? new Date(stopIso).getTime() : Date.now();
-    return Math.round((endMs - new Date(startIso).getTime()) / 1000);
-  })();
-  const invalidRange = !isRunning && durationSeconds < 0;
-
-  const selectedProject = projects.find((p) => p.id === projectId) ?? null;
-  const selectedTask = tasks.find((task) => task.id === taskId) ?? null;
-  const selectedTagNames = tagIds
-    .map((id) => tags.find((tag) => tag.id === id)?.name)
-    .filter(Boolean)
-    .join(", ");
-
-  // Close the modal synchronously and fire the mutation in the background.
-  // The mutation's onMutate already patched the cache; onError rolls it back.
-  function handleSave() {
-    if (!entry.id) return;
+  const [view, setView] = useState(mode);
+  const [description, setDescription] = useState(entry.description ?? "");
+  const [details, change] = useState<DraftDetails>({
+    projectId: resolveTimeEntryProjectId(entry),
+    taskId: entry.task_id ?? entry.tid ?? null,
+    tagIds: entry.tag_ids ?? [],
+    billable: entry.billable ?? false,
+    start: entry.start,
+    stop: entry.stop ?? undefined,
+  });
+  const [picker, setPicker] = useState<"project" | "tag" | null>(null);
+  const { start, stop, projectId, taskId, tagIds, billable } = details;
+  const project = projects.find((p) => p.id === projectId);
+  const task = tasks.find((item) => item.id === taskId);
+  const tagNames = tagIds.map((id) => tags.find((tag) => tag.id === id)?.name ?? id).join(", ");
+  const duration = Math.round(
+    ((stop ? Date.parse(stop) : Date.now()) - Date.parse(start ?? "")) / 1000,
+  );
+  const creating = view === "create";
+  const invalid =
+    !Number.isFinite(duration) || (creating ? !stop || duration <= 0 : !!stop && duration < 0);
+  const busy = update.isPending || create.isPending;
+  const values = {
+    ...details,
+    description: description.trim(),
+    projectColor: project?.color ?? null,
+    projectName: project?.name ?? null,
+  };
+  function save() {
+    if (invalid || busy || !start) return;
+    if (creating) {
+      if (!stop) return;
+      void create
+        .mutateAsync({ ...details, description: values.description, start, stop, duration })
+        .then(onClose)
+        .catch(() => toast.error(toastT("failedToSaveTimeEntry")));
+      return;
+    }
+    if (!originalEntry.id) return;
     onClose();
-    void updateMutation
-      .mutateAsync({
-        request: {
-          billable,
-          description: description.trim(),
-          projectColor: selectedProject?.color ?? null,
-          projectId,
-          projectName: selectedProject?.name ?? null,
-          start: startIso,
-          stop: stopIso,
-          tagIds,
-          taskId,
-        },
-        timeEntryId: entry.id,
-        workspaceId,
-      })
+    void update
+      .mutateAsync({ request: values, timeEntryId: originalEntry.id, workspaceId })
       .catch(() => toast.error(toastT("failedToSaveTimeEntry")));
   }
-
-  function handleDelete() {
-    if (!entry.id) return;
-    onClose();
-    void deleteMutation
-      .mutateAsync({ timeEntryId: entry.id, workspaceId })
-      .catch(() => toast.error(toastT("failedToDeleteTimeEntry")));
-  }
-
+  const actions =
+    !creating && originalEntry.id ? (
+      <MobileEntryActions
+        values={values}
+        workspaceId={workspaceId}
+        id={originalEntry.id}
+        timezone={timezone}
+        duplicate={() => setView("create")}
+        close={onClose}
+        onFavorite={view === "actions" ? onClose : undefined}
+      />
+    ) : null;
+  if (view === "actions")
+    return (
+      <MobileEntrySheet title={description || t("noDescription")} close={onClose}>
+        <button
+          type="button"
+          className="min-h-12 rounded-xl bg-[var(--track-panel)] text-sm font-medium"
+          onClick={() => setView("edit")}
+        >
+          {t("editEntry")}
+        </button>
+        {actions}
+      </MobileEntrySheet>
+    );
+  const title = creating ? t("createEntry") : t("editEntry");
   return (
     <div
-      aria-label={t("editEntry")}
+      aria-label={title}
       aria-modal="true"
       className="visual-viewport-frame safe-area-x z-50 flex flex-col bg-[var(--track-surface)] pb-[env(safe-area-inset-bottom)] text-[var(--track-text)] keyboard-open:pb-0"
       data-testid="mobile-time-entry-editor"
       role="dialog"
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
-      {projectPickerOpen ? (
+      {picker === "project" ? (
         <MobileEntryProjectPicker
-          onClose={() => setProjectPickerOpen(false)}
-          onSelectProject={(nextProjectId, nextTaskId) => {
-            setProjectId(nextProjectId);
-            setTaskId(nextTaskId);
-          }}
+          onClose={() => setPicker(null)}
+          onSelectProject={(projectId, taskId) => change({ ...details, projectId, taskId })}
           projectId={projectId}
           projects={projects}
           tasks={tasks}
         />
       ) : null}
-
-      {tagPickerOpen ? (
+      {picker === "tag" ? (
         <MobileEntryTagPicker
-          onClose={() => setTagPickerOpen(false)}
+          onClose={() => setPicker(null)}
           onToggleTag={(id) =>
-            setTagIds((prev) =>
-              prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-            )
+            change({
+              ...details,
+              tagIds: tagIds.includes(id) ? tagIds.filter((item) => item !== id) : [...tagIds, id],
+            })
           }
           tagIds={tagIds}
           tags={tags}
         />
       ) : null}
-
-      {/* Header */}
-      <div className="flex h-[52px] shrink-0 items-center justify-between border-b border-[var(--track-border)] px-2">
+      <div className="flex min-h-13 shrink-0 items-center justify-between gap-1 border-b border-[var(--track-border)] px-2 text-sm">
         <button
-          aria-label={t("cancelEditing")}
-          className="flex h-11 items-center rounded-full px-3 text-[14px] text-[var(--track-text-muted)] transition active:bg-white/5"
-          onClick={onClose}
           type="button"
+          className="min-h-11 px-2 text-[var(--track-text-muted)]"
+          aria-label={t("cancelEditing")}
+          onClick={onClose}
         >
           {t("cancel")}
         </button>
-        <div className="flex items-center gap-2">
-          <span className="text-[14px] font-semibold text-white">{t("editEntry")}</span>
-          {isRunning ? (
-            <span className="flex items-center gap-1 rounded-full bg-[var(--track-accent)]/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--track-accent)]">
-              <span className="inline-block size-[6px] animate-pulse rounded-full bg-[var(--track-accent)]" />
-              {t("running")}
-            </span>
-          ) : null}
-        </div>
+        <span className="text-center font-semibold">
+          {title}
+          {!stop ? " · " + t("running") : ""}
+        </span>
         <button
-          aria-label={t("saveChanges")}
-          className="flex h-11 items-center rounded-full px-3 text-[15px] font-semibold text-[var(--track-text-accent)] transition active:bg-white/5 disabled:opacity-60"
-          disabled={updateMutation.isPending || invalidRange}
-          onClick={() => handleSave()}
           type="button"
+          aria-label={t("saveChanges")}
+          className="min-h-11 px-2 font-semibold text-[var(--track-text-accent)] disabled:opacity-50"
+          disabled={busy || invalid}
+          onClick={save}
         >
-          {updateMutation.isPending ? t("saving") : t("save")}
+          {busy ? t("saving") : t("save")}
         </button>
       </div>
-
-      {/* Content */}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">
-        {/* Description */}
-        <div className="rounded-t-xl border-b border-[var(--track-border)] bg-[var(--track-panel)] px-4">
-          <input
-            aria-label={t("timeEntryDescription")}
-            className="w-full bg-transparent py-4 text-base font-medium text-white placeholder-[var(--track-text-muted)] outline-none"
-            enterKeyHint="done"
-            onChange={(e) => setDescription(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                (e.currentTarget as HTMLInputElement).blur();
-              }
-            }}
-            placeholder={t("whatAreYouWorkingOn")}
-            value={description}
-          />
-        </div>
-
-        <div className="overflow-hidden rounded-b-xl">
-          <FieldRow label={t("project")}>
-            <button
-              className="flex min-w-0 flex-1 items-center justify-end gap-2 self-stretch transition active:opacity-70"
-              data-testid="mobile-project-trigger"
-              onClick={() => setProjectPickerOpen(true)}
-              type="button"
-            >
-              {selectedProject ? (
-                <>
-                  <span
-                    className="size-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: selectedProject.color ?? "var(--track-text-muted)" }}
-                  />
-                  <span className="min-w-0 truncate text-[14px] text-white">
-                    {selectedTask
-                      ? `${selectedProject.name} | ${selectedTask.name}`
-                      : selectedProject.name}
-                  </span>
-                </>
-              ) : (
-                <span className="text-[14px] text-[var(--track-text-muted)]">{t("noProject")}</span>
-              )}
-              <ChevronRight className="size-4 shrink-0 text-[var(--track-text-muted)]" />
-            </button>
-          </FieldRow>
-
-          <FieldRow label={t("tags")}>
-            <button
-              className="flex min-w-0 flex-1 items-center justify-end gap-2 self-stretch transition active:opacity-70"
-              data-testid="mobile-tag-trigger"
-              onClick={() => setTagPickerOpen(true)}
-              type="button"
-            >
-              <span className="truncate text-[14px] text-white">
-                {selectedTagNames || t("noTags")}
-              </span>
-              <ChevronRight className="size-4 shrink-0 text-[var(--track-text-muted)]" />
-            </button>
-          </FieldRow>
-
-          <FieldRow label={t("billable")}>
-            <button
-              aria-checked={billable}
-              aria-label={t("billable")}
-              className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-                billable ? "bg-[var(--track-accent)]" : "bg-[var(--track-border)]"
-              }`}
-              onClick={() => setBillable((v) => !v)}
-              role="switch"
-              type="button"
-            >
-              <span
-                className={`absolute top-[2px] block size-5 rounded-full bg-white shadow transition-transform ${
-                  billable ? "translate-x-[22px]" : "translate-x-[2px]"
-                }`}
-              />
-            </button>
-          </FieldRow>
-        </div>
-        <MobileTimeEntryTimeSection
-          durationFormat={durationFormat}
-          durationSeconds={durationSeconds}
-          invalidRange={invalidRange}
-          isRunning={isRunning}
-          onStartIsoChange={setStartIso}
-          onStopIsoChange={setStopIso}
-          startIso={startIso}
-          stopIso={stopIso}
-          timezone={timezone}
+      <div key={view} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
+        <p className="px-1 text-2xl font-bold tabular-nums">
+          {formatClockDuration(Math.max(0, duration), durationFormat)}
+        </p>
+        <input
+          aria-label={t("timeEntryDescription")}
+          className="mb-2 w-full border-b border-[var(--track-border)] bg-transparent px-1 py-3 text-base placeholder-[var(--track-text-muted)]"
+          enterKeyHint="done"
+          onChange={(e) => setDescription(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+          }}
+          placeholder={t("whatAreYouWorkingOn")}
+          value={description}
         />
-
-        <MobileStartLink {...{ description, projectId, taskId, tagIds, billable }} />
-        <div className="py-4">
+        <div className="flex flex-wrap gap-2">
           <button
-            aria-label={t("deleteThisTimeEntry")}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--track-panel)] py-3 text-[14px] text-[var(--track-danger-text)] transition hover:bg-[var(--track-danger-surface-muted)] active:scale-[0.98] active:bg-[var(--track-danger-surface-muted)]"
-            disabled={deleteMutation.isPending}
-            onClick={() => handleDelete()}
             type="button"
+            className={chip}
+            data-testid="mobile-project-trigger"
+            aria-pressed={!!project}
+            onClick={() => setPicker("project")}
           >
-            <TrashIcon className="size-4" />
-            {deleteMutation.isPending ? t("deletingEntry") : t("deleteEntry")}
+            {project ? (
+              <span
+                className="size-2 shrink-0 rounded-full"
+                style={{ backgroundColor: project.color ?? "var(--track-text-muted)" }}
+              />
+            ) : (
+              <AtSign size={16} />
+            )}
+            <span className="truncate">
+              {project?.name ?? t("noProject")}
+              {task ? " | " + task.name : ""}
+            </span>
+          </button>
+          <button
+            type="button"
+            className={chip}
+            data-testid="mobile-tag-trigger"
+            aria-pressed={!!tagIds.length}
+            onClick={() => setPicker("tag")}
+          >
+            <Hash size={16} />
+            <span className="truncate">{tagNames || t("noTags")}</span>
+          </button>
+          <button
+            type="button"
+            className={chip}
+            role="switch"
+            aria-checked={billable}
+            aria-label={t("billable")}
+            onClick={() => change({ ...details, billable: !billable })}
+          >
+            <DollarSign size={16} />
+            {t("billable")}
           </button>
         </div>
+        <MobileTimeEntryTimeSection
+          {...{ details, change, duration, invalid, timezone, lastStop }}
+        />
+        <MobileStartLink {...{ description, projectId, taskId, tagIds, billable }} />
+        <div className="flex flex-col gap-2 py-4">{actions}</div>
       </div>
-    </div>
-  );
-}
-
-function FieldRow({ children, label }: { children: ReactElement; label: string }): ReactElement {
-  return (
-    <div className="flex min-h-12 items-center justify-between gap-3 border-b border-[var(--track-border)] bg-[var(--track-panel)] px-4">
-      <span className="shrink-0 text-[13px] text-[var(--track-text-muted)]">{label}</span>
-      {children}
     </div>
   );
 }

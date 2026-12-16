@@ -67,6 +67,7 @@ async function invalidateProjectRollups(
 }
 
 export function useTimeEntriesQuery(options: {
+  refetchInterval?: number | false;
   enabled?: boolean;
   endDate: string;
   includeSharing?: boolean;
@@ -99,7 +100,7 @@ export function useTimeEntriesQuery(options: {
       options.endDate,
       options.includeSharing,
     ),
-    refetchInterval: 30_000,
+    refetchInterval: options.refetchInterval ?? 30_000,
   });
 }
 

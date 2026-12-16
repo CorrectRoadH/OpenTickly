@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import type { GithubComTogglTogglApiInternalModelsTimeEntry } from "../../shared/api/generated/public-track/types.gen.ts";
 import { MobileTimeEntryEditor } from "./MobileTimeEntryEditor.tsx";
 
+const create = vi.fn();
+const favorite = vi.fn();
 const mockUseSession = vi.fn();
 const mockUseUpdateTimeEntryMutation = vi.fn();
 const mockUseDeleteTimeEntryMutation = vi.fn();
@@ -34,6 +36,8 @@ vi.mock("../../shared/session/session-context.tsx", () => ({
 }));
 
 vi.mock("../../shared/query/web-shell.ts", () => ({
+  useCreateTimeEntryMutation: () => ({ mutateAsync: create }),
+  useCreateWorkspaceFavoriteMutation: () => ({ mutateAsync: favorite }),
   useUpdateTimeEntryMutation: () => mockUseUpdateTimeEntryMutation(),
   useDeleteTimeEntryMutation: () => mockUseDeleteTimeEntryMutation(),
   useProjectsQuery: (...args: unknown[]) => mockUseProjectsQuery(...args),

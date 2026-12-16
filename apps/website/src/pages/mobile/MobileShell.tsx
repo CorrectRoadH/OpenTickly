@@ -79,11 +79,15 @@ export function MobileShell(): ReactElement {
             </Link>
           ) : null}
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+        <div
+          key={pathname}
+          className="mobile-route min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        >
           <Outlet />
         </div>
       </div>
       <MobileTimerComposer
+        userId={session.user?.id ?? undefined}
         onDraftOpen={setDraftOpen}
         runningEntry={runningEntry}
         workspaceId={session.currentWorkspace.id}

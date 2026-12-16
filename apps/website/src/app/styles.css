@@ -192,3 +192,25 @@ a {
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
 }
+
+.mobile-draft-sheet {
+  translate: 0 var(--pull, 0px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mobile-route {
+    animation: mobile-route-in 150ms ease-out;
+  }
+  .mobile-draft-sheet {
+    animation: mobile-sheet-in 170ms ease-out;
+  }
+  @keyframes mobile-route-in {
+    from {
+      opacity: 0.55;
+    }
+  }
+  @keyframes mobile-sheet-in {
+    from {
+      transform: translateY(1.25rem);
+    }
+  }
+}

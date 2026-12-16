@@ -3,7 +3,11 @@ import { type ReactElement, useState } from "react";
 import { toast } from "sonner";
 
 import { GoalItem } from "../../features/tracking/GoalsFavoritesSidebar.tsx";
-import { formatClockDuration, formatGroupLabel } from "../../features/tracking/overview-data.ts";
+import {
+  buildEntryGroups,
+  formatClockDuration,
+  formatGroupLabel,
+} from "../../features/tracking/overview-data.ts";
 import type {
   GithubComTogglTogglApiInternalModelsTimeEntry,
   ModelsFavorite,
@@ -37,8 +41,15 @@ export function MobileTimerPage({ startParams }: { startParams?: StartParams }):
     showAllEntries: false,
     rangeMode: "rolling",
   });
-  const [editingEntry, setEditingEntry] =
-    useState<GithubComTogglTogglApiInternalModelsTimeEntry | null>(null);
+  const groups = views.groupedEntries.some((group) =>
+    group.entries.some((entry) => entry._groupEntries),
+  )
+    ? buildEntryGroups(views.visibleEntries, timezone)
+    : views.groupedEntries;
+  const [editingEntry, setEditingEntry] = useState<{
+    entry: GithubComTogglTogglApiInternalModelsTimeEntry;
+    mode: "edit" | "actions";
+  } | null>(null);
   const [view, setView] = useState<"list" | "recent">("list");
   const activeQuery =
     view === "list" ? views.timeEntriesQuery : views.recentTimeEntrySuggestionsQuery;
@@ -58,6 +69,7 @@ export function MobileTimerPage({ startParams }: { startParams?: StartParams }):
         projectName: fav.project_name ?? null,
         start: new Date().toISOString(),
         tagIds: fav.tag_ids ?? [],
+        taskId: fav.task_id ?? null,
       })
       .catch(() => toast.error(toastT("failedToSaveTimeEntry")));
   }
@@ -65,7 +77,18 @@ export function MobileTimerPage({ startParams }: { startParams?: StartParams }):
   return (
     <div className="flex flex-col gap-2 pb-4" data-testid="mobile-timer-page">
       {editingEntry ? (
-        <MobileTimeEntryEditor entry={editingEntry} onClose={() => setEditingEntry(null)} />
+        <MobileTimeEntryEditor
+          {...editingEntry}
+          lastStop={
+            views.visibleEntries.find(
+              (item) =>
+                item.id !== editingEntry.entry.id &&
+                item.stop &&
+                Date.parse(item.stop) <= Date.parse(editingEntry.entry.start ?? ""),
+            )?.stop ?? undefined
+          }
+          onClose={() => setEditingEntry(null)}
+        />
       ) : null}
       <div
         className="mx-3 flex rounded-xl bg-[var(--track-border)] p-1"
@@ -84,7 +107,6 @@ export function MobileTimerPage({ startParams }: { startParams?: StartParams }):
           </button>
         ))}
       </div>
-      {/* Goals */}
       {goals.length > 0 ? (
         <section>
           <SectionHeader title={t("goals")} />
@@ -96,7 +118,6 @@ export function MobileTimerPage({ startParams }: { startParams?: StartParams }):
         </section>
       ) : null}
 
-      {/* Favorites */}
       {favorites.length > 0 ? (
         <section>
           <SectionHeader title={t("favorites")} />
@@ -108,7 +129,6 @@ export function MobileTimerPage({ startParams }: { startParams?: StartParams }):
         </section>
       ) : null}
 
-      {/* Recent entries */}
       {view === "recent" && views.recentWorkspaceEntries.length > 0 ? (
         <section>
           <div className="flex flex-col">
@@ -117,17 +137,17 @@ export function MobileTimerPage({ startParams }: { startParams?: StartParams }):
                 key={entry.id ?? i}
                 entry={entry}
                 onContinue={composer.handleContinueEntry}
-                onEdit={setEditingEntry}
+                onEdit={(entry) => setEditingEntry({ entry, mode: "edit" })}
+                onActions={(entry) => setEditingEntry({ entry, mode: "actions" })}
               />
             ))}
           </div>
         </section>
       ) : null}
 
-      {/* Grouped entries */}
-      {view === "list" && views.groupedEntries.length > 0 ? (
+      {view === "list" && groups.length > 0 ? (
         <section>
-          {views.groupedEntries.map((group) => (
+          {groups.map((group) => (
             <div key={group.key}>
               <GroupHeader
                 dateKey={group.key}
@@ -140,7 +160,8 @@ export function MobileTimerPage({ startParams }: { startParams?: StartParams }):
                     key={entry.id ?? i}
                     entry={entry}
                     onContinue={composer.handleContinueEntry}
-                    onEdit={setEditingEntry}
+                    onEdit={(entry) => setEditingEntry({ entry, mode: "edit" })}
+                    onActions={(entry) => setEditingEntry({ entry, mode: "actions" })}
                   />
                 ))}
               </div>
@@ -179,9 +200,8 @@ export function MobileTimerPage({ startParams }: { startParams?: StartParams }):
         </button>
       ) : null}
       {/* Empty state */}
-      {(view === "list"
-        ? views.groupedEntries.length === 0
-        : views.recentWorkspaceEntries.length === 0) && activeQuery.isSuccess ? (
+      {(view === "list" ? groups.length === 0 : views.recentWorkspaceEntries.length === 0) &&
+      activeQuery.isSuccess ? (
         <div
           className="flex flex-col items-center gap-3 px-4 py-16 text-center"
           data-testid="mobile-timer-empty-state"

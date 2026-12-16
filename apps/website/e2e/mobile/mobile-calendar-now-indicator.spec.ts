@@ -38,33 +38,17 @@ test.describe("Mobile calendar: current-time indicator position", () => {
     await page.context().clearCookies();
     await loginE2eUser(page, test.info(), { email, password });
 
-    // Land on /m/timer first so a mobile shell is mounted, then flip the
-    // language in the SPA and SPA-navigate to /m/calendar. Doing a full
-    // `page.goto("/m/calendar")` would reload the bundle and re-run
-    // i18n init, resetting the language to the browser's default.
-    await page.goto(new URL("/m/timer", page.url()).toString());
-    await page.waitForLoadState("networkidle");
-
-    await page.evaluate(async () => {
-      const i18n = (
-        window as unknown as { __i18n?: { changeLanguage?: (l: string) => Promise<void> } }
-      ).__i18n;
-      if (!i18n?.changeLanguage) throw new Error("__i18n not exposed — need DEV build");
-      await i18n.changeLanguage("zh");
-    });
-
-    // Navigate to /m/calendar via SPA (history.pushState).
-    await page.evaluate(() => history.pushState({}, "", "/m/calendar"));
-    await page.evaluate(() => window.dispatchEvent(new PopStateEvent("popstate")));
-
-    const timeline = page.locator(".overflow-y-auto").first();
-    await expect(timeline).toBeVisible();
-
-    // Sanity — the component must have mounted with zh as the active language.
-    const lang = await page.evaluate(
-      () => (window as unknown as { __i18n?: { language?: string } }).__i18n?.language,
+    const preferences = await page.request.post(
+      new URL("/api/v9/me/preferences", page.url()).toString(),
+      {
+        data: { language_code: "zh" },
+      },
     );
-    expect(lang).toBe("zh");
+    expect(preferences.ok()).toBe(true);
+    await page.goto("/m/timer");
+    await page.getByRole("link", { name: "日历", exact: true }).click();
+    const timeline = page.getByTestId("mobile-calendar-page");
+    await expect(timeline.getByRole("button", { name: "在 14:00 创建时间记录" })).toBeVisible();
 
     const indicator = timeline.locator(".pointer-events-none.border-t-2").first();
     await expect(indicator).toBeVisible();

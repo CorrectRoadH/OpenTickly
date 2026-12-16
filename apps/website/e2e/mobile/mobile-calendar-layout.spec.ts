@@ -32,21 +32,16 @@ async function registerAndLoginForMobile(
  * causing Number() to return NaN and all entries to collapse to top:0.
  */
 
-/**
- * Switch the app's i18n language on the page. Requires the dev-mode
- * `window.__i18n` global exposed by `src/app/i18n.ts`.
- */
 async function switchPageLanguage(page: import("@playwright/test").Page, lang: string) {
-  await page.evaluate(async (lng) => {
-    const i18n = (window as any).__i18n;
-    if (i18n?.changeLanguage) {
-      await i18n.changeLanguage(lng);
-    }
-  }, lang);
-  // Wait for React to re-render with the new language.
-  await page.evaluate(
-    () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+  const response = await page.request.post(
+    new URL("/api/v9/me/preferences", page.url()).toString(),
+    {
+      data: { language_code: lang },
+    },
   );
+  expect(response.ok()).toBe(true);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "在 14:00 创建时间记录" })).toBeVisible();
 }
 
 test.describe("Mobile calendar: entry positioning (CJK locale)", () => {

@@ -10,17 +10,13 @@ import { TimerActionButton } from "../../shared/ui/TimerActionButton.tsx";
 import { formatClockDuration } from "../../features/tracking/overview-data.ts";
 import { MobileDraftFields, type DraftControls } from "./MobileDraftFields.tsx";
 
-export type DraftDetails = {
-  projectId: number | null;
-  taskId: number | null;
-  tagIds: number[];
-  billable: boolean;
-  start?: string;
-  stop?: string;
-};
-const empty: DraftDetails = { projectId: null, taskId: null, tagIds: [], billable: false };
+import { MobileTimerScanner } from "./MobileTimerScanner.tsx";
+import { MobileDraftGrip } from "./MobileDraftGrip.tsx";
+import { empty, useMobileDraft } from "./useMobileDraft.ts";
+export type { DraftDetails } from "../../shared/pwa/mobile-draft.ts";
 
 export function MobileTimerDraft({
+  owner,
   workspaceId,
   recent,
   lastStop,
@@ -29,6 +25,7 @@ export function MobileTimerDraft({
   children,
   onDraftOpen,
 }: {
+  owner: string;
   workspaceId: number;
   recent: Entry[];
   lastStop?: string;
@@ -45,8 +42,8 @@ export function MobileTimerDraft({
     onDraftOpen?.(true);
     return () => onDraftOpen?.(false);
   }, [expanded, onDraftOpen]);
-  const [description, setDescription] = useState("");
-  const [details, setDetails] = useState(empty);
+  const { description, setDescription, details, setDetails, dirty, reset, switchMode } =
+    useMobileDraft(owner);
   const [cursor, setCursor] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const controls = useRef<DraftControls>(null);
@@ -74,16 +71,6 @@ export function MobileTimerDraft({
     input.current?.blur();
     setExpanded(false);
   }
-  const otherTimes = useRef<Pick<DraftDetails, "start" | "stop"> | null>(null);
-  function switchMode() {
-    const now = Math.floor(Date.now() / 60000) * 60000;
-    const next = otherTimes.current ?? {
-      start: new Date(now - 1800000).toISOString(),
-      stop: new Date(now).toISOString(),
-    };
-    otherTimes.current = { start: details.start, stop: details.stop };
-    setDetails({ ...details, ...next });
-  }
   async function save() {
     if (pending || invalid) return;
     const request = {
@@ -94,9 +81,7 @@ export function MobileTimerDraft({
     try {
       if (details.stop) await create.mutateAsync({ ...request, duration, stop: details.stop });
       else await start.mutateAsync(request);
-      otherTimes.current = null;
-      setDetails(empty);
-      setDescription("");
+      reset();
       close();
     } catch {
       onError();
@@ -137,13 +122,11 @@ export function MobileTimerDraft({
       <div
         className={
           expanded
-            ? "flex min-h-0 flex-1 flex-col rounded-t-2xl bg-[var(--track-surface)] px-4 pb-[env(safe-area-inset-bottom)] keyboard-open:pb-0"
+            ? "mobile-draft-sheet flex min-h-0 flex-1 flex-col rounded-t-2xl bg-[var(--track-surface)] px-4 pb-[env(safe-area-inset-bottom)] keyboard-open:pb-0"
             : "contents"
         }
       >
-        {expanded ? (
-          <div className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-[var(--track-text-muted)] opacity-50" />
-        ) : null}
+        {expanded ? <MobileDraftGrip close={close} disabled={pending} /> : null}
         {expanded ? (
           <div className="flex shrink-0 items-center justify-between">
             <button
@@ -200,6 +183,17 @@ export function MobileTimerDraft({
             expanded ? "flex shrink-0 items-center gap-2" : "flex min-w-0 flex-1 items-center gap-2"
           }
         >
+          {!expanded ? (
+            <MobileTimerScanner
+              start={(params) =>
+                start.mutateAsync({
+                  ...params,
+                  description: params.description ?? "",
+                  start: new Date().toISOString(),
+                })
+              }
+            />
+          ) : null}
           <div className="relative min-w-0 flex-1">
             <input
               ref={input}
@@ -280,6 +274,18 @@ export function MobileTimerDraft({
               duration={duration}
               invalid={invalid}
             />
+            {dirty ? (
+              <button
+                className="mt-2 min-h-11 w-full text-sm text-[var(--track-danger-text)]"
+                type="button"
+                onClick={() => {
+                  reset();
+                  close();
+                }}
+              >
+                {t("discardDraft")}
+              </button>
+            ) : null}
           </fieldset>
         ) : null}
       </div>

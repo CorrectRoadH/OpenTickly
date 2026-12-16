@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { GithubComTogglTogglApiInternalModelsTimeEntry } from "../../shared/api/generated/public-track/types.gen.ts";
 import { MobileTimeEntryEditor } from "./MobileTimeEntryEditor.tsx";
 
+const create = vi.fn();
+const favorite = vi.fn();
 const mockUseSession = vi.fn();
 const mockUseUpdateTimeEntryMutation = vi.fn();
 const mockUseDeleteTimeEntryMutation = vi.fn();
@@ -36,6 +38,8 @@ vi.mock("../../shared/session/session-context.tsx", () => ({
 }));
 
 vi.mock("../../shared/query/web-shell.ts", () => ({
+  useCreateTimeEntryMutation: () => ({ mutateAsync: create }),
+  useCreateWorkspaceFavoriteMutation: () => ({ mutateAsync: favorite }),
   useUpdateTimeEntryMutation: () => mockUseUpdateTimeEntryMutation(),
   useDeleteTimeEntryMutation: () => mockUseDeleteTimeEntryMutation(),
   useProjectsQuery: (...args: unknown[]) => mockUseProjectsQuery(...args),
@@ -80,9 +84,106 @@ describe("MobileTimeEntryEditor — modal closes instantly, mutation runs in bac
     mockUseTasksQuery.mockReturnValue({ data: { data: [] } });
   });
 
+  const update = vi.fn();
+  beforeEach(() => {
+    update.mockResolvedValue({});
+    create.mockResolvedValue({ id: 21 });
+    favorite.mockResolvedValue({});
+    mockUseUpdateTimeEntryMutation.mockReturnValue({ mutateAsync: update });
+    mockUseDeleteTimeEntryMutation.mockReturnValue({ mutateAsync: vi.fn() });
+  });
+
+  it("creates a calendar selection without an id and updates a moved entry against its original id", () => {
+    const selection = { start: "2026-03-30T09:30:00Z", stop: entry.stop };
+    const first = render(
+      <MobileTimeEntryEditor mode="create" entry={selection} onClose={vi.fn()} />,
+    );
+    expect(screen.queryByLabelText("deleteThisTimeEntry")).toBeNull();
+    fireEvent.click(screen.getByLabelText("saveChanges"));
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ ...selection, duration: 5400 }));
+    first.unmount();
+    render(
+      <MobileTimeEntryEditor
+        originalEntry={entry}
+        entry={{ ...entry, ...selection, id: 88 }}
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText("saveChanges"));
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({ timeEntryId: 4242, request: expect.objectContaining(selection) }),
+    );
+  });
+
+  it("duplicates only on save and keeps all metadata", () => {
+    render(
+      <MobileTimeEntryEditor
+        entry={{ ...entry, project_id: 1, task_id: 2, tag_ids: [3], billable: true }}
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByText("duplicateEntry"));
+    expect(create).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText("deleteThisTimeEntry")).toBeNull();
+    fireEvent.change(screen.getByLabelText("timeEntryDescription"), { target: { value: "Copy" } });
+    fireEvent.click(screen.getByLabelText("saveChanges"));
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        description: "Copy",
+        duration: 3600,
+        projectId: 1,
+        taskId: 2,
+        tagIds: [3],
+        billable: true,
+      }),
+    );
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("favorites current fields without writing a time entry", async () => {
+    render(<MobileTimeEntryEditor entry={entry} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByText("favoriteEntry"));
+    await waitFor(() =>
+      expect(favorite).toHaveBeenCalledWith(
+        expect.objectContaining({ description: entry.description }),
+      ),
+    );
+    expect(update).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("splits into consecutive intervals at the chosen interior second", async () => {
+    render(<MobileTimeEntryEditor entry={entry} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByText("splitEntry"));
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "900" } });
+    fireEvent.click(screen.getByText("confirmEntrySplit"));
+    const split = "2026-03-30T10:15:00.000Z";
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ start: split, stop: entry.stop, duration: 2700 }),
+    );
+    expect(create).toHaveBeenCalledBefore(update);
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        timeEntryId: 4242,
+        request: expect.objectContaining({ start: entry.start, stop: split }),
+      }),
+    );
+  });
+
+  it("does not split or duplicate running entries", () => {
+    render(
+      <MobileTimeEntryEditor
+        entry={{ ...entry, stop: undefined, duration: -1 }}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.queryByText("duplicateEntry")).toBeNull();
+    expect(screen.queryByText("splitEntry")).toBeNull();
+  });
+
   it("calls onClose synchronously when Save is tapped, without awaiting the server", () => {
     const onClose = vi.fn();
-    // mutation hangs forever — simulates slow network
     const updateMutateAsync = vi.fn(() => new Promise(() => {}));
     mockUseUpdateTimeEntryMutation.mockReturnValue({
       mutateAsync: updateMutateAsync,
@@ -97,15 +198,11 @@ describe("MobileTimeEntryEditor — modal closes instantly, mutation runs in bac
 
     fireEvent.click(screen.getByRole("button", { name: "saveChanges" }));
 
-    // The modal must close immediately — the optimistic cache update
-    // already reflected the edit in the list/timer, so holding the
-    // modal open waiting for the server response is the remaining lag.
     expect(onClose).toHaveBeenCalledTimes(1);
-    // And the mutation must still be fired (in the background).
     expect(updateMutateAsync).toHaveBeenCalledTimes(1);
   });
 
-  it("calls onClose synchronously when Delete is tapped, without awaiting the server", () => {
+  it("calls onClose synchronously when deletion is confirmed, without awaiting the server", () => {
     const onClose = vi.fn();
     const deleteMutateAsync = vi.fn(() => new Promise(() => {}));
     mockUseUpdateTimeEntryMutation.mockReturnValue({
@@ -120,6 +217,8 @@ describe("MobileTimeEntryEditor — modal closes instantly, mutation runs in bac
     render(<MobileTimeEntryEditor entry={entry} onClose={onClose} />);
 
     fireEvent.click(screen.getByRole("button", { name: "deleteThisTimeEntry" }));
+    expect(deleteMutateAsync).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "confirmEntryDelete" }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(deleteMutateAsync).toHaveBeenCalledTimes(1);
@@ -149,6 +248,8 @@ describe("MobileTimeEntryEditor — modal closes instantly, mutation runs in bac
 
     render(<MobileTimeEntryEditor entry={entry} onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "deleteThisTimeEntry" }));
+    expect(deleteMutateAsync).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "confirmEntryDelete" }));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("failedToDeleteTimeEntry"));
   });

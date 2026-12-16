@@ -1,8 +1,9 @@
-import { type ReactElement, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-
-import { MobileDurationDial } from "./MobileDurationDial.tsx";
-import { type DurationFormat, formatClockDuration } from "../../features/tracking/overview-data.ts";
+import { MobileDraftTime } from "./MobileDraftTime.tsx";
+import type { DraftDetails } from "./MobileTimerDraft.tsx";
+import { formatClockDuration } from "../../features/tracking/overview-data.ts";
+import { useUserPreferences } from "../../shared/query/useUserPreferences.ts";
 import {
   applyTimeInputValue,
   getTimeZoneParts,
@@ -10,113 +11,51 @@ import {
 } from "../../features/tracking/time-entry-editor-utils.ts";
 import { MobileTimePicker } from "./MobileTimePicker.tsx";
 
-type MobileTimeEntryTimeSectionProps = {
-  durationFormat: DurationFormat;
-  durationSeconds: number;
-  invalidRange: boolean;
-  isRunning: boolean;
-  onStartIsoChange: (iso: string) => void;
-  onStopIsoChange: (iso: string) => void;
-  startIso: string;
-  stopIso: string;
+export function MobileTimeEntryTimeSection(props: {
+  details: DraftDetails;
+  change: (details: DraftDetails) => void;
+  duration: number;
+  invalid: boolean;
   timezone: string;
-};
-
-export function MobileTimeEntryTimeSection({
-  durationFormat,
-  durationSeconds,
-  invalidRange,
-  isRunning,
-  onStartIsoChange,
-  onStopIsoChange,
-  startIso,
-  stopIso,
-  timezone,
-}: MobileTimeEntryTimeSectionProps): ReactElement {
-  const { t } = useTranslation(["mobile", "tracking"]);
-  const [timePickerOpen, setTimePickerOpen] = useState<"start" | "end" | null>(null);
-
-  const duration = formatClockDuration(Math.max(0, durationSeconds), durationFormat);
-  const pickerIso = timePickerOpen === "end" ? stopIso : startIso;
-  const pickerHM = pickerIso
-    ? getTimeZoneParts(new Date(pickerIso), timezone)
-    : { hours: 0, minutes: 0 };
-  const pickerSetter = timePickerOpen === "end" ? onStopIsoChange : onStartIsoChange;
-  const pickerTitle =
-    timePickerOpen === "end"
-      ? t("editEndTime")
-      : timePickerOpen === "start"
-        ? t("editStartTime")
-        : "";
-
+  lastStop?: string;
+}) {
+  const { details, change, timezone, duration } = props;
+  const { t } = useTranslation("mobile");
+  const { durationFormat } = useUserPreferences();
+  const [open, setOpen] = useState(false);
+  if (details.stop) return <MobileDraftTime {...props} />;
+  const start = new Date(details.start ?? Date.now());
+  const parts = getTimeZoneParts(start, timezone);
   return (
-    <>
-      {timePickerOpen ? (
+    <div className="mt-4 flex items-center justify-between rounded-xl bg-[var(--track-panel)] p-3">
+      {t("start")}
+      <button
+        type="button"
+        aria-label={t("editStartTime")}
+        data-testid="mobile-start-time-trigger"
+        className="min-h-11 rounded-lg bg-[var(--track-surface)] px-3 tabular-nums"
+        onClick={() => setOpen(true)}
+      >
+        {toTimeInputValue(start, timezone)}
+      </button>
+      <span>{formatClockDuration(Math.max(0, duration), durationFormat)}</span>
+      {open ? (
         <MobileTimePicker
-          hour={pickerHM.hours}
-          minute={pickerHM.minutes}
-          onChange={(h, m) => {
-            if (!pickerIso) return;
-            const hhmm = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-            const next = applyTimeInputValue(new Date(pickerIso), hhmm, timezone);
-            if (next) pickerSetter(next.toISOString());
-          }}
-          onClose={() => setTimePickerOpen(null)}
+          hour={parts.hours}
+          minute={parts.minutes}
           testId="mobile-time-picker"
-          title={pickerTitle}
+          title={t("editStartTime")}
+          onClose={() => setOpen(false)}
+          onChange={(h, m) => {
+            const next = applyTimeInputValue(
+              start,
+              [h, m].map((n) => String(n).padStart(2, "0")).join(":"),
+              timezone,
+            );
+            if (next) change({ ...details, start: next.toISOString() });
+          }}
         />
       ) : null}
-
-      <div className="mt-4 divide-y divide-[var(--track-border)] rounded-xl bg-[var(--track-panel)] px-4 py-1">
-        <div className="flex min-h-14 items-center justify-between">
-          <span className="text-[13px] text-[var(--track-text-muted)]">{t("start")}</span>
-          <button
-            aria-label={t("editStartTime")}
-            className="min-h-11 min-w-20 rounded-lg bg-[var(--track-surface)] px-3 text-center text-base tabular-nums text-white outline-none transition active:opacity-70"
-            data-testid="mobile-start-time-trigger"
-            onClick={() => setTimePickerOpen("start")}
-            style={{ fontFamily: "var(--font-mono), monospace" }}
-            type="button"
-          >
-            {startIso ? toTimeInputValue(new Date(startIso), timezone) : "--:--"}
-          </button>
-        </div>
-        <div className="flex min-h-14 items-center justify-between">
-          <span className="text-[13px] text-[var(--track-text-muted)]">{t("end")}</span>
-          <button
-            aria-label={t("editEndTime")}
-            className="min-h-11 min-w-20 rounded-lg bg-[var(--track-surface)] px-3 text-center text-base tabular-nums text-white outline-none transition active:opacity-70 disabled:opacity-50"
-            data-testid="mobile-end-time-trigger"
-            disabled={isRunning}
-            onClick={() => setTimePickerOpen("end")}
-            style={{ fontFamily: "var(--font-mono), monospace" }}
-            type="button"
-          >
-            {stopIso ? toTimeInputValue(new Date(stopIso), timezone) : "--:--"}
-          </button>
-        </div>
-        {isRunning || !startIso ? (
-          <div className="flex min-h-14 items-center justify-between">
-            <span className="text-[13px] text-[var(--track-text-muted)]">{t("duration")}</span>
-            <span className="text-sm tabular-nums">{duration}</span>
-          </div>
-        ) : (
-          <MobileDurationDial
-            start={new Date(startIso)}
-            stop={new Date(stopIso)}
-            seconds={Math.max(0, durationSeconds)}
-            timezone={timezone}
-            changeStart={onStartIsoChange}
-            format={durationFormat}
-            adjust={(seconds) =>
-              onStopIsoChange(new Date(Date.parse(startIso) + seconds * 1000).toISOString())
-            }
-          />
-        )}
-        {invalidRange ? (
-          <p className="pb-2 text-[12px] text-[var(--track-danger-text)]">{t("endBeforeStart")}</p>
-        ) : null}
-      </div>
-    </>
+    </div>
   );
 }

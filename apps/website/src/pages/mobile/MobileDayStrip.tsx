@@ -6,12 +6,14 @@ import { ChevronRightIcon } from "../../shared/ui/icons.tsx";
 
 type MobileDayStripProps = {
   selectedDate: Date;
+  today: Date;
   onSelectDate: (date: Date) => void;
   weekStartsOn?: number;
 };
 
 export function MobileDayStrip({
   selectedDate,
+  today,
   onSelectDate,
   weekStartsOn = 1,
 }: MobileDayStripProps): ReactElement {
@@ -31,7 +33,7 @@ export function MobileDayStrip({
     onSelectDate(shiftWeek(selectedDate, delta));
   }
 
-  const todayStr = new Date().toDateString();
+  const todayStr = today.toDateString();
   const selectedStr = selectedDate.toDateString();
 
   return (
