@@ -7,7 +7,13 @@ import { useVisualViewportFrame } from "../../shared/hooks/visual-viewport.ts";
 import { useUserPreferences } from "../../shared/query/useUserPreferences.ts";
 import { useCurrentTimeEntryQuery } from "../../shared/query/web-shell.ts";
 import { useSession } from "../../shared/session/session-context.tsx";
-import { CalendarIcon, ProfileIcon, ReportsIcon, TimerIcon } from "../../shared/ui/icons.tsx";
+import {
+  CalendarIcon,
+  ProfileIcon,
+  ReportsIcon,
+  SettingsIcon,
+  TimerIcon,
+} from "../../shared/ui/icons.tsx";
 import { MobileTimerComposer } from "./MobileTimerComposer.tsx";
 import { OfflineBanner } from "./OfflineBanner.tsx";
 import { PwaInstallBanner } from "./PwaInstallBanner.tsx";
@@ -57,7 +63,20 @@ export function MobileShell(): ReactElement {
     >
       <OfflineBanner />
       <PwaInstallBanner />
-      {/* Page content */}
+      <header className="flex shrink-0 items-center justify-between px-4 py-1 keyboard-open:hidden [@media(max-height:480px)]:hidden">
+        <h1 className="py-1 text-2xl font-bold tracking-tight">
+          {TABS.find((tab) => pathname.startsWith(tab.path))?.label}
+        </h1>
+        {!pathname.startsWith("/m/me") ? (
+          <Link
+            to="/m/me"
+            aria-label={t("settings")}
+            className="-mr-2 grid size-11 place-items-center rounded-full active:bg-[var(--track-accent-tint)]"
+          >
+            <SettingsIcon className="size-5" />
+          </Link>
+        ) : null}
+      </header>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <Outlet />
       </div>
@@ -66,19 +85,25 @@ export function MobileShell(): ReactElement {
 
       {/* Bottom tab bar */}
       {/* Hidden while typing so the composer sits directly above the keyboard. */}
-      <nav className="flex border-t border-[var(--track-border)] bg-[var(--track-panel)] pb-[env(safe-area-inset-bottom)] keyboard-open:hidden">
+      <nav className="flex shrink-0 bg-[var(--track-panel)] pb-[env(safe-area-inset-bottom)] keyboard-open:hidden">
         {TABS.map(({ path, label, Icon }) => {
           const active = pathname.startsWith(path);
           return (
             <Link
               key={path}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-[48px] flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] font-medium transition active:bg-white/5 ${
-                active ? "text-[var(--track-accent)]" : "text-[var(--track-text-muted)]"
+              className={`flex min-h-[48px] flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10px] [@media(max-height:480px)]:min-h-9 [@media(max-height:480px)]:flex-row [@media(max-height:480px)]:py-0 transition active:bg-white/5 ${
+                active
+                  ? "text-[var(--track-text-accent)] font-semibold"
+                  : "font-medium text-[var(--track-text-muted)]"
               }`}
               to={path}
             >
-              <Icon className="size-5" />
+              <span
+                className={`grid h-7 w-12 place-items-center rounded-full ${active ? "bg-[var(--track-accent-tint)]" : ""}`}
+              >
+                <Icon className="size-5" />
+              </span>
               <span>{label}</span>
             </Link>
           );

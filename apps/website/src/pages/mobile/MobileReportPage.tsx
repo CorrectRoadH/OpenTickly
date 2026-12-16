@@ -6,12 +6,12 @@ import { useUserPreferences } from "../../shared/query/useUserPreferences.ts";
 import { useWorkspaceWeeklyReportQuery } from "../../shared/query/web-shell.ts";
 import { useSession } from "../../shared/session/session-context.tsx";
 import { DurationChart, DistributionPanel } from "../shell/ReportsCharts.tsx";
-import { SummaryMetrics } from "../shell/ReportsSharedWidgets.tsx";
 import { buildReportsPageModel, filterReportRows } from "../shell/reports-page-data.ts";
 import { useReportsPageState } from "../shell/useReportsPageState.ts";
 
 export function MobileReportPage(): ReactElement {
   const { t } = useTranslation("mobile");
+  const { t: reportT } = useTranslation("reports");
   const { beginningOfWeek } = useUserPreferences();
   const session = useSession();
   const timezone = session.user.timezone ?? "UTC";
@@ -51,7 +51,7 @@ export function MobileReportPage(): ReactElement {
   }
 
   return (
-    <div className="flex flex-col gap-3 px-4 pb-4 pt-3" data-testid="mobile-report-page">
+    <div className="flex flex-col gap-3 px-3 pb-4" data-testid="mobile-report-page">
       {/* Date picker */}
       <WeekRangePicker
         label={model?.rangeLabel ?? t("thisWeek")}
@@ -64,30 +64,42 @@ export function MobileReportPage(): ReactElement {
       />
 
       {/* Metrics */}
-      {model ? <SummaryMetrics metrics={model.metrics} /> : null}
+      {model ? (
+        <dl className="grid grid-cols-2 gap-x-3 px-1" data-testid="reports-summary-metrics">
+          {model.metrics.map(({ titleKey, value }) => (
+            <div
+              key={titleKey}
+              className={`min-w-0 border-b border-[var(--track-border)] py-2 ${titleKey === "totalHours" || titleKey === "averageDailyHours" ? "col-span-2" : ""}`}
+            >
+              <dt className="text-xs font-medium text-[var(--track-text-muted)]">
+                {reportT(titleKey)}
+              </dt>
+              <dd
+                className={`break-words tabular-nums ${titleKey === "totalHours" ? "text-center text-3xl tracking-tight" : "text-lg"}`}
+              >
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
 
       {/* Duration chart */}
-      {model && model.weekRows.length > 0 ? (
-        <section className="rounded-[8px] border border-[var(--track-border)] bg-[var(--track-surface)] p-3">
-          <DurationChart weekRows={model.weekRows} />
-        </section>
-      ) : null}
+      {model && model.weekRows.length > 0 ? <DurationChart weekRows={model.weekRows} /> : null}
 
       {/* Distribution donut */}
       {model && model.distributionSegments.length > 0 ? (
-        <section className="rounded-[8px] border border-[var(--track-border)] bg-[var(--track-surface)] p-3">
-          <DistributionPanel
-            onSliceByChange={state.setSliceBy}
-            distributionSegments={model.distributionSegments}
-            sliceBy={state.sliceBy}
-            totalDuration={model.totalDuration}
-          />
-        </section>
+        <DistributionPanel
+          onSliceByChange={state.setSliceBy}
+          distributionSegments={model.distributionSegments}
+          sliceBy={state.sliceBy}
+          totalDuration={model.totalDuration}
+        />
       ) : null}
 
       {/* Breakdown list */}
       {model && model.breakdownRows.length > 0 ? (
-        <section className="rounded-[8px] border border-[var(--track-border)] bg-[var(--track-surface)]">
+        <section className="rounded-xl bg-[var(--track-panel)]">
           <div className="flex flex-col divide-y divide-[var(--track-border)]">
             {model.breakdownRows.map((row) => (
               <div key={row.name} className="flex items-center gap-3 px-4 py-3">

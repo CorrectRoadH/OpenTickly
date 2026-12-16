@@ -35,10 +35,10 @@ export function MobileDayStrip({
   const selectedStr = selectedDate.toDateString();
 
   return (
-    <div className="flex items-center gap-1 border-b border-[var(--track-border)] bg-[var(--track-panel)] px-1 py-1.5">
+    <div className="flex items-center shrink-0 border-b border-[var(--track-border)] px-1 pb-2">
       <button
         aria-label={t("previousWeek")}
-        className="flex size-10 shrink-0 items-center justify-center rounded-full text-[var(--track-text-muted)] transition hover:text-white active:bg-white/5"
+        className="flex h-11 w-7 shrink-0 items-center justify-center rounded-full text-[var(--track-text-muted)] transition hover:text-white active:bg-white/5"
         onClick={() => handleShift(-1)}
         type="button"
       >
@@ -55,18 +55,22 @@ export function MobileDayStrip({
             <button
               key={dayStr}
               aria-pressed={isSelected}
-              className={`flex min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 transition active:scale-95 ${
+              className={`flex min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center gap-1 py-1 transition active:scale-95 ${
                 isSelected
-                  ? "bg-[var(--track-accent)] text-black"
+                  ? "text-[var(--track-text-accent)]"
                   : isToday
-                    ? "text-[var(--track-accent)] hover:bg-white/5"
+                    ? "text-[var(--track-text-accent)] hover:bg-white/5"
                     : "text-[var(--track-text-muted)] hover:bg-white/5 hover:text-white"
               }`}
               onClick={() => onSelectDate(day)}
               type="button"
             >
-              <span className="text-[10px] font-medium">{t(dayKeys[day.getDay()])}</span>
-              <span className="text-[15px] font-semibold leading-none">{day.getDate()}</span>
+              <span className="text-[11px] font-medium">{t(dayKeys[day.getDay()])}</span>
+              <span
+                className={`grid size-7 place-items-center rounded-full text-[15px] leading-none ${isSelected ? "bg-[var(--track-accent-tint)] font-bold" : ""}`}
+              >
+                {day.getDate()}
+              </span>
             </button>
           );
         })}
@@ -74,7 +78,7 @@ export function MobileDayStrip({
 
       <button
         aria-label={t("nextWeek")}
-        className="flex size-10 shrink-0 items-center justify-center rounded-full text-[var(--track-text-muted)] transition hover:text-white active:bg-white/5"
+        className="flex h-11 w-7 shrink-0 items-center justify-center rounded-full text-[var(--track-text-muted)] transition hover:text-white active:bg-white/5"
         onClick={() => handleShift(1)}
         type="button"
       >

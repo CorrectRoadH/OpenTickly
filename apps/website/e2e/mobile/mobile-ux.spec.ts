@@ -76,6 +76,9 @@ test.describe("Mobile UX baseline", () => {
 
     for (const tab of TABS) {
       await openTab(page, tab);
+      await expect(
+        page.getByRole("heading", { level: 1, name: tab.label, exact: true }),
+      ).toBeVisible();
       await expectNoSmallTextFields(page);
       await expectNoHorizontalOverflow(page);
       expect(await findSmallTapTargets(page, '[data-testid="app-shell"]')).toEqual([]);
@@ -129,6 +132,14 @@ test.describe("Mobile UX baseline", () => {
       for (const tab of TABS) {
         await openTab(page, tab);
         await expectNoHorizontalOverflow(page);
+        if (tab.label === "Calendar" && viewport.name === "landscape") {
+          await expect(page.getByTestId("mobile-calendar-empty-hint")).toBeVisible();
+          // Keep at least two hour rows (60 px each) visible with the install prompt.
+          const grid = page.getByTestId(tab.testId).locator(".overflow-y-auto");
+          await expect
+            .poll(() => grid.evaluate((el) => el.clientHeight))
+            .toBeGreaterThanOrEqual(120);
+        }
         await snap(page, `${tab.testId}-${viewport.name}`);
       }
     });

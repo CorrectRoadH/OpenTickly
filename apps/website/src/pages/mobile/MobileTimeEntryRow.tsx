@@ -9,7 +9,7 @@ import {
   resolveEntryDurationSeconds,
 } from "../../features/tracking/overview-data.ts";
 import { useUserPreferences } from "../../shared/query/useUserPreferences.ts";
-import { PlayIcon } from "../../shared/ui/icons.tsx";
+import { PlayIcon, TagsIcon } from "../../shared/ui/icons.tsx";
 
 function isRunning(entry: GithubComTogglTogglApiInternalModelsTimeEntry): boolean {
   return !entry.stop && typeof entry.duration === "number" && entry.duration < 0;
@@ -35,53 +35,44 @@ export function MobileTimeEntryRow({
   const hasTags = tagNames.length > 0;
 
   return (
-    <div className="flex items-center gap-3 px-4 py-1.5 transition active:bg-white/[0.03]">
-      <button
-        aria-label={t("continueTimeEntry", { description })}
-        className="flex size-9 shrink-0 items-center justify-center rounded-full border border-[var(--track-border)] text-[var(--track-text-muted)] transition hover:border-[var(--track-accent)] hover:text-[var(--track-accent)] active:scale-90 active:border-[var(--track-accent)] active:text-[var(--track-accent)]"
-        onClick={() => onContinue(entry)}
-        type="button"
-      >
-        <PlayIcon className="size-3.5" />
-      </button>
+    <div className="mx-2 mb-1.5 flex items-stretch gap-2 rounded-xl border border-[var(--track-border)] bg-[var(--track-panel)] pl-3 pr-2 pt-2 shadow-sm">
       <button
         aria-label={t("editTimeEntry", { description })}
-        // 44px touch target; row padding shrinks by the same amount so the row height is unchanged.
-        className="flex min-h-11 min-w-0 flex-1 flex-col justify-center text-left"
+        className="flex min-h-11 min-w-0 flex-1 flex-col items-stretch gap-1 pb-2 text-left active:opacity-70"
         onClick={() => onEdit?.(entry)}
         type="button"
       >
-        <p className="truncate text-[13px] text-white">{description}</p>
-        {projectName || hasTags ? (
-          <p className="flex items-center gap-1 truncate text-[11px] text-[var(--track-text-muted)]">
-            {projectName ? (
-              <>
-                <span
-                  className="inline-block size-[6px] shrink-0 rounded-full"
-                  style={{ backgroundColor: color }}
-                />
-                <span className="truncate">{projectName}</span>
-              </>
-            ) : null}
-            {hasTags ? (
-              <>
-                {projectName ? <span>·</span> : null}
-                <span className="truncate">{tagNames.join(", ")}</span>
-              </>
-            ) : null}
-          </p>
+        <p className="truncate text-sm font-medium">{description}</p>
+        {projectName ? (
+          <span className="flex items-center gap-1.5 text-xs text-[var(--track-text-muted)]">
+            <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+            <span className="truncate">{projectName}</span>
+          </span>
+        ) : null}
+        {hasTags ? (
+          <span className="flex items-center gap-1 text-xs text-[var(--track-text-muted)]">
+            <TagsIcon className="size-3 shrink-0" />
+            <span className="truncate">{tagNames.join(", ")}</span>
+          </span>
         ) : null}
       </button>
-      {isRunning(entry) ? (
-        <LiveDuration
-          className="shrink-0 text-[12px] tabular-nums text-[var(--track-text-muted)]"
-          entry={entry}
-        />
-      ) : (
-        <span className="shrink-0 text-[12px] tabular-nums text-[var(--track-text-muted)]">
-          {formatClockDuration(resolveEntryDurationSeconds(entry), durationFormat)}
-        </span>
-      )}
+      <div className="flex shrink-0 flex-col items-end">
+        {isRunning(entry) ? (
+          <LiveDuration className="shrink-0 text-xs font-semibold tabular-nums" entry={entry} />
+        ) : (
+          <span className="shrink-0 text-xs font-semibold tabular-nums">
+            {formatClockDuration(resolveEntryDurationSeconds(entry), durationFormat)}
+          </span>
+        )}
+        <button
+          aria-label={t("continueTimeEntry", { description })}
+          className="flex h-10 w-11 items-center justify-end rounded-lg pr-1 text-[var(--track-text)] active:bg-[var(--track-accent-tint)]"
+          onClick={() => onContinue(entry)}
+          type="button"
+        >
+          <PlayIcon className="size-3.5" />
+        </button>
+      </div>
     </div>
   );
 }

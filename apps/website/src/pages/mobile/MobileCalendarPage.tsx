@@ -1,7 +1,12 @@
 import { type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { formatDateKey } from "../../features/tracking/overview-data.ts";
+import { useUserPreferences } from "../../shared/query/useUserPreferences.ts";
+import {
+  formatClockDuration,
+  formatDateKey,
+  sumForDate,
+} from "../../features/tracking/overview-data.ts";
 import { useWeekNavigation } from "../../features/tracking/useWeekNavigation.ts";
 import { useWorkspaceData } from "../../features/tracking/useWorkspaceData.ts";
 import { useTimeEntryViews } from "../../features/tracking/useTimeEntryViews.ts";
@@ -12,7 +17,8 @@ import { MobileDayStrip } from "./MobileDayStrip.tsx";
 import { MobileTimeEntryEditor } from "./MobileTimeEntryEditor.tsx";
 
 export function MobileCalendarPage(): ReactElement {
-  const { t } = useTranslation("mobile");
+  const { t, i18n } = useTranslation("mobile");
+  const { durationFormat } = useUserPreferences();
   const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [editingEntry, setEditingEntry] =
     useState<GithubComTogglTogglApiInternalModelsTimeEntry | null>(null);
@@ -26,8 +32,8 @@ export function MobileCalendarPage(): ReactElement {
     setSelectedWeekDate(date);
   }
 
+  const selectedKey = formatDateKey(selectedDate, timezone);
   const dayEntries = (() => {
-    const selectedKey = formatDateKey(selectedDate, timezone);
     return views.visibleEntries.filter((entry) => {
       const startDate = new Date(entry.start ?? entry.at ?? Date.now());
       if (formatDateKey(startDate, timezone) === selectedKey) return true;
@@ -75,6 +81,21 @@ export function MobileCalendarPage(): ReactElement {
 
   return (
     <div className="flex h-full flex-col" data-testid="mobile-calendar-page">
+      <div className="flex items-center justify-between px-4 pb-1 text-sm font-semibold">
+        <time dateTime={selectedKey}>
+          {selectedDate.toLocaleDateString(i18n.language, {
+            weekday: "long",
+            month: "short",
+            day: "numeric",
+            timeZone: timezone,
+          })}
+        </time>
+        {views.timeEntriesQuery.isSuccess ? (
+          <span className="tabular-nums">
+            {formatClockDuration(sumForDate(dayEntries, selectedKey, timezone), durationFormat)}
+          </span>
+        ) : null}
+      </div>
       <MobileDayStrip
         selectedDate={selectedDate}
         onSelectDate={handleSelectDate}

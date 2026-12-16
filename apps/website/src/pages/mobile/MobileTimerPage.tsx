@@ -34,6 +34,9 @@ export function MobileTimerPage(): ReactElement {
   });
   const [editingEntry, setEditingEntry] =
     useState<GithubComTogglTogglApiInternalModelsTimeEntry | null>(null);
+  const [view, setView] = useState<"list" | "recent">("list");
+  const activeQuery =
+    view === "list" ? views.timeEntriesQuery : views.recentTimeEntrySuggestionsQuery;
   const favoritesQuery = useFavoritesQuery(workspaceId);
   const goalsQuery = useGoalsQuery(workspaceId, true);
   const favorites = Array.isArray(favoritesQuery.data) ? favoritesQuery.data : [];
@@ -55,10 +58,27 @@ export function MobileTimerPage(): ReactElement {
   }
 
   return (
-    <div className="flex flex-col gap-4 pb-4 pt-2" data-testid="mobile-timer-page">
+    <div className="flex flex-col gap-2 pb-4" data-testid="mobile-timer-page">
       {editingEntry ? (
         <MobileTimeEntryEditor entry={editingEntry} onClose={() => setEditingEntry(null)} />
       ) : null}
+      <div
+        className="mx-3 flex rounded-xl bg-[var(--track-border)] p-1"
+        role="group"
+        aria-label={t("timer")}
+      >
+        {(["list", "recent"] as const).map((mode) => (
+          <button
+            key={mode}
+            type="button"
+            aria-pressed={view === mode}
+            className="min-h-9 flex-1 rounded-lg text-sm font-medium text-[var(--track-text-muted)] aria-pressed:bg-[var(--track-panel)] aria-pressed:text-[var(--track-text)] aria-pressed:shadow-sm"
+            onClick={() => setView(mode)}
+          >
+            {t(mode)}
+          </button>
+        ))}
+      </div>
       {/* Goals */}
       {goals.length > 0 ? (
         <section>
@@ -84,9 +104,8 @@ export function MobileTimerPage(): ReactElement {
       ) : null}
 
       {/* Recent entries */}
-      {views.recentWorkspaceEntries.length > 0 ? (
+      {view === "recent" && views.recentWorkspaceEntries.length > 0 ? (
         <section>
-          <SectionHeader title={t("recent")} />
           <div className="flex flex-col">
             {views.recentWorkspaceEntries.slice(0, 10).map((entry, i) => (
               <MobileTimeEntryRow
@@ -101,9 +120,8 @@ export function MobileTimerPage(): ReactElement {
       ) : null}
 
       {/* Grouped entries */}
-      {views.groupedEntries.length > 0 ? (
+      {view === "list" && views.groupedEntries.length > 0 ? (
         <section>
-          <SectionHeader title={t("thisWeek")} />
           {views.groupedEntries.map((group) => (
             <div key={group.key}>
               <GroupHeader
@@ -128,8 +146,8 @@ export function MobileTimerPage(): ReactElement {
 
       {/* Loading skeleton — only shown before first response, so returning
           users (cached data) skip straight to content. */}
-      {views.timeEntriesQuery.isPending &&
-      !views.timeEntriesQuery.data &&
+      {activeQuery.isPending &&
+      !activeQuery.data &&
       goals.length === 0 &&
       favorites.length === 0 ? (
         <div className="flex flex-col gap-3 px-4 py-4" data-testid="mobile-timer-loading">
@@ -146,12 +164,19 @@ export function MobileTimerPage(): ReactElement {
         </div>
       ) : null}
 
+      {activeQuery.isError ? (
+        <button
+          type="button"
+          className="mx-auto min-h-11 px-4 text-sm text-[var(--track-text-accent)]"
+          onClick={() => void activeQuery.refetch()}
+        >
+          {t("syncRetry")}
+        </button>
+      ) : null}
       {/* Empty state */}
-      {goals.length === 0 &&
-      favorites.length === 0 &&
-      views.recentWorkspaceEntries.length === 0 &&
-      views.groupedEntries.length === 0 &&
-      views.timeEntriesQuery.isSuccess ? (
+      {(view === "list"
+        ? views.groupedEntries.length === 0
+        : views.recentWorkspaceEntries.length === 0) && activeQuery.isSuccess ? (
         <div
           className="flex flex-col items-center gap-3 px-4 py-16 text-center"
           data-testid="mobile-timer-empty-state"
@@ -186,12 +211,23 @@ function GroupHeader({
   totalSeconds: number;
 }): ReactElement {
   const { durationFormat } = useUserPreferences();
+  const { t, i18n } = useTranslation("tracking");
+  const label = formatGroupLabel(dateKey, timezone);
   return (
-    <div className="flex items-center justify-between px-4 py-1.5">
-      <span className="text-[12px] font-medium text-[var(--track-text-muted)]">
-        {formatGroupLabel(dateKey, timezone)}
+    <div className="flex items-center justify-between px-4 py-2">
+      <span className="text-sm font-semibold">
+        {label === "Today"
+          ? t("today")
+          : label === "Yesterday"
+            ? t("yesterday")
+            : new Date(dateKey).toLocaleDateString(i18n.language, {
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+                timeZone: "UTC",
+              })}
       </span>
-      <span className="text-[12px] tabular-nums text-[var(--track-text-muted)]">
+      <span className="text-xs font-semibold tabular-nums">
         {formatClockDuration(totalSeconds, durationFormat)}
       </span>
     </div>

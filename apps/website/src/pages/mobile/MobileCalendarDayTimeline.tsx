@@ -93,7 +93,7 @@ export function MobileCalendarDayTimeline({
       {!nowVisible ? (
         <button
           aria-label={t("scrollToNow")}
-          className="absolute bottom-3 left-1/2 z-20 flex min-h-9 -translate-x-1/2 items-center gap-1.5 rounded-full border border-[var(--track-border)] bg-[var(--track-panel)] px-4 py-1.5 text-[12px] font-medium text-[var(--track-accent)] shadow-lg transition active:scale-95"
+          className="absolute bottom-3 left-1/2 z-20 flex min-h-9 -translate-x-1/2 items-center gap-1.5 rounded-full border border-[var(--track-border)] bg-[var(--track-panel)] px-4 py-1.5 text-[12px] font-medium text-[var(--track-text-accent)] shadow-lg transition active:scale-95"
           onClick={scrollToNow}
           type="button"
         >
@@ -122,10 +122,10 @@ export function MobileCalendarDayTimeline({
           {HOURS.map((hour) => (
             <div
               key={hour}
-              className="absolute left-0 right-0 border-t border-[var(--track-border)]"
+              className="absolute left-14 right-2 border-t border-[var(--track-border)]"
               style={{ top: hour * HOUR_HEIGHT }}
             >
-              <span className="absolute -top-[8px] left-2 text-[10px] tabular-nums text-[var(--track-text-muted)]">
+              <span className="absolute -top-[8px] -left-12 text-[11px] tabular-nums text-[var(--track-text-muted)]">
                 {String(hour).padStart(2, "0")}:00
               </span>
             </div>
@@ -138,7 +138,7 @@ export function MobileCalendarDayTimeline({
             beneath it, breaking the mobile calendar editor flow on CI
             runs that happen to land inside the entry's time range. */}
           <div
-            className="pointer-events-none absolute left-10 right-0 z-10 border-t-2 border-[var(--track-accent)]"
+            className="pointer-events-none absolute left-14 right-2 z-10 border-t-2 border-[var(--track-accent)]"
             style={{ top: (nowMinutes / 60) * HOUR_HEIGHT }}
           >
             <div className="absolute -left-1.5 -top-[5px] size-[8px] rounded-full bg-[var(--track-accent)]" />
@@ -159,8 +159,7 @@ export function MobileCalendarDayTimeline({
                 <button
                   key={key}
                   aria-label={t("editTimeEntry", { description })}
-                  className="absolute overflow-hidden rounded-[4px] border border-white/10 px-1.5 py-0.5 text-left"
-                  data-theme-contrast
+                  className="absolute flex flex-col items-stretch overflow-hidden rounded-md border-l-[3px] px-1.5 py-0.5 text-left"
                   onClick={() => onEntryTap?.(entry)}
                   type="button"
                   style={{
@@ -169,14 +168,18 @@ export function MobileCalendarDayTimeline({
                     height: Math.max(24, (layout.height / 60) * HOUR_HEIGHT),
                     left: `${layout.left}%`,
                     width: `${layout.width}%`,
-                    backgroundColor: color,
+                    borderColor: color,
+                    backgroundColor: `color-mix(in srgb, ${color} 24%, var(--track-panel))`,
                   }}
                 >
-                  <p className="truncate text-[11px] font-medium leading-tight text-white">
-                    {description}
-                  </p>
-                  {layout.height >= 30 ? (
-                    <p className="text-[10px] leading-tight text-white/70">
+                  <p className="truncate text-xs font-medium leading-tight">{description}</p>
+                  {entry.project_name && layout.height >= 56 ? (
+                    <p className="truncate text-[11px] text-[var(--track-text-muted)]">
+                      {entry.project_name}
+                    </p>
+                  ) : null}
+                  {layout.height >= 34 ? (
+                    <p className="mt-auto text-[10px] leading-tight tabular-nums">
                       {formatClockDuration(seconds, durationFormat)}
                     </p>
                   ) : null}

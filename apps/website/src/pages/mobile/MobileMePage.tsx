@@ -49,7 +49,7 @@ export function MobileMePage(): ReactElement {
   return (
     <div className="flex flex-col" data-testid="mobile-me-page">
       {/* Profile header */}
-      <div className="flex items-center gap-4 border-b border-[var(--track-border)] px-4 py-5">
+      <div className="flex items-center gap-3 mx-3 rounded-xl bg-[var(--track-panel)] p-4">
         <UserAvatar
           className="size-[48px] shrink-0 overflow-hidden"
           imageUrl={session.user.imageUrl}
@@ -66,7 +66,7 @@ export function MobileMePage(): ReactElement {
 
       {/* Organization switcher */}
       <SectionHeader title={t("organization")} />
-      <div className="border-b border-[var(--track-border)]">
+      <div className="mx-3 divide-y divide-[var(--track-border)] overflow-hidden rounded-xl bg-[var(--track-panel)]">
         {session.availableOrganizations.map((org) => {
           const isCurrent = org.isCurrent;
           const isSwitching = switchingOrgId === org.id;
@@ -86,7 +86,7 @@ export function MobileMePage(): ReactElement {
             >
               <div className="min-w-0 flex-1">
                 <p
-                  className={`truncate text-[14px] ${isCurrent ? "font-semibold text-[var(--track-accent)]" : "text-white"}`}
+                  className={`truncate text-[14px] ${isCurrent ? "font-semibold text-[var(--track-text-accent)]" : "text-white"}`}
                 >
                   {org.name}
                 </p>
@@ -95,14 +95,16 @@ export function MobileMePage(): ReactElement {
                 {isSwitching ? (
                   <Loader2
                     aria-hidden="true"
-                    className="size-4 animate-spin text-[var(--track-accent)]"
+                    className="size-4 animate-spin text-[var(--track-text-accent)]"
                   />
                 ) : null}
                 {org.isDefault ? (
                   <span className="text-[11px] text-[var(--track-text-muted)]">{t("default")}</span>
                 ) : null}
                 {isCurrent ? (
-                  <span className="text-[12px] text-[var(--track-accent)]">{t("current")}</span>
+                  <span className="text-[12px] text-[var(--track-text-accent)]">
+                    {t("current")}
+                  </span>
                 ) : null}
               </div>
             </button>
@@ -112,7 +114,7 @@ export function MobileMePage(): ReactElement {
 
       {/* Navigation */}
       <SectionHeader title={t("settings")} />
-      <div className="border-b border-[var(--track-border)]">
+      <div className="mx-3 divide-y divide-[var(--track-border)] overflow-hidden rounded-xl bg-[var(--track-panel)]">
         <MenuLink label={t("profileSettings")} onClick={() => void navigate({ to: "/profile" })} />
         <MenuLink label={t("accountSettings")} onClick={() => void navigate({ to: "/account" })} />
       </div>
@@ -120,7 +122,7 @@ export function MobileMePage(): ReactElement {
       {/* Logout */}
       <div className="px-4 py-5">
         <button
-          className="flex min-h-11 w-full items-center justify-center rounded-[8px] border border-[var(--track-danger-border-muted)] py-2.5 text-[14px] text-[var(--track-danger-text)] transition hover:bg-[var(--track-danger-surface-muted)] active:bg-[var(--track-danger-surface-muted)]"
+          className="flex min-h-11 w-full items-center justify-center rounded-xl bg-[var(--track-panel)] py-2.5 text-[14px] text-[var(--track-danger-text)] transition hover:bg-[var(--track-danger-surface-muted)] active:bg-[var(--track-danger-surface-muted)]"
           disabled={logoutMutation.isPending}
           onClick={handleLogout}
           type="button"
@@ -134,9 +136,7 @@ export function MobileMePage(): ReactElement {
 
 function SectionHeader({ title }: { title: string }): ReactElement {
   return (
-    <h2 className="px-4 pb-1 pt-4 text-[11px] font-semibold uppercase tracking-wider text-[var(--track-text-muted)]">
-      {title}
-    </h2>
+    <h2 className="px-5 pb-2 pt-5 text-xs font-semibold text-[var(--track-text-muted)]">{title}</h2>
   );
 }
 

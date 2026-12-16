@@ -132,8 +132,7 @@ test.describe("Start and Stop Timer", () => {
     // Timer is stopped - composer bar returns to input mode
     await expect(composerInput).toBeVisible();
 
-    // The stopped entry appears in the Recent section
-    await expect(page.getByText("Recent")).toBeVisible();
+    await page.getByRole("button", { name: "Recent", exact: true }).click();
     await expect(page.getByText(description).first()).toBeVisible();
   });
 
@@ -239,8 +238,7 @@ test.describe("Edit Time Entry Duration", () => {
   test("User taps an entry, changes start time to extend duration, and saves", async ({ page }) => {
     await page.goto(new URL("/m/timer", page.url()).toString());
 
-    // Entry appears in Recent section
-    await expect(page.getByText("Recent")).toBeVisible();
+    await page.getByRole("button", { name: "Recent", exact: true }).click();
     await expect(page.getByText(ENTRY_DESCRIPTION).first()).toBeVisible();
 
     // User taps the entry to open the editor
@@ -269,20 +267,25 @@ test.describe("Edit Time Entry Duration", () => {
     await expect(page.getByText(ENTRY_DESCRIPTION).first()).toBeVisible();
   });
 
-  test("User taps an entry in the This Week grouped list (not Recent) and opens the editor", async ({
+  test("User switches between List and Recent and edits the single grouped entry", async ({
     page,
   }) => {
     await page.goto(new URL("/m/timer", page.url()).toString());
 
-    // Entry appears both in "Recent" (top) and "This Week" (grouped by day, below).
-    // Each section renders its own `Edit {description}` button, so there are 2 of them.
-    const editButtons = page.getByRole("button", { name: `Edit ${ENTRY_DESCRIPTION}` });
-    await expect(editButtons.first()).toBeVisible();
-    await expect(editButtons).toHaveCount(2);
-
-    // Tap the SECOND one — the one inside the "This Week" grouped list.
-    // This is the entry the user sees below the "Recent" section.
-    await editButtons.nth(1).click();
+    const timer = page.getByTestId("mobile-timer-page");
+    const list = timer.getByRole("button", { name: "List", exact: true });
+    const recent = timer.getByRole("button", { name: "Recent", exact: true });
+    const edit = timer.getByRole("button", { name: `Edit ${ENTRY_DESCRIPTION}` });
+    await expect(list).toHaveAttribute("aria-pressed", "true");
+    await expect(edit).toHaveCount(1);
+    await expect(timer.getByText("Today", { exact: true })).toBeVisible();
+    await recent.click();
+    await expect(recent).toHaveAttribute("aria-pressed", "true");
+    await expect(timer.getByText("Today", { exact: true })).toHaveCount(0);
+    await expect(edit).toHaveCount(1);
+    await list.click();
+    await expect(timer.getByText("Today", { exact: true })).toBeVisible();
+    await edit.click();
 
     // Editor must open.
     await expect(page.getByTestId("mobile-time-entry-editor")).toBeVisible();
@@ -597,7 +600,6 @@ test.describe("Continue a Stopped Time Entry", () => {
   test("User taps the play button on a stopped entry to continue it", async ({ page }) => {
     await page.goto(new URL("/m/timer", page.url()).toString());
 
-    // Entry appears in Recent
     await expect(page.getByText("Recent")).toBeVisible();
     await expect(page.getByText(ENTRY_DESCRIPTION).first()).toBeVisible();
 
@@ -734,7 +736,7 @@ test.describe("Empty State for New User", () => {
 /* ================================
    USER STORY 9: Continue Suggestion Pills
    As a mobile user with recent entries, I want to see quick-continue
-   pills below the composer input so I can restart common tasks in one tap.
+   pills above the composer input so I can restart common tasks in one tap.
    ================================ */
 test.describe("Continue Suggestion Pills", () => {
   const ENTRY_DESCRIPTION = "Pill suggestion entry";
@@ -769,16 +771,14 @@ test.describe("Continue Suggestion Pills", () => {
     });
   });
 
-  test("Continue pills appear below the composer when no text is entered", async ({ page }) => {
+  test("Continue pills appear above the input when no text is entered", async ({ page }) => {
     await page.goto(new URL("/m/timer", page.url()).toString());
 
     // Composer input should be visible (no running timer)
     await expect(page.getByPlaceholder("What are you working on?")).toBeVisible();
 
-    // The continue pill chips live in the composer bar at the bottom,
-    // which uses rounded-full pill styling (not the timer page's list rows).
-    const pill = page.locator("button.rounded-full", {
-      hasText: ENTRY_DESCRIPTION,
+    const pill = page.getByTestId("mobile-composer-bar").getByRole("button", {
+      name: `Continue ${ENTRY_DESCRIPTION}`,
     });
     await expect(pill).toBeVisible();
   });
@@ -789,8 +789,8 @@ test.describe("Continue Suggestion Pills", () => {
     await expect(page.getByPlaceholder("What are you working on?")).toBeVisible();
 
     // Wait for the pill chip in the composer bar
-    const pill = page.locator("button.rounded-full", {
-      hasText: ENTRY_DESCRIPTION,
+    const pill = page.getByTestId("mobile-composer-bar").getByRole("button", {
+      name: `Continue ${ENTRY_DESCRIPTION}`,
     });
     await expect(pill).toBeVisible();
 

@@ -165,7 +165,7 @@ export function MobileTimeEntryEditor({
         </div>
         <button
           aria-label={t("saveChanges")}
-          className="flex h-11 items-center rounded-full px-3 text-[14px] font-semibold text-[var(--track-accent)] transition active:bg-white/5 disabled:opacity-60"
+          className="flex h-11 items-center rounded-full px-3 text-[15px] font-semibold text-[var(--track-text-accent)] transition active:bg-white/5 disabled:opacity-60"
           disabled={updateMutation.isPending || invalidRange}
           onClick={() => handleSave()}
           type="button"
@@ -175,12 +175,12 @@ export function MobileTimeEntryEditor({
       </div>
 
       {/* Content */}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">
         {/* Description */}
-        <div className="border-b border-[var(--track-border)] px-4">
+        <div className="rounded-t-xl border-b border-[var(--track-border)] bg-[var(--track-panel)] px-4">
           <input
             aria-label={t("timeEntryDescription")}
-            className="w-full bg-transparent py-3 text-[15px] text-white placeholder-[var(--track-text-muted)] outline-none"
+            className="w-full bg-transparent py-4 text-base font-medium text-white placeholder-[var(--track-text-muted)] outline-none"
             enterKeyHint="done"
             onChange={(e) => setDescription(e.target.value)}
             onKeyDown={(e) => {
@@ -194,65 +194,66 @@ export function MobileTimeEntryEditor({
           />
         </div>
 
-        <FieldRow label={t("project")}>
-          <button
-            className="flex min-w-0 flex-1 items-center justify-end gap-2 self-stretch transition active:opacity-70"
-            data-testid="mobile-project-trigger"
-            onClick={() => setProjectPickerOpen(true)}
-            type="button"
-          >
-            {selectedProject ? (
-              <>
-                <span
-                  className="size-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: selectedProject.color ?? "var(--track-text-muted)" }}
-                />
-                <span className="min-w-0 truncate text-[14px] text-white">
-                  {selectedTask
-                    ? `${selectedProject.name} | ${selectedTask.name}`
-                    : selectedProject.name}
-                </span>
-              </>
-            ) : (
-              <span className="text-[14px] text-[var(--track-text-muted)]">{t("noProject")}</span>
-            )}
-            <ChevronRight className="size-4 shrink-0 text-[var(--track-text-muted)]" />
-          </button>
-        </FieldRow>
+        <div className="overflow-hidden rounded-b-xl">
+          <FieldRow label={t("project")}>
+            <button
+              className="flex min-w-0 flex-1 items-center justify-end gap-2 self-stretch transition active:opacity-70"
+              data-testid="mobile-project-trigger"
+              onClick={() => setProjectPickerOpen(true)}
+              type="button"
+            >
+              {selectedProject ? (
+                <>
+                  <span
+                    className="size-2 shrink-0 rounded-full"
+                    style={{ backgroundColor: selectedProject.color ?? "var(--track-text-muted)" }}
+                  />
+                  <span className="min-w-0 truncate text-[14px] text-white">
+                    {selectedTask
+                      ? `${selectedProject.name} | ${selectedTask.name}`
+                      : selectedProject.name}
+                  </span>
+                </>
+              ) : (
+                <span className="text-[14px] text-[var(--track-text-muted)]">{t("noProject")}</span>
+              )}
+              <ChevronRight className="size-4 shrink-0 text-[var(--track-text-muted)]" />
+            </button>
+          </FieldRow>
 
-        <FieldRow label={t("tags")}>
-          <button
-            className="flex min-w-0 flex-1 items-center justify-end gap-2 self-stretch transition active:opacity-70"
-            data-testid="mobile-tag-trigger"
-            onClick={() => setTagPickerOpen(true)}
-            type="button"
-          >
-            <span className="truncate text-[14px] text-white">
-              {selectedTagNames || t("noTags")}
-            </span>
-            <ChevronRight className="size-4 shrink-0 text-[var(--track-text-muted)]" />
-          </button>
-        </FieldRow>
+          <FieldRow label={t("tags")}>
+            <button
+              className="flex min-w-0 flex-1 items-center justify-end gap-2 self-stretch transition active:opacity-70"
+              data-testid="mobile-tag-trigger"
+              onClick={() => setTagPickerOpen(true)}
+              type="button"
+            >
+              <span className="truncate text-[14px] text-white">
+                {selectedTagNames || t("noTags")}
+              </span>
+              <ChevronRight className="size-4 shrink-0 text-[var(--track-text-muted)]" />
+            </button>
+          </FieldRow>
 
-        <FieldRow label={t("billable")}>
-          <button
-            aria-checked={billable}
-            aria-label={t("billable")}
-            className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
-              billable ? "bg-[var(--track-accent)]" : "bg-[var(--track-border)]"
-            }`}
-            onClick={() => setBillable((v) => !v)}
-            role="switch"
-            type="button"
-          >
-            <span
-              className={`absolute top-[2px] block size-5 rounded-full bg-white shadow transition-transform ${
-                billable ? "translate-x-[22px]" : "translate-x-[2px]"
+          <FieldRow label={t("billable")}>
+            <button
+              aria-checked={billable}
+              aria-label={t("billable")}
+              className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
+                billable ? "bg-[var(--track-accent)]" : "bg-[var(--track-border)]"
               }`}
-            />
-          </button>
-        </FieldRow>
-
+              onClick={() => setBillable((v) => !v)}
+              role="switch"
+              type="button"
+            >
+              <span
+                className={`absolute top-[2px] block size-5 rounded-full bg-white shadow transition-transform ${
+                  billable ? "translate-x-[22px]" : "translate-x-[2px]"
+                }`}
+              />
+            </button>
+          </FieldRow>
+        </div>
         <MobileTimeEntryTimeSection
           durationFormat={durationFormat}
           durationSeconds={durationSeconds}
@@ -265,10 +266,10 @@ export function MobileTimeEntryEditor({
           timezone={timezone}
         />
 
-        <div className="px-4 py-4">
+        <div className="py-4">
           <button
             aria-label={t("deleteThisTimeEntry")}
-            className="flex w-full items-center justify-center gap-2 rounded-[8px] border border-[var(--track-danger-border-muted)] py-3 text-[14px] text-[var(--track-danger-text)] transition hover:bg-[var(--track-danger-surface-muted)] active:scale-[0.98] active:bg-[var(--track-danger-surface-muted)]"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--track-panel)] py-3 text-[14px] text-[var(--track-danger-text)] transition hover:bg-[var(--track-danger-surface-muted)] active:scale-[0.98] active:bg-[var(--track-danger-surface-muted)]"
             disabled={deleteMutation.isPending}
             onClick={() => handleDelete()}
             type="button"
@@ -284,7 +285,7 @@ export function MobileTimeEntryEditor({
 
 function FieldRow({ children, label }: { children: ReactElement; label: string }): ReactElement {
   return (
-    <div className="flex min-h-12 items-center justify-between gap-3 border-b border-[var(--track-border)] px-4">
+    <div className="flex min-h-12 items-center justify-between gap-3 border-b border-[var(--track-border)] bg-[var(--track-panel)] px-4">
       <span className="shrink-0 text-[13px] text-[var(--track-text-muted)]">{label}</span>
       {children}
     </div>

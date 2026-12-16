@@ -36,13 +36,13 @@ export function MobilePickerOverlay({
         >
           <X className="size-5" />
         </button>
-        <span className="flex-1 text-[14px] font-semibold text-white">{title}</span>
+        <span className="flex-1 text-base font-semibold text-white">{title}</span>
       </div>
       <div className="border-b border-[var(--track-border)] px-4 py-2">
-        <div className="flex items-center gap-2 rounded-[8px] border border-[var(--track-border)] bg-[var(--track-surface)] px-3 py-2">
+        <div className="flex items-center gap-2 rounded-xl bg-[var(--track-panel)] px-3 py-2">
           <Search className="size-4 shrink-0 text-[var(--track-text-muted)]" />
           <input
-            className="min-w-0 flex-1 bg-transparent text-[14px] text-white placeholder-[var(--track-text-muted)] outline-none"
+            className="min-w-0 flex-1 bg-transparent text-base text-white placeholder-[var(--track-text-muted)] outline-none"
             onChange={(e) => setSearch(e.target.value)}
             placeholder={searchPlaceholder ?? t("searchPlaceholder", { name: title.toLowerCase() })}
             value={search}

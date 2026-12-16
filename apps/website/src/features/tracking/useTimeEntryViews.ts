@@ -130,6 +130,7 @@ export function useTimeEntryViews(options: {
 
   return {
     timeEntriesQuery,
+    recentTimeEntrySuggestionsQuery,
     entries,
     visibleEntries,
     recentWorkspaceEntries,
