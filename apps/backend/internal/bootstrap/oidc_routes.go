@@ -100,12 +100,13 @@ func (handlers *routeHandlers) oidcCallback(ctx *echo.Context) error {
 		return fail("verification_failed")
 	}
 	identity := identityapplication.OIDCIdentity{
-		Issuer:        idToken.Issuer,
-		Subject:       idToken.Subject,
-		Email:         claims.Email,
-		EmailVerified: claims.EmailVerified,
-		FullName:      claims.Name,
-		Timezone:      claims.Zoneinfo,
+		Issuer:         idToken.Issuer,
+		ConfigRevision: pending.Revision,
+		Subject:        idToken.Subject,
+		Email:          claims.Email,
+		EmailVerified:  claims.EmailVerified,
+		FullName:       claims.Name,
+		Timezone:       claims.Zoneinfo,
 	}
 	policy := identityapplication.OIDCPolicy{AutoProvision: config.AutoProvision, AllowedEmailDomains: config.AllowedEmailDomains}
 	result, err := handlers.identityApp.LoginOrProvisionOIDC(requestCtx, identity, policy)

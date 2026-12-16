@@ -218,7 +218,7 @@ func newRouteHandlers(pool *pgxpool.Pool, platformHandles *platform.Handles, app
 		TwoFactor:            identitypostgres.NewTwoFactorRepository(pool),
 		TOTPBox:              totpBox,
 		OAuthGrants:          oauthService,
-		OIDC:                 identitypostgres.NewOIDCRepository(pool),
+		OIDC:                 identitypostgres.NewOIDCRepository(pool).WithAdminAutoLink(platformHandles.OIDC.AutoLinkIssuer, platformHandles.OIDC.AutoLinkClientID),
 	})
 	oauthUsers.identity = identityService
 	userHomes := tenantpostgres.NewUserHomeRepository(pool)

@@ -22,12 +22,13 @@ var (
 // (Issuer, Subject) pair is the identity key; Email is profile data that may
 // link to an existing local account only when the provider verified it.
 type OIDCIdentity struct {
-	Issuer        string
-	Subject       string
-	Email         string
-	EmailVerified bool
-	FullName      string
-	Timezone      string
+	ConfigRevision int64
+	Issuer         string
+	Subject        string
+	Email          string
+	EmailVerified  bool
+	FullName       string
+	Timezone       string
 }
 
 // OIDCPolicy is the instance administrator's decision about who may enter.

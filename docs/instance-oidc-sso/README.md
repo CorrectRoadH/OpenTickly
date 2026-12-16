@@ -17,12 +17,17 @@ Consequences of that trust boundary:
   existing local account with the same address. This is the one place where
   email-based linking is allowed, because the instance admin vouched for the
   provider. Unverified emails never link or provision.
-- Email linking never applies to an instance administrator or to an account
-  with TOTP two-factor authentication enabled: a provider assertion alone must
-  not take over an account that guards the instance or that asked for a second
-  factor. Those logins are rejected with `link_not_allowed`; such an account
-  keeps signing in with its password. An explicit, session-authenticated link
-  flow for them is a follow-up, not part of this feature.
+- Accounts with TOTP enabled cannot link by email. Instance administrators
+  remain protected by default. An operator may opt in for administrators by
+  setting both OPENTOGGL_OIDC_AUTO_LINK_ISSUER and OPENTOGGL_OIDC_AUTO_LINK_CLIENT_ID
+  to the exact HTTPS issuer and client ID configured on the instance. Only
+  trust a provider that verifies ownership of the asserted email. A verified
+  address from this client can grant access to the corresponding administrator.
+  Domain filters still apply. Require the same provider and revision under
+  the transaction lock. Never replace a binding or change a role, password,
+  membership or account ID. No signup or auto-provisioning is necessary.
+  Removing these settings prevents new administrator links after restart and
+  leaves existing bindings intact. Workspace SAML cannot use this policy.
 - A login through an existing binding does not ask for the account's TOTP code.
   The provider is the authority for that login, including its own second factor.
 - New accounts are created only when `auto_provision` is on. Provisioning
@@ -127,8 +132,8 @@ session required).
 ## Transaction boundary
 
 The identity PostgreSQL OIDC repository owns one transaction per login: lock the
-OIDC config row (`FOR SHARE`, must still be enabled with the same issuer), look
-up the binding, otherwise lock the email-matched user (refusing an instance administrator or
+OIDC config row (`FOR SHARE`, must still be enabled with the same issuer and revision), look
+up the binding, otherwise lock the email-matched user (refusing an administrator without operator opt-in or
 an account with TOTP enabled) or insert the new user,
 insert the binding, lock and validate the user (`CanAuthenticate`), write the
 session. Email collisions and binding collisions roll back and map to

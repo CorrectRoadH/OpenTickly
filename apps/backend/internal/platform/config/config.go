@@ -77,6 +77,7 @@ type WebhookConfig struct {
 // needs OPENTOGGL_OIDC_ALLOW_PRIVATE_TARGETS=true. EncryptionKey is the
 // OPENTOGGL_OIDC_ENCRYPTION_KEY that seals the client secret at rest.
 type OIDCConfig struct {
-	AllowPrivateTargets bool
-	EncryptionKey       string
+	AutoLinkIssuer, AutoLinkClientID string
+	AllowPrivateTargets              bool
+	EncryptionKey                    string
 }

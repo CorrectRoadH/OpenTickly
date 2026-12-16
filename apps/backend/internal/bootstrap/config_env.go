@@ -42,6 +42,8 @@ func ConfigFromEnvironment(getEnv func(string) string) (Config, error) {
 	applyBoolOverride(&cfg.Telemetry.Enabled, getEnv("OPENTOGGL_TELEMETRY"))
 	applyBoolOverride(&cfg.Webhook.AllowPrivateTargets, getEnv("OPENTOGGL_WEBHOOK_ALLOW_PRIVATE_TARGETS"))
 	applyBoolOverride(&cfg.OIDC.AllowPrivateTargets, getEnv("OPENTOGGL_OIDC_ALLOW_PRIVATE_TARGETS"))
+	cfg.OIDC.AutoLinkIssuer = getEnv("OPENTOGGL_OIDC_AUTO_LINK_ISSUER")
+	cfg.OIDC.AutoLinkClientID = getEnv("OPENTOGGL_OIDC_AUTO_LINK_CLIENT_ID")
 	cfg.OIDC.EncryptionKey = getEnv("OPENTOGGL_OIDC_ENCRYPTION_KEY")
 
 	cfg.Sentry.DSN = getEnv("SENTRY_DSN")

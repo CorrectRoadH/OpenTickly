@@ -48,7 +48,7 @@ func TestOIDCLoginLinksVerifiedEmailThenReusesBinding(t *testing.T) {
 	seedUser(t, db, 7001, "yuri@example.com")
 	repo := identitypostgres.NewOIDCRepository(db.Pool)
 
-	identity := application.OIDCIdentity{Issuer: testIssuer, Subject: "sub-1", Email: "Yuri@Example.com", EmailVerified: true}
+	identity := application.OIDCIdentity{ConfigRevision: 1, Issuer: testIssuer, Subject: "sub-1", Email: "Yuri@Example.com", EmailVerified: true}
 	first, err := repo.Login(ctx, application.OIDCLoginWrite{Identity: identity, AllowEmailLink: true, SessionID: "sess-1"})
 	if err != nil {
 		t.Fatalf("first login: %v", err)
@@ -79,7 +79,7 @@ func TestOIDCLoginProvisionsWhenAllowed(t *testing.T) {
 	seedOIDCConfig(t, db, true)
 	repo := identitypostgres.NewOIDCRepository(db.Pool)
 
-	identity := application.OIDCIdentity{Issuer: testIssuer, Subject: "sub-new", Email: "new@example.com", EmailVerified: true}
+	identity := application.OIDCIdentity{ConfigRevision: 1, Issuer: testIssuer, Subject: "sub-new", Email: "new@example.com", EmailVerified: true}
 	result, err := repo.Login(ctx, application.OIDCLoginWrite{Identity: identity, AllowEmailLink: true, NewUser: newUser(t, 7100, "new@example.com"), SessionID: "sess-new"})
 	if err != nil {
 		t.Fatalf("provision: %v", err)
@@ -95,7 +95,7 @@ func TestOIDCLoginRejectsUnknownIdentityWithoutProvisioning(t *testing.T) {
 	seedOIDCConfig(t, db, true)
 	repo := identitypostgres.NewOIDCRepository(db.Pool)
 
-	identity := application.OIDCIdentity{Issuer: testIssuer, Subject: "sub-x", Email: "nobody@example.com", EmailVerified: true}
+	identity := application.OIDCIdentity{ConfigRevision: 1, Issuer: testIssuer, Subject: "sub-x", Email: "nobody@example.com", EmailVerified: true}
 	_, err := repo.Login(ctx, application.OIDCLoginWrite{Identity: identity, AllowEmailLink: true, SessionID: "sess-x"})
 	if !errors.Is(err, application.ErrOIDCAccountNotFound) {
 		t.Fatalf("expected account not found, got %v", err)
@@ -116,7 +116,7 @@ func TestOIDCLoginFailsClosedWhenDisabledOrIssuerDiffers(t *testing.T) {
 	db := pgtest.OpenEphemeral(t)
 	ctx := context.Background()
 	repo := identitypostgres.NewOIDCRepository(db.Pool)
-	identity := application.OIDCIdentity{Issuer: testIssuer, Subject: "sub", Email: "a@example.com", EmailVerified: true}
+	identity := application.OIDCIdentity{ConfigRevision: 1, Issuer: testIssuer, Subject: "sub", Email: "a@example.com", EmailVerified: true}
 
 	if _, err := repo.Login(ctx, application.OIDCLoginWrite{Identity: identity, AllowEmailLink: true, SessionID: "s0"}); !errors.Is(err, application.ErrSSOConfigurationChanged) {
 		t.Fatalf("no config row must fail closed, got %v", err)
@@ -139,7 +139,7 @@ func TestOIDCLoginRejectsSecondIdentityForSameUser(t *testing.T) {
 	seedUser(t, db, 7300, "dup@example.com")
 	repo := identitypostgres.NewOIDCRepository(db.Pool)
 
-	base := application.OIDCIdentity{Issuer: testIssuer, Subject: "sub-a", Email: "dup@example.com", EmailVerified: true}
+	base := application.OIDCIdentity{ConfigRevision: 1, Issuer: testIssuer, Subject: "sub-a", Email: "dup@example.com", EmailVerified: true}
 	if _, err := repo.Login(ctx, application.OIDCLoginWrite{Identity: base, AllowEmailLink: true, SessionID: "s1"}); err != nil {
 		t.Fatalf("first link: %v", err)
 	}
@@ -166,7 +166,7 @@ func TestOIDCLoginNeverLinksProtectedAccountsByEmail(t *testing.T) {
 	}
 	repo := identitypostgres.NewOIDCRepository(db.Pool)
 	login := func(subject, email, session string) (application.OIDCStoredLogin, error) {
-		identity := application.OIDCIdentity{Issuer: testIssuer, Subject: subject, Email: email, EmailVerified: true}
+		identity := application.OIDCIdentity{ConfigRevision: 1, Issuer: testIssuer, Subject: subject, Email: email, EmailVerified: true}
 		return repo.Login(ctx, application.OIDCLoginWrite{Identity: identity, AllowEmailLink: true, SessionID: session})
 	}
 
@@ -190,4 +190,39 @@ func TestOIDCLoginNeverLinksProtectedAccountsByEmail(t *testing.T) {
 	if result, err := login("sub-bound-admin", "admin@example.com", "sess-bound"); err != nil || result.User.ID() != 7101 {
 		t.Fatalf("an existing binding must keep working for a protected account: %+v %v", result, err)
 	}
+}
+
+func TestOIDCAdminAutoLinkRequiresPinnedConfigAndNoTOTP(t *testing.T) {
+	db := pgtest.OpenEphemeral(t)
+	ctx := context.Background()
+	seedOIDCConfig(t, db, true)
+	seedUser(t, db, 7401, "owner@example.com")
+	seedUser(t, db, 7402, "mfa@example.com")
+	if _, err := db.Pool.Exec(ctx, `UPDATE identity_users SET is_instance_admin=true WHERE id IN (7401,7402); INSERT INTO identity_user_totp (user_id,secret_ciphertext,enabled_at) VALUES(7402,'x',now())`); err != nil {
+		t.Fatal(err)
+	}
+	identity := application.OIDCIdentity{ConfigRevision: 1, Issuer: testIssuer, Subject: "owner", Email: "owner@example.com", EmailVerified: true}
+	login := func(issuer, client string, want error) {
+		t.Helper()
+		repo := identitypostgres.NewOIDCRepository(db.Pool).WithAdminAutoLink(issuer, client)
+		got, err := repo.Login(ctx, application.OIDCLoginWrite{Identity: identity, AllowEmailLink: true, SessionID: "owner-session"})
+		if !errors.Is(err, want) {
+			t.Fatalf("login: got %v want %v", err, want)
+		}
+		if want == nil && (!got.Linked || got.User.ID() != 7401) {
+			t.Fatal("did not link existing admin")
+		}
+	}
+	login(testIssuer, "wrong", application.ErrOIDCLinkNotAllowed)
+	login(testIssuer+"/", "cid", application.ErrOIDCLinkNotAllowed)
+	identity.ConfigRevision = 2
+	login(testIssuer, "cid", application.ErrSSOConfigurationChanged)
+	identity.ConfigRevision = 1
+	identity.EmailVerified = false
+	login(testIssuer, "cid", application.ErrOIDCAccountNotFound)
+	identity.EmailVerified = true
+	identity.Email = "mfa@example.com"
+	login(testIssuer, "cid", application.ErrOIDCLinkNotAllowed)
+	identity.Email = "OWNER@example.com"
+	login(testIssuer, "cid", nil)
 }

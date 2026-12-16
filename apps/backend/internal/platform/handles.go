@@ -69,6 +69,7 @@ func NewHandles(cfg platformconfig.StartupConfig) *Handles {
 			allowPrivateTargets: cfg.Webhook.AllowPrivateTargets,
 		},
 		OIDC: OIDCHandle{
+			AutoLinkIssuer: cfg.OIDC.AutoLinkIssuer, AutoLinkClientID: cfg.OIDC.AutoLinkClientID,
 			client: safehttp.NewClient(safehttp.Options{
 				AllowPrivateTargets: cfg.OIDC.AllowPrivateTargets,
 			}),
@@ -163,8 +164,9 @@ func (h WebhookHandle) AllowPrivateTargets() bool {
 // OPENTOGGL_OIDC_ALLOW_PRIVATE_TARGETS), and the cipher for the client secret,
 // which is nil when OPENTOGGL_OIDC_ENCRYPTION_KEY is not set.
 type OIDCHandle struct {
-	client    *http.Client
-	SecretBox *secretbox.Box
+	AutoLinkIssuer, AutoLinkClientID string
+	client                           *http.Client
+	SecretBox                        *secretbox.Box
 }
 
 func (h OIDCHandle) HTTPClient() *http.Client {
