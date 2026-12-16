@@ -1,3 +1,4 @@
+import { SDK_VERSION } from "@sentry/core";
 import { wireLog, wireMetric } from "./format.ts";
 import { wireSession, wireClientReport } from "./health.ts";
 import { wireSpan } from "./wire-span.ts";
@@ -142,7 +143,7 @@ export function envelopePrivacy(
           sdk: {
             name:
               component === "update" ? "sentry.javascript.cloudflare" : "sentry.javascript.react",
-            version: "11.13.0",
+            version: SDK_VERSION,
           },
         };
         const source = trace && typeof trace === "object" ? (trace as Record<string, unknown>) : {};

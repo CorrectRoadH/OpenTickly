@@ -3,8 +3,7 @@ import { defineConfig } from "vite-plus";
 import { sentryBuild } from "../../tools/sentry-build.ts";
 
 export default defineConfig(({ command, mode }) => {
-  const bundleDir = ".cloudflare/output/v1/workers/default/bundle";
-  const sentry = sentryBuild("update", "opentickly-update", bundleDir);
+  const sentry = sentryBuild("update", "opentickly-update");
   const nonProductionModes = new Set(["development", "preview", "test"]);
 
   return {

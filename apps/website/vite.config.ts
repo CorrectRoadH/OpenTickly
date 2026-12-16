@@ -9,7 +9,7 @@ import { defineConfig } from "vite-plus";
 
 import { sentryBuild } from "../../tools/sentry-build.ts";
 
-const sentry = sentryBuild("web", "opentickly-demo", "dist");
+const sentry = sentryBuild("web", "opentickly-demo");
 const workspaceRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const localEnvPath = path.join(workspaceRoot, ".env.local");
 
@@ -79,6 +79,7 @@ export default defineConfig(() => {
         // index.html, so dev, preview and production serve the same file.
         manifest: false,
         injectManifest: {
+          sourcemap: false,
           globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2,webmanifest}"],
           // The onboarding screenshots (~3MB of PNGs) are only ever seen once,
           // by users who have not completed onboarding. Precaching them for

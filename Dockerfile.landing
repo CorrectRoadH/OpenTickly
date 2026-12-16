@@ -10,7 +10,6 @@ WORKDIR /workspace
 
 # Copy workspace scaffolding
 COPY --chown=vp:vp package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json ./
-COPY --chown=vp:vp patches ./patches
 
 # Manifests-first: copy every workspace member's package.json so pnpm can resolve
 # the full graph, keeping the install layer cached across source-only edits.

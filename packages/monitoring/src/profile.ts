@@ -1,3 +1,4 @@
+import { SDK_VERSION } from "@sentry/core";
 import type { TelemetryConfig } from "./policy.ts";
 export interface ProfileManifest {
   release: string;
@@ -159,7 +160,7 @@ export function sanitizeProfile(
     chunk_id: body.chunk_id,
     release: config.release,
     environment: config.environment,
-    client_sdk: { name: "sentry.javascript.react", version: "11.13.0" },
+    client_sdk: { name: "sentry.javascript.react", version: SDK_VERSION },
     debug_meta: { images: cleanImages },
     profile: {
       samples: cleanSamples,

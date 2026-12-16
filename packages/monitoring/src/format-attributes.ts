@@ -1,3 +1,4 @@
+import { SDK_VERSION } from "@sentry/core";
 import type { SerializedLog } from "@sentry/core";
 import { operationName } from "./operations.ts";
 import type { TelemetryConfig } from "./policy.ts";
@@ -32,7 +33,7 @@ export function cleanAttributes(
     "sentry.environment": config.environment,
     "sentry.sdk.name":
       component === "update" ? "sentry.javascript.cloudflare" : "sentry.javascript.react",
-    "sentry.sdk.version": "11.13.0",
+    "sentry.sdk.version": SDK_VERSION,
   };
   if (operationName(attributes.operation)) clean.operation = attributes.operation;
   if (typeof attributes.outcome === "string" && outcomes.has(attributes.outcome))

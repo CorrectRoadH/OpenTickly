@@ -6,7 +6,7 @@ import { defineConfig } from "vite-plus";
 import * as MdxConfig from "./source.config";
 
 import { sentryBuild } from "../../tools/sentry-build.ts";
-const sentry = sentryBuild("landing", "opentickly-landing", "build");
+const sentry = sentryBuild("landing", "opentickly-landing");
 
 export default defineConfig({
   server: { headers: { "Document-Policy": "js-profiling" } },
