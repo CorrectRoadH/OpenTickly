@@ -1,4 +1,7 @@
 {
+  "lastStopTime": "Set to last stop time",
+  "roundStopTime": "Round stop time",
+  "roundDuration": "Round duration",
   "timer": "Timer",
   "calendar": "Calendar",
   "report": "Report",

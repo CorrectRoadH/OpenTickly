@@ -1,4 +1,7 @@
 {
+  "lastStopTime": "Użyj ostatniej godziny zakończenia",
+  "roundStopTime": "Zaokrąglij czas zakończenia",
+  "roundDuration": "Zaokrąglij czas trwania",
   "timer": "Timer",
   "calendar": "Kalendarz",
   "report": "Raport",

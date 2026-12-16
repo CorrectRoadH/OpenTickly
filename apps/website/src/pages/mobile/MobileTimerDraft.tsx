@@ -23,6 +23,7 @@ const empty: DraftDetails = { projectId: null, taskId: null, tagIds: [], billabl
 export function MobileTimerDraft({
   workspaceId,
   recent,
+  lastStop,
   start,
   onError,
   children,
@@ -30,6 +31,7 @@ export function MobileTimerDraft({
 }: {
   workspaceId: number;
   recent: Entry[];
+  lastStop?: string;
   start: ReturnType<typeof useStartTimeEntryMutation>;
   onError: () => void;
   children: ReactNode;
@@ -72,13 +74,15 @@ export function MobileTimerDraft({
     input.current?.blur();
     setExpanded(false);
   }
+  const otherTimes = useRef<Pick<DraftDetails, "start" | "stop"> | null>(null);
   function switchMode() {
     const now = Math.floor(Date.now() / 60000) * 60000;
-    setDetails({
-      ...details,
-      start: manual ? undefined : new Date(now - 1800000).toISOString(),
-      stop: manual ? undefined : new Date(now).toISOString(),
-    });
+    const next = otherTimes.current ?? {
+      start: new Date(now - 1800000).toISOString(),
+      stop: new Date(now).toISOString(),
+    };
+    otherTimes.current = { start: details.start, stop: details.stop };
+    setDetails({ ...details, ...next });
   }
   async function save() {
     if (pending || invalid) return;
@@ -90,6 +94,7 @@ export function MobileTimerDraft({
     try {
       if (details.stop) await create.mutateAsync({ ...request, duration, stop: details.stop });
       else await start.mutateAsync(request);
+      otherTimes.current = null;
       setDetails(empty);
       setDescription("");
       close();
@@ -266,6 +271,7 @@ export function MobileTimerDraft({
               details={details}
               change={setDetails}
               recent={recent}
+              lastStop={lastStop}
               describe={(value) => {
                 setDescription(value);
                 setCursor(value.length);

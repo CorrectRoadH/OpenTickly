@@ -1,4 +1,7 @@
 {
+  "lastStopTime": "Reprendre à la dernière fin",
+  "roundStopTime": "Arrondir l’heure de fin",
+  "roundDuration": "Arrondir la durée",
   "timer": "Minuteur",
   "calendar": "Calendrier",
   "report": "Rapport",

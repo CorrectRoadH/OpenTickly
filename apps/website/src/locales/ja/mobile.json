@@ -1,4 +1,7 @@
 {
+  "lastStopTime": "前回の終了時刻を使う",
+  "roundStopTime": "終了時刻を丸める",
+  "roundDuration": "作業時間を丸める",
   "timer": "タイマー",
   "calendar": "カレンダー",
   "report": "レポート",

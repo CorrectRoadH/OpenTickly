@@ -1,4 +1,7 @@
 {
+  "lastStopTime": "Usar el último fin",
+  "roundStopTime": "Redondear la hora de fin",
+  "roundDuration": "Redondear duración",
   "timer": "Temporizador",
   "calendar": "Calendario",
   "report": "Informe",

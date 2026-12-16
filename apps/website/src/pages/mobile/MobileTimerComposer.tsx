@@ -39,11 +39,17 @@ export function MobileTimerComposer({
   const [editingEntry, setEditingEntry] =
     useState<GithubComTogglTogglApiInternalModelsTimeEntry | null>(null);
 
+  const now = Date.now();
+  const stopped = (recentEntriesQuery.data ?? [])
+    .filter((entry) => {
+      const id = entry.workspace_id ?? entry.wid;
+      return (id == null || id === workspaceId) && entry.stop;
+    })
+    .sort((a, b) => Date.parse(b.stop!) - Date.parse(a.stop!));
   const recentStoppedEntries = (() => {
     const seen = new Set<string>();
-    return (recentEntriesQuery.data ?? [])
-      .filter((entry) => entry.stop && entry.description?.trim())
-      .sort((a, b) => new Date(b.stop!).getTime() - new Date(a.stop!).getTime())
+    return stopped
+      .filter((entry) => entry.description?.trim())
       .filter((entry) => {
         const key = `${entry.description?.trim()}::${resolveTimeEntryProjectId(entry)}`;
         if (seen.has(key)) return false;
@@ -136,6 +142,7 @@ export function MobileTimerComposer({
           key={workspaceId}
           onDraftOpen={onDraftOpen}
           workspaceId={workspaceId}
+          lastStop={stopped.find((entry) => Date.parse(entry.stop!) <= now)?.stop}
           recent={recentStoppedEntries}
           start={startMutation}
           onError={reportFailure}

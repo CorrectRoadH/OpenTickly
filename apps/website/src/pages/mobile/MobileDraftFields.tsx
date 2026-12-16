@@ -44,6 +44,7 @@ export function MobileDraftFields({
   details,
   change,
   recent,
+  lastStop,
   describe,
   duration,
   invalid,
@@ -56,6 +57,7 @@ export function MobileDraftFields({
   details: DraftDetails;
   change: (value: DraftDetails) => void;
   recent: Entry[];
+  lastStop?: string;
   describe: (value: string) => void;
   duration: number;
   invalid: boolean;
@@ -259,6 +261,7 @@ export function MobileDraftFields({
         </div>
       ) : null}
       <MobileDraftTime
+        lastStop={lastStop}
         details={details}
         change={change}
         timezone={timezone}

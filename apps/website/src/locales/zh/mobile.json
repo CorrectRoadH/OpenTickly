@@ -1,4 +1,7 @@
 {
+  "lastStopTime": "使用上次结束时间",
+  "roundStopTime": "结束时间取整",
+  "roundDuration": "时长取整",
   "timer": "计时器",
   "calendar": "日历",
   "report": "报告",

@@ -9,6 +9,7 @@ import {
   toTimeInputValue,
 } from "../../features/tracking/time-entry-editor-utils.ts";
 import { useUserPreferences } from "../../shared/query/useUserPreferences.ts";
+import { MobileDraftRounding } from "./MobileDraftRounding.tsx";
 import { MobileTimePicker } from "./MobileTimePicker.tsx";
 import type { DraftDetails } from "./MobileTimerDraft.tsx";
 
@@ -18,18 +19,20 @@ function two(value: number) {
 
 export function MobileDraftTime({
   details,
+  lastStop,
   change,
   timezone,
   duration,
   invalid,
 }: {
   details: DraftDetails;
+  lastStop?: string;
   change: (value: DraftDetails) => void;
   timezone: string;
   duration: number;
   invalid: boolean;
 }) {
-  const { t } = useTranslation(["mobile", "tracking"]);
+  const { t, i18n } = useTranslation(["mobile", "tracking"]);
   const { durationFormat } = useUserPreferences();
   const [picker, setPicker] = useState<"start" | "stop" | null>(null);
   const start = new Date(details.start ?? Date.now());
@@ -83,7 +86,28 @@ export function MobileDraftTime({
           }}
         />
       ) : null}
-      <div className="mt-4 divide-y divide-[var(--track-border)] rounded-xl bg-[var(--track-panel)] px-3">
+      <div className="mt-2 flex justify-end">
+        <button
+          type="button"
+          className="min-h-10 text-right text-sm text-[var(--track-text-accent)] disabled:text-[var(--track-text-muted)]"
+          disabled={!lastStop || Date.parse(lastStop) >= stop.getTime()}
+          onClick={() => change({ ...details, start: lastStop })}
+        >
+          {t("lastStopTime")}
+          {lastStop
+            ? " · " +
+              new Date(lastStop).toLocaleString(i18n.language, {
+                timeZone: timezone,
+                month: "short",
+                day: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                hourCycle: "h23",
+              })
+            : ""}
+        </button>
+      </div>
+      <div className="divide-y divide-[var(--track-border)] rounded-xl bg-[var(--track-panel)] px-3">
         {(["start", "stop"] as const).map((field) => {
           const first = field === "start";
           const date = first ? start : stop;
@@ -131,12 +155,20 @@ export function MobileDraftTime({
           );
         })}
       </div>
+      {details.stop ? (
+        <MobileDraftRounding
+          start={start}
+          stop={stop}
+          timezone={timezone}
+          onChange={(value) => change({ ...details, stop: value })}
+        />
+      ) : null}
       {invalid ? (
         <p role="alert" className="mt-1 text-sm text-[var(--track-danger-text)]">
           {t("endBeforeStart")}
         </p>
       ) : null}
-      <div className="relative mx-auto mt-5 grid aspect-square w-full max-w-60 place-items-center">
+      <div className="relative mx-auto mt-2 grid aspect-square w-full max-w-60 place-items-center">
         <svg
           aria-hidden="true"
           data-testid="duration-dial"
