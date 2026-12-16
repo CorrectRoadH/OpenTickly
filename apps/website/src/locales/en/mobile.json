@@ -1,4 +1,7 @@
 {
+  "qrCode": "QR code",
+  "linkDetails": "Anyone with the link can read the entry details.",
+  "longLink": "Too long for a QR code. Copy the link below.",
   "lastStopTime": "Set to last stop time",
   "roundStopTime": "Round stop time",
   "roundDuration": "Round duration",

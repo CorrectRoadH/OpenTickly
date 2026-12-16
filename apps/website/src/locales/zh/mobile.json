@@ -1,4 +1,7 @@
 {
+  "qrCode": "二维码",
+  "linkDetails": "拿到链接的人可以看到记录详情。",
+  "longLink": "内容太长，无法生成二维码。请复制下方链接。",
   "lastStopTime": "使用上次结束时间",
   "roundStopTime": "结束时间取整",
   "roundDuration": "时长取整",

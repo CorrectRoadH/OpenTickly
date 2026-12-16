@@ -1,3 +1,4 @@
+import { MobileStartLink } from "./MobileStartLink.tsx";
 import { type Ref, useImperativeHandle, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AtSign, Hash, DollarSign, Check, X } from "lucide-react";
@@ -268,6 +269,7 @@ export function MobileDraftFields({
         duration={duration}
         invalid={invalid}
       />
+      <MobileStartLink description={description} {...details} />
     </>
   );
 }

@@ -1,7 +1,7 @@
 import { type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { DurationInput } from "../../features/tracking/DurationInput.tsx";
+import { MobileDurationDial } from "./MobileDurationDial.tsx";
 import { type DurationFormat, formatClockDuration } from "../../features/tracking/overview-data.ts";
 import {
   applyTimeInputValue,
@@ -95,34 +95,24 @@ export function MobileTimeEntryTimeSection({
             {stopIso ? toTimeInputValue(new Date(stopIso), timezone) : "--:--"}
           </button>
         </div>
-        <div className="flex min-h-14 items-center justify-between">
-          <span className="text-[13px] text-[var(--track-text-muted)]">{t("duration")}</span>
-          {isRunning || !startIso ? (
-            <span
-              className={`text-[14px] tabular-nums ${
-                invalidRange ? "text-[var(--track-danger-text)]" : "text-white"
-              }`}
-            >
-              {duration}
-            </span>
-          ) : (
-            <DurationInput
-              ariaLabel={t("tracking:editDuration")}
-              borderClassName="border-transparent focus:border-[var(--track-border)]"
-              className={`-mr-1 h-11 w-[132px] rounded-lg border bg-[var(--track-accent-tint)] px-2 text-center text-lg font-semibold tabular-nums outline-none ${
-                invalidRange ? "text-[var(--track-danger-text)]" : "text-white"
-              }`}
-              format={durationFormat}
-              onCommit={(seconds) =>
-                onStopIsoChange(
-                  new Date(new Date(startIso).getTime() + seconds * 1000).toISOString(),
-                )
-              }
-              seconds={Math.max(0, durationSeconds)}
-              testId="mobile-duration-input"
-            />
-          )}
-        </div>
+        {isRunning || !startIso ? (
+          <div className="flex min-h-14 items-center justify-between">
+            <span className="text-[13px] text-[var(--track-text-muted)]">{t("duration")}</span>
+            <span className="text-sm tabular-nums">{duration}</span>
+          </div>
+        ) : (
+          <MobileDurationDial
+            start={new Date(startIso)}
+            stop={new Date(stopIso)}
+            seconds={Math.max(0, durationSeconds)}
+            timezone={timezone}
+            changeStart={onStartIsoChange}
+            format={durationFormat}
+            adjust={(seconds) =>
+              onStopIsoChange(new Date(Date.parse(startIso) + seconds * 1000).toISOString())
+            }
+          />
+        )}
         {invalidRange ? (
           <p className="pb-2 text-[12px] text-[var(--track-danger-text)]">{t("endBeforeStart")}</p>
         ) : null}

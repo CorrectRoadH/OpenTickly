@@ -1,3 +1,4 @@
+import type { StartParams } from "../../shared/url-state/timer-location.ts";
 import { type ReactElement, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQueryClient } from "@tanstack/react-query";
@@ -58,13 +59,6 @@ type DeletedEntrySnapshot = {
   stop: string;
   tagIds: number[];
   taskId: number | null;
-};
-
-type StartParams = {
-  description?: string;
-  projectId?: number;
-  tagIds?: number[];
-  billable?: boolean;
 };
 
 type WorkspaceTimerPageProps = {

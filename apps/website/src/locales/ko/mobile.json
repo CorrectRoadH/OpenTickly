@@ -1,4 +1,7 @@
 {
+  "qrCode": "QR 코드",
+  "linkDetails": "링크를 가진 사람은 기록의 세부 정보를 볼 수 있습니다.",
+  "longLink": "QR 코드로 만들기에는 너무 깁니다. 아래 링크를 복사하세요.",
   "lastStopTime": "마지막 종료 시간 사용",
   "roundStopTime": "종료 시간 반올림",
   "roundDuration": "소요 시간 반올림",

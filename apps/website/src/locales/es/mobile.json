@@ -1,4 +1,7 @@
 {
+  "qrCode": "Código QR",
+  "linkDetails": "Cualquiera con el enlace puede leer los detalles del registro.",
+  "longLink": "El enlace es demasiado largo para un código QR. Cópialo abajo.",
   "lastStopTime": "Usar el último fin",
   "roundStopTime": "Redondear la hora de fin",
   "roundDuration": "Redondear duración",

@@ -1,5 +1,6 @@
 import { type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { MobileStartLink } from "./MobileStartLink.tsx";
 import { ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 
@@ -266,6 +267,7 @@ export function MobileTimeEntryEditor({
           timezone={timezone}
         />
 
+        <MobileStartLink {...{ description, projectId, taskId, tagIds, billable }} />
         <div className="py-4">
           <button
             aria-label={t("deleteThisTimeEntry")}

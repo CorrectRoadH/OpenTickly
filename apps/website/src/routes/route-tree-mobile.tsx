@@ -1,4 +1,5 @@
-import { Navigate, createRoute } from "@tanstack/react-router";
+import { readTimerSearch } from "../shared/url-state/timer-location.ts";
+import { Navigate, useRouterState, createRoute } from "@tanstack/react-router";
 import { LoaderCircle } from "lucide-react";
 import { Suspense, type ReactNode } from "react";
 
@@ -112,9 +113,10 @@ function MobileProtectedBoundary({ children }: { children: ReactNode }) {
 }
 
 function MobileTimerRouteComponent() {
+  const query = useRouterState({ select: (state) => state.location.searchStr });
   return (
     <Suspense fallback={mobileTabSpinner}>
-      <MobileTimerPage />
+      <MobileTimerPage startParams={readTimerSearch(query).start} />
     </Suspense>
   );
 }

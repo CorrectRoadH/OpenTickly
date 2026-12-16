@@ -1,3 +1,4 @@
+import { buildTimerStartLink } from "../../shared/url-state/timer-location.ts";
 import { type ReactElement, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -382,18 +383,15 @@ function handleCalendarContextMenuAction(
       break;
     }
     case "copy-start-link": {
-      const params = new URLSearchParams();
-      if (entry.description) params.set("description", entry.description.trim());
-      const projectId = resolveTimeEntryProjectId(entry);
-      if (projectId != null) {
-        params.set("project_id", String(projectId));
-      }
-      if (entry.tag_ids?.length) {
-        params.set("tag_ids", entry.tag_ids.join(","));
-      }
-      if (entry.billable) params.set("billable", "true");
-      const link = `${window.location.origin}/timer?${params.toString()}`;
-      void copyToClipboard(link);
+      void copyToClipboard(
+        buildTimerStartLink({
+          description: entry.description,
+          projectId: resolveTimeEntryProjectId(entry),
+          tagIds: entry.tag_ids,
+          taskId: entry.task_id ?? entry.tid,
+          billable: entry.billable,
+        }),
+      );
       break;
     }
     case "favorite": {

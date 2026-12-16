@@ -1,3 +1,4 @@
+import { buildTimerStartLink } from "../../shared/url-state/timer-location.ts";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { DropdownMenu, MenuItem, MenuLink } from "@opentickly/web-ui";
@@ -26,6 +27,8 @@ export function EditorHeader(): ReactElement {
     primaryActionIcon,
     primaryActionLabel,
     selectedProjectId,
+    selectedTaskId,
+    selectedTagIds,
   } = ctx;
 
   const stop = entry.stop ? new Date(entry.stop) : null;
@@ -92,12 +95,15 @@ export function EditorHeader(): ReactElement {
                 void copyToClipboard(entry.start ?? "");
                 return;
               }
-              const params = new URLSearchParams();
-              if (description.trim()) params.set("description", description.trim());
-              if (selectedProjectId != null) params.set("project_id", String(selectedProjectId));
-              if (entry.tag_ids?.length) params.set("tag_ids", entry.tag_ids.join(","));
-              if (entry.billable) params.set("billable", "true");
-              void copyToClipboard(`${window.location.origin}/timer?${params.toString()}`);
+              void copyToClipboard(
+                buildTimerStartLink({
+                  description,
+                  projectId: selectedProjectId,
+                  tagIds: selectedTagIds,
+                  taskId: selectedTaskId,
+                  billable: entry.billable,
+                }),
+              );
             }}
           >
             {t("copyStartLink")}

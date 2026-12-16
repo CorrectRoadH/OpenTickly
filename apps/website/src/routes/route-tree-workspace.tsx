@@ -4,11 +4,8 @@ import {
   buildProjectTeamPath,
   parseProjectsSearch,
 } from "../shared/url-state/projects-location.ts";
-import {
-  type ParsedTimerSearch,
-  parseTimerSearch,
-  resolveTimerSearchDate,
-} from "../shared/url-state/timer-location.ts";
+import { readTimerSearch, resolveTimerSearchDate } from "../shared/url-state/timer-location.ts";
+import { NavigateToHref } from "./route-tree-shared.tsx";
 import { protectedLayoutRoute } from "./route-tree-auth.tsx";
 import {
   ProjectDashboardPage,
@@ -33,14 +30,12 @@ export const workspaceOverviewRoute = createRoute({
 export const workspaceTimerRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: "/timer",
-  validateSearch: parseTimerSearch,
   component: WorkspaceTimerRouteComponent,
 });
 
 export const workspaceTimerStartRoute = createRoute({
   getParentRoute: () => protectedLayoutRoute,
   path: "/timer/start",
-  validateSearch: parseTimerSearch,
   component: WorkspaceTimerRouteComponent,
 });
 
@@ -133,12 +128,15 @@ export const legacyWorkspaceImportRoute = createRoute({
 /* ---------- route components ---------- */
 
 function WorkspaceTimerRouteComponent() {
-  const search = useRouterState({
-    select: (state) => state.location.search as ParsedTimerSearch,
-  });
+  const query = useRouterState({ select: (state) => state.location.searchStr });
+  const search = readTimerSearch(query);
 
   if (prefersMobileShell()) {
-    return <Navigate replace to="/m/timer" />;
+    return search.start ? (
+      <NavigateToHref href={"/m/timer" + query} />
+    ) : (
+      <Navigate replace to="/m/timer" />
+    );
   }
 
   const initialDate = resolveTimerSearchDate(search.date);

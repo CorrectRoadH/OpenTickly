@@ -1,3 +1,4 @@
+import { buildTimerStartLink } from "../../shared/url-state/timer-location.ts";
 import { useTranslation } from "react-i18next";
 
 import { DropdownMenu, MenuItem, MenuLink, MenuSeparator } from "@opentickly/web-ui";
@@ -60,14 +61,15 @@ export function ListRowMoreActions({
       </MenuItem>
       <MenuItem
         onClick={() => {
-          const params = new URLSearchParams();
-          const desc = (entry.description ?? "").trim();
-          if (desc) params.set("description", desc);
-          const projectId = resolveTimeEntryProjectId(entry);
-          if (projectId != null) params.set("project_id", String(projectId));
-          if (entry.tag_ids?.length) params.set("tag_ids", entry.tag_ids.join(","));
-          if (entry.billable) params.set("billable", "true");
-          void copyToClipboard(`${window.location.origin}/timer?${params.toString()}`);
+          void copyToClipboard(
+            buildTimerStartLink({
+              description: entry.description,
+              projectId: resolveTimeEntryProjectId(entry),
+              tagIds: entry.tag_ids,
+              taskId: entry.task_id ?? entry.tid,
+              billable: entry.billable,
+            }),
+          );
         }}
       >
         {t("copyStartLink")}

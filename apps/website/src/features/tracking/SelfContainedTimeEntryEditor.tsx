@@ -206,6 +206,7 @@ export function SelfContainedTimeEntryEditor({
         recentEntries={editor.recentEntries}
         saveError={editor.error}
         selectedProjectId={editor.projectId}
+        selectedTaskId={editor.taskId}
         selectedTagIds={editor.tagIds}
         selectedTaskName={selectedTaskName}
         tags={editor.tags}

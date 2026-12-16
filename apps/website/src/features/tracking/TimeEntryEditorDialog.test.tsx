@@ -10,14 +10,14 @@ vi.mock("react-i18next", async (importOriginal) => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }),
 }));
 
-function renderEditor(isNewEntry: boolean) {
+function renderEditor(isNewEntry: boolean, selectedTaskId?: number) {
   render(
     <TimeEntryEditorDialog
       anchor={{ height: 30, left: 0, top: 0, width: 100 }}
       currentWorkspaceId={1}
       description={isNewEntry ? "" : "Existing entry"}
       durationFormat="improved"
-      entry={{}}
+      entry={selectedTaskId ? { task_id: 5, tag_ids: [6] } : {}}
       isCreatingProject={false}
       isCreatingTag={false}
       isNewEntry={isNewEntry}
@@ -36,7 +36,9 @@ function renderEditor(isNewEntry: boolean) {
       primaryActionIcon="play"
       primaryActionLabel="Start"
       projects={[]}
-      selectedTagIds={[]}
+      selectedTagIds={selectedTaskId ? [9] : []}
+      selectedProjectId={selectedTaskId ? 7 : null}
+      selectedTaskId={selectedTaskId}
       tags={[]}
       timeofdayFormat="HH:mm"
       timezone="UTC"
@@ -44,6 +46,21 @@ function renderEditor(isNewEntry: boolean) {
     />,
   );
 }
+
+it("copies the current selection instead of the saved task and tags", () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal("navigator", { clipboard: { writeText } });
+  try {
+    renderEditor(false, 8);
+    fireEvent.click(screen.getByRole("button", { name: "entryActions" }));
+    fireEvent.click(screen.getByText("copyStartLink"));
+    expect(writeText).toHaveBeenCalledWith(
+      window.location.origin + "/timer?description=Existing+entry&project_id=7&task_id=8&tag_ids=9",
+    );
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 describe("TimeEntryEditorDialog focus", () => {
   it("focuses the description on opening a new entry", () => {

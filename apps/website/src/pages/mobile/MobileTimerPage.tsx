@@ -15,17 +15,22 @@ import {
   useStartTimeEntryMutation,
 } from "../../shared/query/web-shell.ts";
 import { PlayIcon } from "../../shared/ui/icons.tsx";
+import {
+  useAutoStartFromParams,
+  type StartParams,
+} from "../../features/tracking/useAutoStartFromParams.ts";
 import { useTimerComposer } from "../../features/tracking/useTimerComposer.ts";
 import { useWorkspaceData } from "../../features/tracking/useWorkspaceData.ts";
 import { useTimeEntryViews } from "../../features/tracking/useTimeEntryViews.ts";
 import { MobileTimeEntryEditor } from "./MobileTimeEntryEditor.tsx";
 import { MobileTimeEntryRow } from "./MobileTimeEntryRow.tsx";
 
-export function MobileTimerPage(): ReactElement {
+export function MobileTimerPage({ startParams }: { startParams?: StartParams }): ReactElement {
   const { t } = useTranslation("mobile");
   const { t: toastT } = useTranslation("toast");
   const { workspaceId, timezone } = useWorkspaceData();
   const composer = useTimerComposer();
+  useAutoStartFromParams(composer, startParams);
   const views = useTimeEntryViews({
     workspaceId,
     timezone,

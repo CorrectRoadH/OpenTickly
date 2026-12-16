@@ -21,6 +21,7 @@ export type EditorContextValue = {
   recentEntries: GithubComTogglTogglApiInternalModelsTimeEntry[];
   selectedProjectId: number | null | undefined;
   selectedProject: TimeEntryEditorProject | null;
+  selectedTaskId?: number | null;
   selectedTagIds: number[];
   selectedTags: TimeEntryEditorTag[];
   selectedTaskName: string | null | undefined;

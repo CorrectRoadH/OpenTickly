@@ -83,7 +83,7 @@ test("shortcuts update the draft, then manual entry saves a stopped interval", a
   await expect(sheet.getByTestId("mobile-duration-input")).toBeVisible();
   await snap(page, "manual");
   const dial = sheet.getByTestId("duration-dial");
-  await dial.click({ position: { x: 226, y: 120 } });
+  await dial.getByText("15", { exact: true }).click();
   await expect(sheet.getByTestId("mobile-duration-input")).toHaveValue("0:15:00");
   await sheet.getByLabel("Pick start date").fill(new Date().toISOString().slice(0, 10));
   await sheet

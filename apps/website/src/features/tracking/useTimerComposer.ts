@@ -1,3 +1,4 @@
+import type { StartParams } from "../../shared/url-state/timer-location.ts";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -179,12 +180,7 @@ export function useTimerComposer() {
     }
   };
 
-  const handleStartFromUrl = async (params: {
-    description?: string;
-    projectId?: number;
-    tagIds?: number[];
-    billable?: boolean;
-  }) => {
+  const handleStartFromUrl = async (params: StartParams) => {
     if (runningEntry?.id != null) return;
     const desc = (params.description ?? "").trim();
     await startTimeEntryMutation.mutateAsync({
@@ -193,6 +189,7 @@ export function useTimerComposer() {
       projectId: params.projectId ?? null,
       start: new Date().toISOString(),
       tagIds: params.tagIds ?? [],
+      taskId: params.taskId ?? null,
     });
     setRunningDescription(desc);
   };
