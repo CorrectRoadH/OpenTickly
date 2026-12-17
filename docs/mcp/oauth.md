@@ -45,6 +45,8 @@ An API-token bearer has both scopes, the same power that token already has on th
 
 Every client is public. PKCE protects the authorization code, and no client secret exists.
 
+For both CIMD and DCR, `grant_types` (when present) must include `authorization_code`. Grant types the server does not support, such as `urn:ietf:params:oauth:grant-type:jwt-bearer` in claude.ai's metadata document, are ignored rather than rejected; the token endpoint only accepts `authorization_code` and `refresh_token`.
+
 DCR `client_id` values look like `otk_client_<random>`. `client_name` is optional and defaults to the host of the first redirect URI. Private-use scheme redirects are accepted in DCR, because the registration is the client's own metadata. The rate limit is a burst of 10 per IP, then 1 per minute. When a CIMD response has no cache headers, or has `no-store` or `no-cache`, it is cached for the 5-minute minimum.
 
 ### Redirect URIs
