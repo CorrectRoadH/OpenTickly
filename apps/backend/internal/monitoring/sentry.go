@@ -85,7 +85,7 @@ func Middleware(client *sentry.Client) echo.MiddlewareFunc {
 				}
 				if event.Request == nil {
 					event.Request = &sentry.Request{
-						Method: request.Method, URL: request.URL.EscapedPath(), QueryString: request.URL.RawQuery,
+						Method: request.Method, URL: RedactRequestPath(request.URL.EscapedPath()), QueryString: request.URL.RawQuery,
 					}
 				}
 				return event

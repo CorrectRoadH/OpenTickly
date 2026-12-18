@@ -8,6 +8,7 @@ import (
 	catalogapplication "opentoggl/backend/apps/backend/internal/catalog/application"
 	publictrackapi "opentoggl/backend/apps/backend/internal/http/generated/publictrack"
 	"opentoggl/backend/apps/backend/internal/http/httperror"
+	membershipapplication "opentoggl/backend/apps/backend/internal/membership/application"
 	membershipdomain "opentoggl/backend/apps/backend/internal/membership/domain"
 	tenantapplication "opentoggl/backend/apps/backend/internal/tenant/application"
 	tenantdomain "opentoggl/backend/apps/backend/internal/tenant/domain"
@@ -63,6 +64,10 @@ func (handler *Handler) GetPublicTrackWorkspaces(ctx *echo.Context) error {
 		if err != nil {
 			return mapError(err)
 		}
+		icalFeed, err := handler.membership.WorkspaceICalFeed(ctx.Request().Context(), int64(view.ID), user.ID)
+		if err != nil {
+			return mapError(err)
+		}
 		filter := catalogapplication.ListProjectsFilter{Active: lo.ToPtr(true), Page: 1, PerPage: 200}
 		if role != membershipdomain.WorkspaceRoleAdmin {
 			filter.VisibleToUserID = &user.ID
@@ -79,6 +84,8 @@ func (handler *Handler) GetPublicTrackWorkspaces(ctx *echo.Context) error {
 			DefaultCurrency:    lo.ToPtr(view.Settings.DefaultCurrency()),
 			DefaultHourlyRate:  float32Ptr(view.Settings.DefaultHourlyRate()),
 			HideStartEndTimes:  lo.ToPtr(view.Settings.HideStartEndTimes()),
+			IcalEnabled:        lo.ToPtr(icalFeed.Enabled),
+			IcalUrl:            lo.ToPtr(icalFeed.URL),
 			Id:                 intPointer(int64(view.ID)),
 			LimitPublicProjectData: lo.ToPtr(
 				view.Settings.PublicProjectAccess() == tenantdomain.WorkspacePublicProjectAccessAdmins,
@@ -134,7 +141,11 @@ func organizationBody(view tenantapplication.OrganizationView, role membershipdo
 	}
 }
 
-func workspaceBody(view tenantapplication.WorkspaceView, role membershipdomain.WorkspaceRole) publictrackapi.GithubComTogglTogglApiInternalModelsWorkspace {
+func workspaceBody(
+	view tenantapplication.WorkspaceView,
+	role membershipdomain.WorkspaceRole,
+	icalFeed membershipapplication.WorkspaceICalFeed,
+) publictrackapi.GithubComTogglTogglApiInternalModelsWorkspace {
 	return publictrackapi.GithubComTogglTogglApiInternalModelsWorkspace{
 		Admin:                       lo.ToPtr(role == membershipdomain.WorkspaceRoleAdmin),
 		BusinessWs:                  lo.ToPtr(view.Commercial.Subscription.Plan == billingdomain.PlanEnterprise),
@@ -142,6 +153,8 @@ func workspaceBody(view tenantapplication.WorkspaceView, role membershipdomain.W
 		DefaultHourlyRate:           float32Ptr(view.Settings.DefaultHourlyRate()),
 		DisableTimesheetView:        lo.ToPtr(!view.Settings.ShowTimesheetView()),
 		HideStartEndTimes:           lo.ToPtr(view.Settings.HideStartEndTimes()),
+		IcalEnabled:                 lo.ToPtr(icalFeed.Enabled),
+		IcalUrl:                     lo.ToPtr(icalFeed.URL),
 		Id:                          intPointer(int64(view.ID)),
 		LimitPublicProjectData:      lo.ToPtr(view.Settings.PublicProjectAccess() == tenantdomain.WorkspacePublicProjectAccessAdmins),
 		LogoUrl:                     lo.ToPtr(brandingURL(view.Branding.LogoStorageKey)),

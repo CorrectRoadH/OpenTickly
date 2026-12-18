@@ -1,5 +1,20 @@
 {
   "integrations": "통합",
   "webhooks": "웹훅",
-  "webhooksDescription": "워크스페이스에서 이벤트가 발생할 때 실시간 알림을 받으려면 웹훅을 설정하세요. 웹훅 관리 기능이 개발 중입니다."
+  "webhooksDescription": "워크스페이스에서 이벤트가 발생할 때 실시간 알림을 받으려면 웹훅을 설정하세요. 웹훅 관리 기능이 개발 중입니다.",
+  "icalTitle": "캘린더 (iCal)",
+  "icalDescription": "최근 14일간의 내 시간 기록을 원하는 캘린더 앱에서 구독하세요. 피드는 읽기 전용이며 캘린더 앱이 자체 일정에 따라 새로 고칩니다(Google 캘린더는 12~24시간이 걸릴 수 있습니다).",
+  "icalEnable": "캘린더 피드 사용",
+  "icalEnabled": "캘린더 피드가 활성화되었습니다",
+  "icalUrlLabel": "캘린더 피드 URL",
+  "icalCopy": "URL 복사",
+  "icalCopied": "캘린더 URL이 복사되었습니다",
+  "icalCopyFailed": "URL을 복사할 수 없습니다",
+  "icalPause": "동기화 일시 중지",
+  "icalPaused": "캘린더 동기화가 일시 중지되었습니다",
+  "icalReset": "URL 재설정",
+  "icalResetTitle": "캘린더 URL 재설정",
+  "icalResetConfirm": "현재 URL은 더 이상 작동하지 않습니다. 이 URL을 구독한 캘린더는 새 URL로 업데이트해야 합니다.",
+  "icalResetDone": "캘린더 URL이 재설정되었습니다",
+  "cancel": "취소"
 }

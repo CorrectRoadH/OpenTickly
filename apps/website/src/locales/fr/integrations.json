@@ -1,5 +1,20 @@
 {
   "integrations": "Intégrations",
   "webhooks": "Webhooks",
-  "webhooksDescription": "Configurez des webhooks pour recevoir des notifications en temps réel lorsque des événements se produisent dans votre espace de travail. La gestion des webhooks est en cours de développement."
+  "webhooksDescription": "Configurez des webhooks pour recevoir des notifications en temps réel lorsque des événements se produisent dans votre espace de travail. La gestion des webhooks est en cours de développement.",
+  "icalTitle": "Calendrier (iCal)",
+  "icalDescription": "Abonnez-vous à vos propres entrées de temps des 14 derniers jours dans n'importe quelle application de calendrier. Le flux est en lecture seule et les applications de calendrier l'actualisent selon leur propre rythme (Google Agenda peut prendre de 12 à 24 heures).",
+  "icalEnable": "Activer le flux de calendrier",
+  "icalEnabled": "Flux de calendrier activé",
+  "icalUrlLabel": "URL du flux de calendrier",
+  "icalCopy": "Copier l'URL",
+  "icalCopied": "URL du calendrier copiée",
+  "icalCopyFailed": "Impossible de copier l'URL",
+  "icalPause": "Suspendre la synchronisation",
+  "icalPaused": "Synchronisation du calendrier suspendue",
+  "icalReset": "Réinitialiser l'URL",
+  "icalResetTitle": "Réinitialiser l'URL du calendrier",
+  "icalResetConfirm": "L'URL actuelle cessera de fonctionner. Les calendriers abonnés devront être mis à jour avec la nouvelle URL.",
+  "icalResetDone": "URL du calendrier réinitialisée",
+  "cancel": "Annuler"
 }
