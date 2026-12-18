@@ -33,5 +33,19 @@
   "fieldEvents": "Filtry zdarzeń",
   "fieldEnabled": "Włączony",
   "fieldSecret": "Sekret",
-  "loadingFilters": "Ładowanie filtrów zdarzeń..."
+  "loadingFilters": "Ładowanie filtrów zdarzeń...",
+  "icalTitle": "Kalendarz (iCal)",
+  "icalDescription": "Subskrybuj własne wpisy czasu z ostatnich 14 dni w dowolnej aplikacji kalendarza. Kanał jest tylko do odczytu, a aplikacje kalendarza odświeżają go według własnego harmonogramu (w Kalendarzu Google może to potrwać od 12 do 24 godzin).",
+  "icalEnable": "Włącz kanał kalendarza",
+  "icalEnabled": "Kanał kalendarza włączony",
+  "icalUrlLabel": "Adres URL kanału kalendarza",
+  "icalCopy": "Kopiuj URL",
+  "icalCopied": "Skopiowano adres URL kalendarza",
+  "icalCopyFailed": "Nie udało się skopiować adresu URL",
+  "icalPause": "Wstrzymaj synchronizację",
+  "icalPaused": "Synchronizacja kalendarza wstrzymana",
+  "icalReset": "Zresetuj URL",
+  "icalResetTitle": "Zresetuj adres URL kalendarza",
+  "icalResetConfirm": "Obecny adres URL przestanie działać. Kalendarze, które go subskrybują, trzeba będzie zaktualizować nowym adresem URL.",
+  "icalResetDone": "Adres URL kalendarza zresetowany"
 }

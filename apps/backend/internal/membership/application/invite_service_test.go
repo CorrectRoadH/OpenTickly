@@ -58,6 +58,7 @@ type inMemoryInviteStore struct {
 	acceptedCalls []membershipapplication.AcceptInviteCommand
 	acceptedResp  membershipapplication.AcceptedInviteView
 	nextID        int64
+	icalFeeds     []membershipapplication.WorkspaceICalFeedView
 }
 
 func newInMemoryInviteStore(manager membershipapplication.WorkspaceMemberView) *inMemoryInviteStore {
@@ -217,6 +218,33 @@ func (s *inMemoryInviteStore) UpdateOrganizationInvitationStatus(context.Context
 }
 func (s *inMemoryInviteStore) TouchOrganizationInvitation(context.Context, int64, int64) (membershipapplication.OrganizationInvitationView, bool, error) {
 	return membershipapplication.OrganizationInvitationView{}, false, nil
+}
+
+func (s *inMemoryInviteStore) FindWorkspaceICalFeed(_ context.Context, workspaceID, userID int64) (membershipapplication.WorkspaceICalFeedView, bool, error) {
+	for _, feed := range s.icalFeeds {
+		if feed.WorkspaceID == workspaceID && feed.UserID == userID {
+			return feed, true, nil
+		}
+	}
+	return membershipapplication.WorkspaceICalFeedView{}, false, nil
+}
+func (s *inMemoryInviteStore) FindWorkspaceICalFeedByToken(_ context.Context, token string) (membershipapplication.WorkspaceICalFeedView, bool, error) {
+	for _, feed := range s.icalFeeds {
+		if feed.Token == token {
+			return feed, true, nil
+		}
+	}
+	return membershipapplication.WorkspaceICalFeedView{}, false, nil
+}
+func (s *inMemoryInviteStore) SaveWorkspaceICalFeed(_ context.Context, view membershipapplication.WorkspaceICalFeedView) error {
+	for index, feed := range s.icalFeeds {
+		if feed.WorkspaceID == view.WorkspaceID && feed.UserID == view.UserID {
+			s.icalFeeds[index] = view
+			return nil
+		}
+	}
+	s.icalFeeds = append(s.icalFeeds, view)
+	return nil
 }
 
 func makeManager() membershipapplication.WorkspaceMemberView {

@@ -33,5 +33,19 @@
   "fieldEvents": "事件过滤器",
   "fieldEnabled": "启用",
   "fieldSecret": "密钥",
-  "loadingFilters": "正在加载事件过滤器..."
+  "loadingFilters": "正在加载事件过滤器...",
+  "icalTitle": "日历 (iCal)",
+  "icalDescription": "在任意日历应用中订阅你自己最近 14 天的时间记录。该订阅源为只读,日历应用会按各自的计划刷新(Google 日历可能需要 12 到 24 小时)。",
+  "icalEnable": "启用日历订阅源",
+  "icalEnabled": "日历订阅源已启用",
+  "icalUrlLabel": "日历订阅源 URL",
+  "icalCopy": "复制 URL",
+  "icalCopied": "日历 URL 已复制",
+  "icalCopyFailed": "无法复制 URL",
+  "icalPause": "暂停同步",
+  "icalPaused": "日历同步已暂停",
+  "icalReset": "重置 URL",
+  "icalResetTitle": "重置日历 URL",
+  "icalResetConfirm": "当前 URL 将停止工作。订阅了该 URL 的日历需要更新为新的 URL。",
+  "icalResetDone": "日历 URL 已重置"
 }
