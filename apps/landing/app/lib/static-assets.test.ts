@@ -54,7 +54,12 @@ it("does not cache a missing JavaScript chunk as immutable", async () => {
     });
     expect(await requestAsset(publicDir, "/assets/current-test.js")).toMatchObject({
       status: 200,
-      headers: { "Cache-Control": "public, max-age=31536000, immutable" },
+      headers: {
+        "Cache-Control": "public, max-age=31536000, immutable",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "SAMEORIGIN",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+      },
     });
   } finally {
     await rm(publicDir, { recursive: true, force: true });
