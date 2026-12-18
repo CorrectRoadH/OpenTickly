@@ -23,16 +23,15 @@ func (server *publicTrackOpenAPIServer) PostWorkspaceTimeEntryInvitationAction(c
 }
 
 func (server *publicTrackOpenAPIServer) GetIcal(ctx *echo.Context, token string) error {
-	_ = token
-	return server.tracking.GetIcal(ctx)
+	return server.tracking.GetIcal(ctx, token)
 }
 
 func (server *publicTrackOpenAPIServer) PostWorkspaceIcalReset(ctx *echo.Context, workspaceId int) error {
 	_ = workspaceId
-	return server.tracking.PostWorkspaceIcalReset(ctx)
+	return server.membership.PostWorkspaceIcalReset(ctx)
 }
 
 func (server *publicTrackOpenAPIServer) PostWorkspaceIcalToggle(ctx *echo.Context, workspaceId int) error {
 	_ = workspaceId
-	return server.tracking.PostWorkspaceIcalToggle(ctx)
+	return server.membership.PostWorkspaceIcalToggle(ctx)
 }

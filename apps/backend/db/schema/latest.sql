@@ -899,3 +899,15 @@ create table oauth_tokens (
 );
 create index oauth_tokens_grant_id_idx on oauth_tokens(grant_id);
 create index oauth_tokens_expires_at_idx on oauth_tokens(expires_at);
+
+create table membership_workspace_ical_feeds (
+    workspace_id bigint not null references tenant_workspaces (id) on delete cascade,
+    user_id bigint not null references identity_users (id) on delete cascade,
+    token text not null,
+    enabled boolean not null default false,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now(),
+    primary key (workspace_id, user_id)
+);
+create unique index membership_workspace_ical_feeds_token_key on membership_workspace_ical_feeds (token);
+create index membership_workspace_ical_feeds_user_id_idx on membership_workspace_ical_feeds (user_id);

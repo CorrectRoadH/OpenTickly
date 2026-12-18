@@ -234,4 +234,8 @@ type Store interface {
 	GetOrganizationInvitationByID(context.Context, int64, int64) (OrganizationInvitationView, bool, error)
 	UpdateOrganizationInvitationStatus(context.Context, string, InvitationStatus) (OrganizationInvitationView, bool, error)
 	TouchOrganizationInvitation(context.Context, int64, int64) (OrganizationInvitationView, bool, error)
+
+	FindWorkspaceICalFeed(ctx context.Context, workspaceID, userID int64) (WorkspaceICalFeedView, bool, error)
+	FindWorkspaceICalFeedByToken(ctx context.Context, token string) (WorkspaceICalFeedView, bool, error)
+	SaveWorkspaceICalFeed(context.Context, WorkspaceICalFeedView) error
 }
