@@ -60,7 +60,7 @@ jobs:
             exit 1
           fi
       - id: plan
-        uses: CorrectRoadH/app-release-action@7dd0a914550b9ffac72ed1916db562dfadd15f6e
+        uses: CorrectRoadH/app-release-action@171b6f2794ffad7b8ffc57ee4407877d32d47f2f
         with:
           stage: plan
           app: opentoggl-saas
@@ -152,7 +152,7 @@ jobs:
           echo "::error::No published Landing image matches the live homepage at $revision"
           exit 1
       - id: build
-        uses: CorrectRoadH/app-release-action@7dd0a914550b9ffac72ed1916db562dfadd15f6e
+        uses: CorrectRoadH/app-release-action@171b6f2794ffad7b8ffc57ee4407877d32d47f2f
         with:
           stage: build
           app: opentoggl-saas
@@ -199,7 +199,7 @@ jobs:
           results=$(jq -ce '[.[] | select(length > 0) | fromjson]' <<< "$BUILD_OUTPUTS")
           printf 'results=%s\n' "$results" >> "$GITHUB_OUTPUT"
       - id: release
-        uses: CorrectRoadH/app-release-action@7dd0a914550b9ffac72ed1916db562dfadd15f6e
+        uses: CorrectRoadH/app-release-action@171b6f2794ffad7b8ffc57ee4407877d32d47f2f
         with:
           stage: finalize
           app: opentoggl-saas
@@ -313,7 +313,7 @@ jobs:
 
           echo "::error::No published Landing image matches the live homepage at $revision"
           exit 1
-      - uses: CorrectRoadH/app-release-action@7dd0a914550b9ffac72ed1916db562dfadd15f6e
+      - uses: CorrectRoadH/app-release-action@171b6f2794ffad7b8ffc57ee4407877d32d47f2f
         with:
           deploy: "false"
           app: opentoggl-saas
