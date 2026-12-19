@@ -42,7 +42,7 @@ RUN vp exec pnpm --filter @opentickly/landing deploy --prod --legacy --ignore-sc
 
 # ---
 
-FROM node:24-bookworm-slim
+FROM node:26.15.1-bookworm-slim
 
 WORKDIR /app
 

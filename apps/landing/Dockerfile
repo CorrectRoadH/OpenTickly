@@ -78,7 +78,7 @@ FROM scratch AS release
 COPY --from=builder /workspace/release/ /app/
 
 # Optional self-hosted runtime; CI exports the release target, not this image.
-FROM node:26.13.1-bookworm-slim@sha256:8261241c4197285eaeca819863dab5042cd1f9147b000670f4e773f4d5fe7768 AS runtime
+FROM node:26.15.1-bookworm-slim@sha256:83b11e2ee6dd5f53333df2d3ac948dc22e66696cc9c9ab2070ec87edda58db4b AS runtime
 WORKDIR /app
 COPY --from=builder --chown=node:node /workspace/release/ ./
 ENV NODE_ENV=production
