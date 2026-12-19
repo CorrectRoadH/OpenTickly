@@ -244,16 +244,16 @@ func (importer *archiveImporter) ensureProject(
 		}
 		return existingID, nil
 	}
-	if existingID, found, err := importer.findScopedObjectByName(ctx, "catalog_projects", project.Name); err != nil {
+	if existingID, found, err := importer.findClientProjectByName(ctx, clientID, project.Name); err != nil {
 		return 0, err
 	} else if found {
 		if _, err := importer.tx.Exec(ctx, `
 			update catalog_projects
-			set client_id = $3, active = $4, pinned = $5, created_by = $6,
-				color = $7, billable = $8, is_private = $9, template = $10, recurring = $11,
-				start_date = $12, estimated_seconds = $13, fixed_fee = $14, currency = $15, rate = $16
+			set active = $3, pinned = $4, created_by = $5,
+				color = $6, billable = $7, is_private = $8, template = $9, recurring = $10,
+				start_date = $11, estimated_seconds = $12, fixed_fee = $13, currency = $14, rate = $15
 			where workspace_id = $1 and id = $2
-		`, importer.workspaceID, existingID, clientID, project.Active, project.Pinned,
+		`, importer.workspaceID, existingID, project.Active, project.Pinned,
 			createdBy, color, project.Billable, project.IsPrivate, project.Template, project.Recurring,
 			startDate, project.EstimatedSeconds, project.FixedFee, project.Currency, project.Rate); err != nil {
 			return 0, fmt.Errorf("update project %d by name: %w", existingID, err)
@@ -492,6 +492,30 @@ func (importer *archiveImporter) findScopedObjectByName(
 		return 0, false, nil
 	default:
 		return 0, false, fmt.Errorf("lookup %s name %q: %w", table, name, err)
+	}
+}
+
+// findClientProjectByName matches a project by name within its client:
+// project names are unique per client, so "General" of another client is a
+// different project.
+func (importer *archiveImporter) findClientProjectByName(
+	ctx context.Context,
+	clientID *int64,
+	name string,
+) (int64, bool, error) {
+	var existingID int64
+	err := importer.tx.QueryRow(ctx, `
+		select id
+		from catalog_projects
+		where workspace_id = $1 and client_id is not distinct from $2 and lower(name) = lower($3)
+	`, importer.workspaceID, clientID, strings.TrimSpace(name)).Scan(&existingID)
+	switch {
+	case err == nil:
+		return existingID, true, nil
+	case errors.Is(err, pgx.ErrNoRows):
+		return 0, false, nil
+	default:
+		return 0, false, fmt.Errorf("lookup project name %q: %w", name, err)
 	}
 }
 
