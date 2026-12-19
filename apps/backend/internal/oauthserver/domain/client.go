@@ -19,7 +19,6 @@ const (
 	maxRedirectURIs      = 10
 	tokenAuthMethodNone  = "none"
 	grantAuthorization   = "authorization_code"
-	grantRefreshToken    = "refresh_token"
 	responseTypeCode     = "code"
 	metadataURLSchemeTag = "https://"
 )
@@ -112,7 +111,7 @@ func (metadata ClientMetadata) client(clientID, name string) (Client, error) {
 		return Client{}, ErrInvalidClientMetadata
 	case metadata.ClientSecret != "":
 		return Client{}, ErrInvalidClientMetadata
-	case !subset(metadata.GrantTypes, grantAuthorization, grantRefreshToken):
+	case !supportsAuthorizationCode(metadata.GrantTypes):
 		return Client{}, ErrInvalidClientMetadata
 	case !subset(metadata.ResponseTypes, responseTypeCode):
 		return Client{}, ErrInvalidClientMetadata
@@ -123,6 +122,14 @@ func (metadata ClientMetadata) client(clientID, name string) (Client, error) {
 		}
 	}
 	return Client{ID: clientID, Name: name, RedirectURIs: slices.Clone(metadata.RedirectURIs)}, nil
+}
+
+// supportsAuthorizationCode reports whether a client can use the
+// authorization code flow. An empty list means authorization_code (RFC 7591).
+// Grant types the server does not support, such as jwt-bearer in claude.ai's
+// metadata document, are ignored: the token endpoint never issues them.
+func supportsAuthorizationCode(grantTypes []string) bool {
+	return len(grantTypes) == 0 || slices.Contains(grantTypes, grantAuthorization)
 }
 
 func subset(values []string, allowed ...string) bool {

@@ -19,6 +19,14 @@ const SERVER_PATH_PREFIXES = [
 
 const SERVER_EXACT_PATHS = new Set(["/healthz", "/readyz"]);
 
+// MCP OAuth endpoints (docs/mcp/oauth.md). `/oauth/consent` is an app route,
+// so only the exact server paths match, as in the dev proxy.
+const SERVER_PATH_PATTERNS = [
+  /^\/oauth\/(?:authorize|token|register|revoke)(?:\/|$)/,
+  /^\/\.well-known\/oauth-(?:authorization-server|protected-resource)(?:\/|$)/,
+  /^\/mcp(?:\/|$)/,
+] as const;
+
 /**
  * True when a navigation should be answered with the precached app shell.
  * Server endpoints and anything that looks like a file (has an extension in
@@ -27,6 +35,7 @@ const SERVER_EXACT_PATHS = new Set(["/healthz", "/readyz"]);
 export function isAppNavigationPath(pathname: string): boolean {
   if (SERVER_EXACT_PATHS.has(pathname)) return false;
   if (SERVER_PATH_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return false;
+  if (SERVER_PATH_PATTERNS.some((pattern) => pattern.test(pathname))) return false;
   const lastSegment = pathname.slice(pathname.lastIndexOf("/") + 1);
   return !lastSegment.includes(".");
 }
