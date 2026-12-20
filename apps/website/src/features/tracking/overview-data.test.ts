@@ -3,7 +3,12 @@ import { describe, expect, it } from "vite-plus/test";
 import type { GithubComTogglTogglApiInternalModelsTimeEntry } from "../../shared/api/generated/public-track/types.gen.ts";
 import { splitAtMidnight } from "./calendar-types.ts";
 import { buildEvents } from "./calendar-events-builder.ts";
-import { buildEntryGroups, formatEntryRange } from "./overview-data.ts";
+import {
+  buildEntryGroups,
+  collapseSimilarEntries,
+  formatEntryRange,
+  resolveEntryDurationSeconds,
+} from "./overview-data.ts";
 
 /**
  * Entry 2371 shape from toggl CLI: start 2026-04-13 22:48:22 local,
@@ -104,5 +109,40 @@ describe("calendar event dates", () => {
     expect(events.map(({ start, end, resource }) => [start, end, resource.isRunning])).toEqual([
       [new Date(2026, 3, 13), now, true],
     ]);
+  });
+});
+
+describe("collapseSimilarEntries", () => {
+  it("sums durations across all grouped entries even when each entry has start and stop", () => {
+    const entries: GithubComTogglTogglApiInternalModelsTimeEntry[] = [
+      {
+        id: 2,
+        description: "test",
+        start: "2026-12-17T07:55:00Z",
+        stop: "2026-12-17T07:55:04Z",
+        duration: 4,
+        workspace_id: 1,
+      },
+      {
+        id: 1,
+        description: "test",
+        start: "2026-12-17T07:50:00Z",
+        stop: "2026-12-17T07:50:01Z",
+        duration: 1,
+        workspace_id: 1,
+      },
+    ];
+
+    const groups = buildEntryGroups(entries, "UTC");
+    const collapsed = collapseSimilarEntries(groups);
+
+    expect(collapsed).toHaveLength(1);
+    expect(collapsed[0].entries).toHaveLength(1);
+    expect(collapsed[0].entries[0]._groupCount).toBe(2);
+    expect(resolveEntryDurationSeconds(collapsed[0].entries[0])).toBe(5);
+    expect(collapsed[0].totalSeconds).toBe(5);
+    expect(
+      collapsed[0].entries[0]._groupEntries?.map((entry) => resolveEntryDurationSeconds(entry)),
+    ).toEqual([4, 1]);
   });
 });

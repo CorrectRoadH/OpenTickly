@@ -192,15 +192,21 @@ export function getCalendarHours(
  * Resolves the effective duration of a time entry in seconds.
  *
  * Priority order:
+ * 0. If this is a collapsed group row (`_groupEntries`), sum its constituent
+ *    entries instead of using the representative entry's start/stop span.
  * 1. If both start and stop are present, compute (stop - start) in seconds.
  *    This handles entries with unreliable stored duration values (e.g. CLI-created).
  * 2. If running (no stop, negative duration), compute elapsed from start.
  * 3. If duration is non-negative, use it directly.
  */
-export function resolveEntryDurationSeconds(
-  entry: GithubComTogglTogglApiInternalModelsTimeEntry,
-  nowMs = Date.now(),
-): number {
+export function resolveEntryDurationSeconds(entry: DisplayEntry, nowMs = Date.now()): number {
+  if (entry._groupEntries && entry._groupEntries.length > 0) {
+    return entry._groupEntries.reduce(
+      (sum, child) => sum + resolveEntryDurationSeconds(child, nowMs),
+      0,
+    );
+  }
+
   if (entry.start && entry.stop) {
     const startMs = new Date(entry.start).getTime();
     const stopMs = new Date(entry.stop).getTime();

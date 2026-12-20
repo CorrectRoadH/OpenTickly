@@ -49,7 +49,7 @@ export function InlineDescription({
   if (editing) {
     return (
       <input
-        className="min-w-0 shrink bg-transparent text-[14px] font-medium text-white outline-none"
+        className="min-w-0 flex-1 bg-transparent text-[14px] font-medium text-white outline-none"
         onBlur={commit}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
@@ -221,7 +221,7 @@ export function ListRowProjectPicker({
 
   return (
     <div
-      className="relative"
+      className="relative shrink-0"
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) {
           setOpen(false);

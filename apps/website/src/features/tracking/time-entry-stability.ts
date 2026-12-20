@@ -105,10 +105,14 @@ export function stabilizeTimeEntryList(
 }
 
 function areDisplayEntriesEquivalent(left: DisplayEntry, right: DisplayEntry): boolean {
+  const leftChildren = left._groupEntries ?? [];
+  const rightChildren = right._groupEntries ?? [];
   return (
     areTimeEntriesEquivalent(left, right) &&
     left._groupCount === right._groupCount &&
-    shallowPrimitiveArrayEqual(left._groupEntryIds, right._groupEntryIds)
+    shallowPrimitiveArrayEqual(left._groupEntryIds, right._groupEntryIds) &&
+    leftChildren.length === rightChildren.length &&
+    leftChildren.every((entry, index) => areTimeEntriesEquivalent(entry, rightChildren[index]))
   );
 }
 
