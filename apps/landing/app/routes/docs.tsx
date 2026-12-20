@@ -54,12 +54,13 @@ const clientLoader = browserCollections.docs.createClientLoader({
     },
   ) {
     const siteUrl = resolveSiteUrl();
+    const title = frontmatter.title ?? "OpenTickly";
     const description = frontmatter.description ?? "OpenTickly documentation";
     const localePrefix = locale === "en" ? "" : `/${locale}`;
     const breadcrumbItems = [
       { name: siteName, url: buildCanonicalUrl(`${localePrefix}/`, siteUrl) },
       { name: "Docs", url: buildCanonicalUrl(`${localePrefix}/docs`, siteUrl) },
-      { name: frontmatter.title, url: buildCanonicalUrl(pathname, siteUrl) },
+      { name: title, url: buildCanonicalUrl(pathname, siteUrl) },
     ];
 
     return (
@@ -67,12 +68,12 @@ const clientLoader = browserCollections.docs.createClientLoader({
         <Seo
           locale={locale}
           pathname={pathname}
-          title={frontmatter.title}
+          title={title}
           description={description}
           type="article"
           schema={[
             buildDocSchema({
-              title: frontmatter.title,
+              title,
               description,
               pathname,
               siteUrl,
@@ -80,7 +81,7 @@ const clientLoader = browserCollections.docs.createClientLoader({
             buildBreadcrumbSchema(breadcrumbItems),
           ]}
         />
-        <DocsTitle>{frontmatter.title}</DocsTitle>
+        <DocsTitle>{title}</DocsTitle>
         <DocsDescription>{description}</DocsDescription>
         <div className="flex flex-row gap-2 items-center border-b -mt-4 pb-6">
           <MarkdownCopyButton markdownUrl={markdownUrl} />
