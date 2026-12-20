@@ -160,11 +160,13 @@ func (importer *timeEntryImporter) resolveProject(
 		return nil, nil
 	}
 	var projectID int64
+	// Project names are unique per client: "General" of one client is not
+	// "General" of another.
 	err := importer.tx.QueryRow(ctx, `
 		select id
 		from catalog_projects
-		where workspace_id = $1 and lower(name) = lower($2)
-	`, importer.workspaceID, normalized).Scan(&projectID)
+		where workspace_id = $1 and client_id is not distinct from $2 and lower(name) = lower($3)
+	`, importer.workspaceID, clientID, normalized).Scan(&projectID)
 	switch {
 	case err == nil:
 		return &projectID, nil
