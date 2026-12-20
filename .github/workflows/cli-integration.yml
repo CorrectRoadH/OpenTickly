@@ -38,7 +38,7 @@ jobs:
           fetch-depth: 0
           submodules: true
 
-      - uses: voidzero-dev/setup-vp@v1.22.0
+      - uses: voidzero-dev/setup-vp@v1.23.1
         with:
           node-version: 26.15.1
           version: "1.7.0"

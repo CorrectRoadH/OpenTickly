@@ -209,7 +209,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up Vite+
-        uses: voidzero-dev/setup-vp@v1.22.0
+        uses: voidzero-dev/setup-vp@v1.23.1
         with:
           node-version: 26.15.1
           version: "1.7.0"
@@ -300,7 +300,7 @@ jobs:
           args: --latest --strip header
 
       - name: Create GitHub release
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3
         with:
           prerelease: ${{ contains(github.ref_name, '-nightly.') }}
           make_latest: ${{ contains(github.ref_name, '-nightly.') && 'false' || '' }}
