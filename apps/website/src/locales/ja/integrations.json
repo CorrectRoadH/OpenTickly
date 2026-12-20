@@ -1,5 +1,20 @@
 {
   "integrations": "インテグレーション",
   "webhooks": "Webhook",
-  "webhooksDescription": "ワークスペースでイベントが発生した時にリアルタイム通知を受け取るためのWebhookを設定します。Webhook管理は構築中です。"
+  "webhooksDescription": "ワークスペースでイベントが発生した時にリアルタイム通知を受け取るためのWebhookを設定します。Webhook管理は構築中です。",
+  "icalTitle": "カレンダー (iCal)",
+  "icalDescription": "過去14日間の自分のタイムエントリーを任意のカレンダーアプリで購読できます。フィードは読み取り専用で、カレンダーアプリが独自のスケジュールで更新します(Google カレンダーでは12〜24時間かかる場合があります)。",
+  "icalEnable": "カレンダーフィードを有効にする",
+  "icalEnabled": "カレンダーフィードを有効にしました",
+  "icalUrlLabel": "カレンダーフィードの URL",
+  "icalCopy": "URL をコピー",
+  "icalCopied": "カレンダーの URL をコピーしました",
+  "icalCopyFailed": "URL をコピーできませんでした",
+  "icalPause": "同期を一時停止",
+  "icalPaused": "カレンダーの同期を一時停止しました",
+  "icalReset": "URL をリセット",
+  "icalResetTitle": "カレンダーの URL をリセット",
+  "icalResetConfirm": "現在の URL は使用できなくなります。購読中のカレンダーは新しい URL に更新する必要があります。",
+  "icalResetDone": "カレンダーの URL をリセットしました",
+  "cancel": "キャンセル"
 }

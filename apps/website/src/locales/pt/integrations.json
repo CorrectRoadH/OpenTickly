@@ -33,5 +33,19 @@
   "fieldEvents": "Filtros de eventos",
   "fieldEnabled": "Ativado",
   "fieldSecret": "Segredo",
-  "loadingFilters": "Carregando filtros de eventos..."
+  "loadingFilters": "Carregando filtros de eventos...",
+  "icalTitle": "Calendário (iCal)",
+  "icalDescription": "Assine suas próprias entradas de tempo dos últimos 14 dias em qualquer aplicativo de calendário. O feed é somente leitura e os aplicativos de calendário o atualizam conforme a própria programação (o Google Agenda pode levar de 12 a 24 horas).",
+  "icalEnable": "Ativar feed do calendário",
+  "icalEnabled": "Feed do calendário ativado",
+  "icalUrlLabel": "URL do feed do calendário",
+  "icalCopy": "Copiar URL",
+  "icalCopied": "URL do calendário copiada",
+  "icalCopyFailed": "Não foi possível copiar a URL",
+  "icalPause": "Pausar sincronização",
+  "icalPaused": "Sincronização do calendário pausada",
+  "icalReset": "Redefinir URL",
+  "icalResetTitle": "Redefinir URL do calendário",
+  "icalResetConfirm": "A URL atual deixará de funcionar. Os calendários inscritos nela precisarão ser atualizados com a nova URL.",
+  "icalResetDone": "URL do calendário redefinida"
 }

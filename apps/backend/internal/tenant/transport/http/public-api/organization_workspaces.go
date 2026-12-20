@@ -78,7 +78,7 @@ func (handler *Handler) PostPublicTrackOrganizationWorkspace(ctx *echo.Context) 
 	if err != nil {
 		return mapError(err)
 	}
-	return ctx.JSON(http.StatusOK, workspaceBody(view, member.Role))
+	return ctx.JSON(http.StatusOK, workspaceBody(view, member.Role, membershipapplication.WorkspaceICalFeed{}))
 }
 
 func (handler *Handler) GetPublicTrackOrganizationWorkspaceGroups(ctx *echo.Context) error {

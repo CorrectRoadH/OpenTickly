@@ -25,6 +25,9 @@ type ScopeAuthorizer interface {
 	// users.default_workspace_id, and when it does, entries created through
 	// the default workspace become invisible to the list endpoint.
 	ListPublicTrackUserWorkspaces(ctx *echo.Context) ([]int64, error)
+	// ResolvePublicTrackICalFeed returns the workspace and user that own an
+	// enabled iCal feed token, or a 404 error for any other token.
+	ResolvePublicTrackICalFeed(ctx *echo.Context, token string) (workspaceID int64, userID int64, err error)
 }
 
 type Handler struct {

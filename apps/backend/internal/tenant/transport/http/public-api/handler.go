@@ -206,7 +206,11 @@ func (handler *Handler) GetPublicTrackWorkspace(ctx *echo.Context) error {
 	if err != nil {
 		return mapError(err)
 	}
-	return ctx.JSON(http.StatusOK, workspaceBody(view, role))
+	icalFeed, err := handler.membership.WorkspaceICalFeed(ctx.Request().Context(), workspaceID, user.ID)
+	if err != nil {
+		return mapError(err)
+	}
+	return ctx.JSON(http.StatusOK, workspaceBody(view, role, icalFeed))
 }
 
 func (handler *Handler) PutPublicTrackWorkspace(ctx *echo.Context) error {

@@ -110,6 +110,7 @@ func newRequestLogMiddleware(logger *slog.Logger) echo.MiddlewareFunc {
 			if isHealthProbePath(requestPath) && values.Status < http.StatusBadRequest {
 				return nil
 			}
+			requestPath = monitoring.RedactRequestPath(requestPath)
 			correlation := requestCorrelationFromRequest(c.Request(), values.RequestID)
 			fields := []any{
 				"method", values.Method,

@@ -30,6 +30,7 @@ import {
 } from "../../shared/query/web-shell-webhooks.ts";
 import { WebhookFormDialog } from "../../features/webhooks/WebhookFormDialog.tsx";
 import { WebhookActions } from "../../features/webhooks/WebhookActions.tsx";
+import { ICalFeedCard } from "../../features/ical/ICalFeedCard.tsx";
 
 export function IntegrationsPage(): ReactElement {
   const { t } = useTranslation("integrations");
@@ -74,9 +75,7 @@ export function IntegrationsPage(): ReactElement {
       }
       setFormOpen(false);
     } catch (error) {
-      if (error instanceof WebApiError) {
-        toast.error(error.userMessage);
-      }
+      toast.error(error instanceof WebApiError ? error.userMessage : t("toast:unexpectedError"));
     }
   }
 
@@ -87,9 +86,7 @@ export function IntegrationsPage(): ReactElement {
         enabled: !sub.enabled,
       });
     } catch (error) {
-      if (error instanceof WebApiError) {
-        toast.error(error.userMessage);
-      }
+      toast.error(error instanceof WebApiError ? error.userMessage : t("toast:unexpectedError"));
     }
   }
 
@@ -98,9 +95,7 @@ export function IntegrationsPage(): ReactElement {
       await pingMutation.mutateAsync(sub.subscription_id!);
       toast.success(t("pingSuccess"));
     } catch (error) {
-      if (error instanceof WebApiError) {
-        toast.error(error.userMessage);
-      }
+      toast.error(error instanceof WebApiError ? error.userMessage : t("toast:unexpectedError"));
     }
   }
 
@@ -111,9 +106,7 @@ export function IntegrationsPage(): ReactElement {
       toast.success(t("webhookDeleted"));
       setDeleteTarget(null);
     } catch (error) {
-      if (error instanceof WebApiError) {
-        toast.error(error.userMessage);
-      }
+      toast.error(error instanceof WebApiError ? error.userMessage : t("toast:unexpectedError"));
     }
   }
 
@@ -142,67 +135,68 @@ export function IntegrationsPage(): ReactElement {
       className="w-full min-w-0 bg-[var(--track-surface)] text-white"
       data-testid="integrations-page"
     >
-      <PageHeader
-        action={
-          <AppButton onClick={handleCreate} size="sm">
-            {t("createWebhook")}
-          </AppButton>
-        }
-        bordered
-        title={t("webhooks")}
-      />
-      <div className="px-5 py-6">
-        <SurfaceCard>
-          {subscriptionsQuery.isLoading ? (
-            <AppSurfaceState description="" title={t("webhooks")} tone="loading" />
-          ) : subscriptionsQuery.isError ? (
-            <AppSurfaceState description="" title={t("webhooks")} tone="error" />
-          ) : (
-            <DirectoryTable
-              columns={columns}
-              emptyDescription={t("emptyState")}
-              emptyAction={
-                <AppButton onClick={handleCreate} size="sm">
-                  {t("createWebhook")}
-                </AppButton>
-              }
-              renderRow={(sub: ModelsWebhookSubscription) => (
-                <>
-                  <DirectoryTableCell>
-                    <span className="flex min-w-0 items-center gap-2">
-                      <span className="truncate font-medium text-white">{sub.description}</span>
-                      <DirectoryTableRenderCountBadge />
-                    </span>
-                  </DirectoryTableCell>
-                  <DirectoryTableCell>
-                    <span className="block truncate text-[var(--track-text-muted)]">
-                      {sub.url_callback}
-                    </span>
-                  </DirectoryTableCell>
-                  <DirectoryTableCell>
-                    <span className="text-[var(--track-text-muted)]">
-                      {sub.event_filters?.length ?? 0}
-                    </span>
-                  </DirectoryTableCell>
-                  <DirectoryTableCell>
-                    <span className={statusColor(sub)}>{formatStatus(sub)}</span>
-                  </DirectoryTableCell>
-                  <DirectoryTableCell>
-                    <WebhookActions
-                      subscription={sub}
-                      onDelete={() => setDeleteTarget(sub)}
-                      onEdit={() => handleEdit(sub)}
-                      onPing={() => handlePing(sub)}
-                      onToggle={() => handleToggle(sub)}
-                    />
-                  </DirectoryTableCell>
-                </>
-              )}
-              rowKey={(sub: ModelsWebhookSubscription) => sub.subscription_id ?? 0}
-              rows={subscriptionsQuery.data ?? []}
-            />
-          )}
-        </SurfaceCard>
+      <PageHeader bordered title={t("integrations")} />
+      <div className="space-y-6 px-5 py-6">
+        <ICalFeedCard workspaceId={workspaceId} />
+        <section className="space-y-3" data-testid="webhooks-section">
+          <div className="flex items-center justify-between gap-4">
+            <h2 className="text-[14px] font-semibold text-[var(--track-text)]">{t("webhooks")}</h2>
+            <AppButton onClick={handleCreate} size="sm">
+              {t("createWebhook")}
+            </AppButton>
+          </div>
+          <SurfaceCard>
+            {subscriptionsQuery.isLoading ? (
+              <AppSurfaceState description="" title={t("webhooks")} tone="loading" />
+            ) : subscriptionsQuery.isError ? (
+              <AppSurfaceState description="" title={t("webhooks")} tone="error" />
+            ) : (
+              <DirectoryTable
+                columns={columns}
+                emptyDescription={t("emptyState")}
+                emptyAction={
+                  <AppButton onClick={handleCreate} size="sm">
+                    {t("createWebhook")}
+                  </AppButton>
+                }
+                renderRow={(sub: ModelsWebhookSubscription) => (
+                  <>
+                    <DirectoryTableCell>
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="truncate font-medium text-white">{sub.description}</span>
+                        <DirectoryTableRenderCountBadge />
+                      </span>
+                    </DirectoryTableCell>
+                    <DirectoryTableCell>
+                      <span className="block truncate text-[var(--track-text-muted)]">
+                        {sub.url_callback}
+                      </span>
+                    </DirectoryTableCell>
+                    <DirectoryTableCell>
+                      <span className="text-[var(--track-text-muted)]">
+                        {sub.event_filters?.length ?? 0}
+                      </span>
+                    </DirectoryTableCell>
+                    <DirectoryTableCell>
+                      <span className={statusColor(sub)}>{formatStatus(sub)}</span>
+                    </DirectoryTableCell>
+                    <DirectoryTableCell>
+                      <WebhookActions
+                        subscription={sub}
+                        onDelete={() => setDeleteTarget(sub)}
+                        onEdit={() => handleEdit(sub)}
+                        onPing={() => handlePing(sub)}
+                        onToggle={() => handleToggle(sub)}
+                      />
+                    </DirectoryTableCell>
+                  </>
+                )}
+                rowKey={(sub: ModelsWebhookSubscription) => sub.subscription_id ?? 0}
+                rows={subscriptionsQuery.data ?? []}
+              />
+            )}
+          </SurfaceCard>
+        </section>
       </div>
 
       {formOpen && (

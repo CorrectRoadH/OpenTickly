@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"opentoggl/backend/apps/backend/internal/http/httperror"
+	"opentoggl/backend/apps/backend/internal/monitoring"
 
 	"github.com/labstack/echo/v5"
 )
@@ -48,7 +49,7 @@ func newHTTPErrorHandler(logger *slog.Logger) echo.HTTPErrorHandler {
 			correlation := requestCorrelationFromRequest(c.Request(), requestIDFromContext(c))
 			fields := []any{
 				"method", c.Request().Method,
-				"path", c.Request().URL.Path,
+				"path", monitoring.RedactRequestPath(c.Request().URL.Path),
 				"status", status,
 				"error", loggedError.Error(),
 			}

@@ -33,5 +33,19 @@
   "fieldEvents": "Event filters",
   "fieldEnabled": "Enabled",
   "fieldSecret": "Secret",
-  "loadingFilters": "Loading event filters..."
+  "loadingFilters": "Loading event filters...",
+  "icalTitle": "Calendar (iCal)",
+  "icalDescription": "Subscribe to your own time entries from the last 14 days in any calendar app. The feed is read-only, and calendar apps refresh it on their own schedule (Google Calendar can take 12 to 24 hours).",
+  "icalEnable": "Enable calendar feed",
+  "icalEnabled": "Calendar feed enabled",
+  "icalUrlLabel": "Calendar feed URL",
+  "icalCopy": "Copy URL",
+  "icalCopied": "Calendar URL copied",
+  "icalCopyFailed": "Could not copy the URL",
+  "icalPause": "Pause sync",
+  "icalPaused": "Calendar sync paused",
+  "icalReset": "Reset URL",
+  "icalResetTitle": "Reset calendar URL",
+  "icalResetConfirm": "The current URL will stop working. Calendars subscribed to it must be updated with the new URL.",
+  "icalResetDone": "Calendar URL reset"
 }
