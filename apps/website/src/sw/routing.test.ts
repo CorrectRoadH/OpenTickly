@@ -8,12 +8,17 @@ import {
 } from "./routing.ts";
 
 describe("isAppNavigationPath", () => {
-  it.each(["/", "/m/timer", "/login", "/workspaces/1/reports/summary", "/import", "/admin"])(
-    "serves the app shell for app route %s",
-    (path) => {
-      expect(isAppNavigationPath(path)).toBe(true);
-    },
-  );
+  it.each([
+    "/",
+    "/m/timer",
+    "/login",
+    "/workspaces/1/reports/summary",
+    "/import",
+    "/admin",
+    "/oauth/consent",
+  ])("serves the app shell for app route %s", (path) => {
+    expect(isAppNavigationPath(path)).toBe(true);
+  });
 
   it.each([
     "/api/v9/me",
@@ -28,6 +33,13 @@ describe("isAppNavigationPath", () => {
     "/files/avatars/1.png",
     "/healthz",
     "/readyz",
+    "/oauth/authorize",
+    "/oauth/token",
+    "/oauth/register",
+    "/oauth/revoke",
+    "/.well-known/oauth-authorization-server",
+    "/.well-known/oauth-protected-resource/mcp",
+    "/mcp",
   ])("lets server endpoint %s keep its own response", (path) => {
     expect(isAppNavigationPath(path)).toBe(false);
   });

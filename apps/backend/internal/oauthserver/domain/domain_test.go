@@ -140,12 +140,24 @@ func TestParseClientMetadataDocument(t *testing.T) {
 		"secret auth method":  `{"client_id":"` + id + `","client_name":"E","redirect_uris":["https://e.example.com/cb"],"token_endpoint_auth_method":"client_secret_basic"}`,
 		"client secret":       `{"client_id":"` + id + `","client_name":"E","redirect_uris":["https://e.example.com/cb"],"client_secret":"s"}`,
 		"implicit grant":      `{"client_id":"` + id + `","client_name":"E","redirect_uris":["https://e.example.com/cb"],"grant_types":["implicit"]}`,
+		"no code grant":       `{"client_id":"` + id + `","client_name":"E","redirect_uris":["https://e.example.com/cb"],"grant_types":["refresh_token","urn:ietf:params:oauth:grant-type:jwt-bearer"]}`,
 		"token response type": `{"client_id":"` + id + `","client_name":"E","redirect_uris":["https://e.example.com/cb"],"response_types":["token"]}`,
 		"not json":            `<html>`,
 	} {
 		if _, err := ParseClientMetadataDocument(id, []byte(document)); !errors.Is(err, ErrInvalidClientMetadata) {
 			t.Errorf("%s: err = %v", name, err)
 		}
+	}
+}
+
+// claude.ai's metadata document also declares the jwt-bearer grant. Grant
+// types the server does not support are ignored; the token endpoint never
+// issues them.
+func TestParseClientMetadataDocumentIgnoresUnsupportedGrantTypes(t *testing.T) {
+	const id = "https://claude.ai/oauth/mcp-oauth-client-metadata"
+	client, err := ParseClientMetadataDocument(id, []byte(`{"client_id":"`+id+`","client_name":"Claude","client_uri":"https://claude.ai","redirect_uris":["https://claude.ai/api/mcp/auth_callback"],"grant_types":["authorization_code","refresh_token","urn:ietf:params:oauth:grant-type:jwt-bearer"],"response_types":["code"],"token_endpoint_auth_method":"none"}`))
+	if err != nil || client.Name != "Claude" || client.Host() != "claude.ai" || len(client.RedirectURIs) != 1 {
+		t.Fatalf("client = %+v, err = %v", client, err)
 	}
 }
 
