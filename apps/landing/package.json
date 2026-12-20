@@ -19,7 +19,7 @@
     "@opentickly/web-ui": "workspace:*",
     "@react-router/node": "^8.5.5",
     "fumadocs-core": "16.20.6",
-    "fumadocs-mdx": "15.6.4",
+    "fumadocs-mdx": "15.6.6",
     "fumadocs-ui": "16.20.6",
     "isbot": "^5.2.6",
     "lucide-react": "catalog:",
