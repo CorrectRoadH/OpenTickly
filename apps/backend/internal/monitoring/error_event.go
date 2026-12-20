@@ -59,6 +59,7 @@ func (f credentialFilter) text(value string) string {
 	value = bearer.ReplaceAllString(value, "${1}"+filtered)
 	value = apiKey.ReplaceAllString(value, filtered)
 	value = jwt.ReplaceAllString(value, filtered)
+	value = RedactRequestPath(value)
 	if f.publicKey != nil {
 		value = f.publicKey.ReplaceAllString(value, filtered)
 	}

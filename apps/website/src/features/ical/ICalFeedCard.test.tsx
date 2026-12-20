@@ -12,6 +12,8 @@ vi.mock("../../shared/api/public/track/index.ts", async (original) => ({
   postWorkspaceIcalToggle: api.toggle,
 }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+const toastMock = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
+vi.mock("sonner", () => ({ toast: toastMock }));
 
 const feedPath = "/api/v9/ical/workspace_user/token-1";
 const writeText = vi.fn();
@@ -71,6 +73,16 @@ describe("ICalFeedCard", () => {
     fireEvent.click(screen.getByTestId("ical-feed-copy"));
 
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(expectedUrl));
+  });
+
+  it("reports a failure that is not an API error instead of swallowing it", async () => {
+    api.toggle.mockRejectedValue(new TypeError("Failed to fetch"));
+    renderCard();
+
+    fireEvent.click(await screen.findByTestId("ical-feed-enable"));
+
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalledWith("toast:unexpectedError"));
+    expect(toastMock.success).not.toHaveBeenCalled();
   });
 
   it("only resets the URL after the user confirms", async () => {

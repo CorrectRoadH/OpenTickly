@@ -34,7 +34,7 @@ One `VEVENT` per stopped time entry; running and deleted entries are skipped.
 
 ## Storage
 
-Table `membership_workspace_ical_feeds` (migration `00024`): one row per
+Table `membership_workspace_ical_feeds` (migration `00025`): one row per
 `(workspace_id, user_id)` with a unique 64-hex token and an `enabled` flag.
 Rows are removed with their workspace or user. The token is stored in plain
 text because the user must be able to copy the URL again, like Toggl.

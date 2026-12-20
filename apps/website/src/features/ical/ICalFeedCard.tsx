@@ -21,12 +21,6 @@ import {
 const inputClassName =
   "min-w-0 flex-1 rounded-[8px] border border-[var(--track-border)] bg-[var(--track-surface)] px-3 py-2 font-mono text-[13px] text-[var(--track-text)] focus:border-[var(--track-accent)] focus:outline-none";
 
-function toastApiError(error: unknown) {
-  if (error instanceof WebApiError) {
-    toast.error(error.userMessage);
-  }
-}
-
 /**
  * Per-user iCalendar feed of the user's own time entries in a workspace,
  * mirroring Toggl's "Calendar (iCal)" integration.
@@ -44,7 +38,7 @@ export function ICalFeedCard({ workspaceId }: { workspaceId: number }): ReactEle
       await toggleMutation.mutateAsync();
       toast.success(successMessage);
     } catch (error) {
-      toastApiError(error);
+      toast.error(error instanceof WebApiError ? error.userMessage : t("toast:unexpectedError"));
     }
   }
 
@@ -54,7 +48,7 @@ export function ICalFeedCard({ workspaceId }: { workspaceId: number }): ReactEle
       toast.success(t("icalResetDone"));
       setConfirmingReset(false);
     } catch (error) {
-      toastApiError(error);
+      toast.error(error instanceof WebApiError ? error.userMessage : t("toast:unexpectedError"));
     }
   }
 
@@ -81,7 +75,7 @@ export function ICalFeedCard({ workspaceId }: { workspaceId: number }): ReactEle
     <SurfaceCard data-testid="ical-feed-card">
       <div className="space-y-4 p-6">
         <div>
-          <h2 className="text-[14px] font-semibold text-white">{t("icalTitle")}</h2>
+          <h2 className="text-[14px] font-semibold text-[var(--track-text)]">{t("icalTitle")}</h2>
           <p className="mt-1 text-[12px] text-[var(--track-text-muted)]">{t("icalDescription")}</p>
         </div>
 

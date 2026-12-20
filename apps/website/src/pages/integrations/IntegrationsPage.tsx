@@ -75,9 +75,7 @@ export function IntegrationsPage(): ReactElement {
       }
       setFormOpen(false);
     } catch (error) {
-      if (error instanceof WebApiError) {
-        toast.error(error.userMessage);
-      }
+      toast.error(error instanceof WebApiError ? error.userMessage : t("toast:unexpectedError"));
     }
   }
 
@@ -88,9 +86,7 @@ export function IntegrationsPage(): ReactElement {
         enabled: !sub.enabled,
       });
     } catch (error) {
-      if (error instanceof WebApiError) {
-        toast.error(error.userMessage);
-      }
+      toast.error(error instanceof WebApiError ? error.userMessage : t("toast:unexpectedError"));
     }
   }
 
@@ -99,9 +95,7 @@ export function IntegrationsPage(): ReactElement {
       await pingMutation.mutateAsync(sub.subscription_id!);
       toast.success(t("pingSuccess"));
     } catch (error) {
-      if (error instanceof WebApiError) {
-        toast.error(error.userMessage);
-      }
+      toast.error(error instanceof WebApiError ? error.userMessage : t("toast:unexpectedError"));
     }
   }
 
@@ -112,9 +106,7 @@ export function IntegrationsPage(): ReactElement {
       toast.success(t("webhookDeleted"));
       setDeleteTarget(null);
     } catch (error) {
-      if (error instanceof WebApiError) {
-        toast.error(error.userMessage);
-      }
+      toast.error(error instanceof WebApiError ? error.userMessage : t("toast:unexpectedError"));
     }
   }
 
@@ -148,7 +140,7 @@ export function IntegrationsPage(): ReactElement {
         <ICalFeedCard workspaceId={workspaceId} />
         <section className="space-y-3" data-testid="webhooks-section">
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-[14px] font-semibold text-white">{t("webhooks")}</h2>
+            <h2 className="text-[14px] font-semibold text-[var(--track-text)]">{t("webhooks")}</h2>
             <AppButton onClick={handleCreate} size="sm">
               {t("createWebhook")}
             </AppButton>
