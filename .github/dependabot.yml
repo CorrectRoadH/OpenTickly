@@ -34,6 +34,14 @@ updates:
       - dependency-name: "vite-plus"
       - dependency-name: "@voidzero-dev/vite-plus-core"
       - dependency-name: "@voidzero-dev/vite-plus-test"
+      # Fumadocs 17 / fumadocs-mdx 16 removes the postinstall CLI and replaces
+      # collections/* with the Macro API + Base UI; migrate intentionally.
+      - dependency-name: "fumadocs-core"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "fumadocs-ui"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "fumadocs-mdx"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-development:
         dependency-type: "development"
