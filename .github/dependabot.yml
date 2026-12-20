@@ -34,6 +34,9 @@ updates:
       - dependency-name: "vite-plus"
       - dependency-name: "@voidzero-dev/vite-plus-core"
       - dependency-name: "@voidzero-dev/vite-plus-test"
+      # Vitest 5.1.2 (bundled in vite-plus 1.7.0) fails to read jsdom >= 31.3.0
+      # Blobs; bump jsdom together with vite-plus.
+      - dependency-name: "jsdom"
       # Fumadocs 17 / fumadocs-mdx 16 removes the postinstall CLI and replaces
       # collections/* with the Macro API + Base UI; migrate intentionally.
       - dependency-name: "fumadocs-core"

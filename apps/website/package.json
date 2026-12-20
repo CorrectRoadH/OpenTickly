@@ -57,7 +57,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "babel-plugin-react-compiler": "catalog:",
-    "jsdom": "^31.3.0",
+    "jsdom": "31.0.1",
     "otpauth": "catalog:",
     "react-grab": "catalog:",
     "tailwindcss": "^4.3.5",
