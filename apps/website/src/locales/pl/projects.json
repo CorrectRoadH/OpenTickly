@@ -155,5 +155,15 @@
   "projectIdLabel": "Projekt {{projectId}}",
   "noMembersAssignedShort": "Brak przypisanych członków",
   "projectNameAlreadyExists": "Nazwa projektu już istnieje",
-  "createFirstProjectHint": "Utwórz swój pierwszy projekt, aby zacząć organizować wpisy czasu."
+  "createFirstProjectHint": "Utwórz swój pierwszy projekt, aby zacząć organizować wpisy czasu.",
+  "editRateFor": "Edytuj stawkę dla {{name}}",
+  "editCostFor": "Edytuj koszt dla {{name}}",
+  "rateChangeMode": "Zastosuj zmianę stawki",
+  "rateChangeOverrideAll": "Wszystkie wpisy",
+  "rateChangeOverrideCurrent": "Bieżące i przyszłe",
+  "rateChangeStartToday": "Od dzisiaj",
+  "rateMustBePositive": "Wprowadź stawkę większą niż 0.",
+  "memberRateUpdated": "Zaktualizowano stawkę dla {{name}}",
+  "memberCostUpdated": "Zaktualizowano koszt dla {{name}}",
+  "memberRateUpdateFailed": "Nie udało się zaktualizować stawki członka."
 }

@@ -109,7 +109,6 @@
   "role": "Rol",
   "totalHours": "Horas totales",
   "billableHours": "Horas facturables",
-  "editProject": "Editar proyecto",
   "addMember": "Agregar miembro",
   "viewInReports": "Ver en informes",
   "teamUpdated": "Acceso de equipo actualizado para {{name}}",
@@ -155,5 +154,15 @@
   "memberUserId": "Miembro {{userId}}",
   "projectIdLabel": "Proyecto {{projectId}}",
   "noMembersAssignedShort": "Sin miembros asignados",
-  "projectNameAlreadyExists": "El nombre del proyecto ya existe"
+  "projectNameAlreadyExists": "El nombre del proyecto ya existe",
+  "editRateFor": "Editar tarifa de {{name}}",
+  "editCostFor": "Editar coste de {{name}}",
+  "rateChangeMode": "Aplicar cambio de tarifa",
+  "rateChangeOverrideAll": "Todas las entradas",
+  "rateChangeOverrideCurrent": "Actuales y futuras",
+  "rateChangeStartToday": "Desde hoy",
+  "rateMustBePositive": "Introduce una tarifa mayor que 0.",
+  "memberRateUpdated": "Tarifa actualizada para {{name}}",
+  "memberCostUpdated": "Coste actualizado para {{name}}",
+  "memberRateUpdateFailed": "No se pudo actualizar la tarifa del miembro."
 }

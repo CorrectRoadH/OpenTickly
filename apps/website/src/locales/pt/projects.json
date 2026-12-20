@@ -155,5 +155,15 @@
   "projectIdLabel": "Projeto {{projectId}}",
   "noMembersAssignedShort": "Nenhum membro atribuído",
   "projectNameAlreadyExists": "Nome do projeto já existe",
-  "createFirstProjectHint": "Crie seu primeiro projeto para começar a organizar seus registros de tempo."
+  "createFirstProjectHint": "Crie seu primeiro projeto para começar a organizar seus registros de tempo.",
+  "editRateFor": "Editar taxa de {{name}}",
+  "editCostFor": "Editar custo de {{name}}",
+  "rateChangeMode": "Aplicar alteração de taxa",
+  "rateChangeOverrideAll": "Todas as entradas",
+  "rateChangeOverrideCurrent": "Atuais e futuras",
+  "rateChangeStartToday": "A partir de hoje",
+  "rateMustBePositive": "Insira uma taxa maior que 0.",
+  "memberRateUpdated": "Taxa atualizada para {{name}}",
+  "memberCostUpdated": "Custo atualizado para {{name}}",
+  "memberRateUpdateFailed": "Não foi possível atualizar a taxa do membro."
 }

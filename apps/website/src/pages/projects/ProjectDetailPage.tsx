@@ -18,6 +18,7 @@ import { useUserPreferences } from "../../shared/query/useUserPreferences.ts";
 import { formatClockDuration } from "../../features/tracking/overview-data.ts";
 import { useSession } from "../../shared/session/session-context.tsx";
 import { ProjectDetailLayout } from "./ProjectDetailLayout.tsx";
+import { ProjectTeamMemberRow } from "./ProjectTeamMemberRow.tsx";
 
 type ProjectDetailPageProps = {
   projectId: number;
@@ -38,6 +39,7 @@ export function ProjectDetailPage({
   const project = projectQuery.data;
   const members = normalizeProjectMembers(membersQuery.data);
   const workspaceMembers = workspaceMembersQuery.data?.members ?? [];
+  const canEditRates = session.currentWorkspace?.isAdmin === true;
   const totalSeconds = project?.actual_seconds ?? 0;
   const billableSeconds = project?.billable ? totalSeconds : 0;
 
@@ -66,7 +68,7 @@ export function ProjectDetailPage({
                 </p>
               </div>
 
-              <div className="grid grid-cols-[minmax(220px,1.7fr)_112px_112px_160px] border-t border-[var(--track-border)] px-4 text-[11px] uppercase tracking-[0.04em] text-[var(--track-text-muted)]">
+              <div className="grid grid-cols-[minmax(220px,1.7fr)_150px_150px_160px] border-t border-[var(--track-border)] px-4 text-[11px] uppercase tracking-[0.04em] text-[var(--track-text-muted)]">
                 <HeaderCell label={t("allMembersTeams")} />
                 <HeaderCell label={t("rate")} />
                 <HeaderCell label={t("cost")} />
@@ -86,29 +88,15 @@ export function ProjectDetailPage({
                     );
 
                     return (
-                      <li
-                        className="grid grid-cols-[minmax(220px,1.7fr)_112px_112px_160px] items-center border-t border-[var(--track-border)] px-4"
+                      <ProjectTeamMemberRow
+                        canEditRates={canEditRates}
+                        displayName={display.name}
+                        initials={display.initials}
                         key={`${member.project_id}-${member.user_id}`}
-                      >
-                        <div className="flex min-h-[66px] items-center gap-3">
-                          <Avatar initials={display.initials} />
-                          <span className="truncate text-[14px] font-medium text-white">
-                            {display.name}
-                          </span>
-                        </div>
-                        <ValueCell value={member.rate == null ? "-" : formatMoney(member.rate)} />
-                        <ValueCell
-                          value={member.labor_cost == null ? "-" : formatMoney(member.labor_cost)}
-                        />
-                        <div className="py-4">
-                          <p className="text-[14px] font-medium text-white">
-                            {member.manager ? t("manager") : t("member")}
-                          </p>
-                          <p className="text-[12px] text-[var(--track-text-muted)]">
-                            {member.manager ? t("viewsAllEntries") : t("canViewAssignedWork")}
-                          </p>
-                        </div>
-                      </li>
+                        member={member}
+                        projectId={projectId}
+                        workspaceId={workspaceId}
+                      />
                     );
                   })}
                   {!membersQuery.isPending && members.length === 0 ? (
@@ -174,10 +162,6 @@ function HeaderCell({ children, label }: { children?: ReactElement; label: strin
       {children}
     </div>
   );
-}
-
-function ValueCell({ value }: { value: string }): ReactElement {
-  return <div className="py-4 text-[14px] text-[var(--track-text-muted)]">{value}</div>;
 }
 
 function StatBlock({ label, value }: { label: string; value: string }): ReactElement {
@@ -284,18 +268,6 @@ function ProjectDonut({
       </div>
     </div>
   );
-}
-
-function Avatar({ initials }: { initials: string }): ReactElement {
-  return (
-    <div className="flex size-7 items-center justify-center rounded-full bg-[var(--track-overlay-border)] text-[11px] font-semibold text-white">
-      {initials}
-    </div>
-  );
-}
-
-function formatMoney(value: number): string {
-  return `$${value.toFixed(2)}`;
 }
 
 function normalizeProjectMembers(data: unknown): ModelsProjectUser[] {

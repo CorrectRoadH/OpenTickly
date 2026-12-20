@@ -154,5 +154,15 @@
   "memberUserId": "멤버 {{userId}}",
   "projectIdLabel": "프로젝트 {{projectId}}",
   "noMembersAssignedShort": "할당된 멤버 없음",
-  "projectNameAlreadyExists": "프로젝트 이름이 이미 존재합니다"
+  "projectNameAlreadyExists": "프로젝트 이름이 이미 존재합니다",
+  "editRateFor": "{{name}} 요율 편집",
+  "editCostFor": "{{name}} 비용 편집",
+  "rateChangeMode": "요율 변경 적용",
+  "rateChangeOverrideAll": "모든 항목",
+  "rateChangeOverrideCurrent": "현재 및 이후",
+  "rateChangeStartToday": "오늘부터",
+  "rateMustBePositive": "0보다 큰 값을 입력하세요.",
+  "memberRateUpdated": "{{name}}의 요율을 업데이트했습니다",
+  "memberCostUpdated": "{{name}}의 비용을 업데이트했습니다",
+  "memberRateUpdateFailed": "멤버 요율을 업데이트할 수 없습니다."
 }

@@ -154,5 +154,15 @@
   "memberUserId": "メンバー{{userId}}",
   "projectIdLabel": "プロジェクト{{projectId}}",
   "noMembersAssignedShort": "メンバーが割り当てられていません",
-  "projectNameAlreadyExists": "プロジェクト名はすでに存在します"
+  "projectNameAlreadyExists": "プロジェクト名はすでに存在します",
+  "editRateFor": "{{name}}のレートを編集",
+  "editCostFor": "{{name}}のコストを編集",
+  "rateChangeMode": "レート変更の適用範囲",
+  "rateChangeOverrideAll": "すべてのエントリ",
+  "rateChangeOverrideCurrent": "現在と今後",
+  "rateChangeStartToday": "本日から",
+  "rateMustBePositive": "0より大きい数値を入力してください。",
+  "memberRateUpdated": "{{name}}のレートを更新しました",
+  "memberCostUpdated": "{{name}}のコストを更新しました",
+  "memberRateUpdateFailed": "メンバーのレートを更新できませんでした。"
 }

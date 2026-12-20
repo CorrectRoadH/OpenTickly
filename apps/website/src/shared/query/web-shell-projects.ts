@@ -19,6 +19,7 @@ import {
   postWorkspaceProjectCreate,
   postWorkspaceProjectUsers,
   putWorkspaceProject,
+  putWorkspaceProjectUsers,
 } from "../api/public/track/index.ts";
 
 import {
@@ -304,11 +305,19 @@ export function useAddProjectMemberMutation(workspaceId: number) {
   return useMutation({
     mutationFn: ({
       isManager = false,
+      laborCost,
+      laborCostChangeMode,
       projectId,
+      rate,
+      rateChangeMode,
       userId,
     }: {
       isManager?: boolean;
+      laborCost?: number;
+      laborCostChangeMode?: "override-all" | "override-current" | "start-today";
       projectId: number;
+      rate?: number;
+      rateChangeMode?: "override-all" | "override-current" | "start-today";
       userId: number;
     }) =>
       unwrapWebApiResult(
@@ -317,6 +326,12 @@ export function useAddProjectMemberMutation(workspaceId: number) {
             manager: isManager,
             project_id: projectId,
             user_id: userId,
+            ...(rate !== undefined ? { rate } : {}),
+            ...(rateChangeMode !== undefined ? { rate_change_mode: rateChangeMode } : {}),
+            ...(laborCost !== undefined ? { labor_cost: laborCost } : {}),
+            ...(laborCostChangeMode !== undefined
+              ? { labor_cost_change_mode: laborCostChangeMode }
+              : {}),
           },
           path: {
             workspace_id: workspaceId,
@@ -332,6 +347,58 @@ export function useAddProjectMemberMutation(workspaceId: number) {
       });
       await queryClient.invalidateQueries({
         queryKey: ["projects", workspaceId],
+      });
+    },
+  });
+}
+
+export type ProjectUserRateChangeMode = "override-all" | "override-current" | "start-today";
+
+export type UpdateProjectMemberVariables = {
+  laborCost?: number;
+  laborCostChangeMode?: ProjectUserRateChangeMode;
+  manager?: boolean;
+  projectId: number;
+  projectUserId: number;
+  rate?: number;
+  rateChangeMode?: ProjectUserRateChangeMode;
+};
+
+export function useUpdateProjectMemberMutation(workspaceId: number) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      laborCost,
+      laborCostChangeMode,
+      manager,
+      projectUserId,
+      rate,
+      rateChangeMode,
+    }: UpdateProjectMemberVariables) =>
+      unwrapWebApiResult(
+        putWorkspaceProjectUsers({
+          body: {
+            ...(manager !== undefined ? { manager } : {}),
+            ...(rate !== undefined ? { rate } : {}),
+            ...(rateChangeMode !== undefined ? { rate_change_mode: rateChangeMode } : {}),
+            ...(laborCost !== undefined ? { labor_cost: laborCost } : {}),
+            ...(laborCostChangeMode !== undefined
+              ? { labor_cost_change_mode: laborCostChangeMode }
+              : {}),
+          },
+          path: {
+            project_user_id: projectUserId,
+            workspace_id: workspaceId,
+          },
+        }),
+      ),
+    onSuccess: async (_, variables) => {
+      await queryClient.invalidateQueries({
+        queryKey: ["project-members", workspaceId, variables.projectId],
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["project-users-all", workspaceId],
       });
     },
   });

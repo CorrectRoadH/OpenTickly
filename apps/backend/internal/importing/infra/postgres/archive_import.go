@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	catalogapplication "opentoggl/backend/apps/backend/internal/catalog/application"
 	importingapplication "opentoggl/backend/apps/backend/internal/importing/application"
 
 	"github.com/jackc/pgx/v5"
@@ -145,6 +146,58 @@ func (importer *archiveImporter) importProjectUsers(ctx context.Context) error {
 		`, projectID, userID, role); err != nil {
 			return fmt.Errorf("import project user project=%d user=%d: %w", projectUser.ProjectID, projectUser.UserID, err)
 		}
+		if err := importer.upsertProjectUserRate(ctx, projectID, userID, catalogapplication.RateTypeBillable, projectUser.Rate); err != nil {
+			return fmt.Errorf("import project user rate project=%d user=%d: %w", projectUser.ProjectID, projectUser.UserID, err)
+		}
+		if err := importer.upsertProjectUserRate(ctx, projectID, userID, catalogapplication.RateTypeLaborCost, projectUser.LaborCost); err != nil {
+			return fmt.Errorf("import project user labor cost project=%d user=%d: %w", projectUser.ProjectID, projectUser.UserID, err)
+		}
+	}
+	return nil
+}
+
+func (importer *archiveImporter) upsertProjectUserRate(
+	ctx context.Context,
+	projectID int64,
+	userID int64,
+	rateType catalogapplication.RateType,
+	amount *float64,
+) error {
+	if amount == nil || *amount <= 0 {
+		return nil
+	}
+	levelID := catalogapplication.EncodeProjectUserID(projectID, userID)
+	var current float64
+	err := importer.tx.QueryRow(ctx, `
+		select amount
+		from catalog_rates
+		where workspace_id = $1 and level = 'project_user' and level_id = $2
+			and type = $3 and end_at is null
+		order by start_at desc, id desc
+		limit 1
+	`, importer.workspaceID, levelID, rateType).Scan(&current)
+	if err == nil && current == *amount {
+		return nil
+	}
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("lookup %s: %w", rateType, err)
+	}
+	if _, err := importer.tx.Exec(ctx, `
+		update catalog_rates
+		set end_at = now(), updated_at = now()
+		where workspace_id = $1 and level = 'project_user' and level_id = $2
+			and type = $3 and end_at is null
+	`, importer.workspaceID, levelID, rateType); err != nil {
+		return fmt.Errorf("close %s: %w", rateType, err)
+	}
+	if _, err := importer.tx.Exec(ctx, `
+		insert into catalog_rates (
+			workspace_id, type, level, level_id, amount,
+			start_at, end_at, rate_change_mode, project_user_id
+		)
+		values ($1, $2, 'project_user', $3, $4, now(), null, 'override-all', $3)
+	`, importer.workspaceID, rateType, levelID, *amount); err != nil {
+		return fmt.Errorf("insert %s: %w", rateType, err)
 	}
 	return nil
 }

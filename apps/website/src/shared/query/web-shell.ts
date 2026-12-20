@@ -145,7 +145,10 @@ export {
   useProjectMembersQuery,
   useWorkspaceUsersQuery,
   useAddProjectMemberMutation,
+  useUpdateProjectMemberMutation,
   useDeleteProjectMutation,
+  type ProjectUserRateChangeMode,
+  type UpdateProjectMemberVariables,
 } from "./web-shell-projects.ts";
 
 export {

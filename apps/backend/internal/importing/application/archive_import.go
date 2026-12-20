@@ -92,6 +92,7 @@ type ImportedWorkspaceUsers struct {
 
 type ImportedProjectUser struct {
 	ID          int64    `json:"id"`
+	LaborCost   *float64 `json:"labor_cost"`
 	Manager     bool     `json:"manager"`
 	ProjectID   int64    `json:"project_id"`
 	Rate        *float64 `json:"rate"`

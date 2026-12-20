@@ -109,7 +109,6 @@
   "role": "角色",
   "totalHours": "总小时数",
   "billableHours": "可计费小时数",
-  "editProject": "编辑项目",
   "addMember": "添加成员",
   "viewInReports": "在报告中查看",
   "teamUpdated": "已更新 {{name}} 的团队访问权限",
@@ -155,5 +154,15 @@
   "memberUserId": "成员 {{userId}}",
   "projectIdLabel": "项目 {{projectId}}",
   "noMembersAssignedShort": "暂无分配成员",
-  "projectNameAlreadyExists": "项目名称已存在"
+  "projectNameAlreadyExists": "项目名称已存在",
+  "editRateFor": "编辑 {{name}} 的费率",
+  "editCostFor": "编辑 {{name}} 的成本",
+  "rateChangeMode": "应用费率变更",
+  "rateChangeOverrideAll": "所有记录",
+  "rateChangeOverrideCurrent": "当前及未来",
+  "rateChangeStartToday": "从今天开始",
+  "rateMustBePositive": "请输入大于 0 的数值。",
+  "memberRateUpdated": "已更新 {{name}} 的费率",
+  "memberCostUpdated": "已更新 {{name}} 的成本",
+  "memberRateUpdateFailed": "更新成员费率失败。"
 }

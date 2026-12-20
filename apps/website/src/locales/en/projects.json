@@ -28,7 +28,7 @@
   "pinnedCount": "Pinned: {{count}}",
   "itemsSelected": "{{count}} items selected",
   "edit": "Edit",
-  "editProject": "Edit Project",
+  "editProject": "Edit project",
   "archive": "Archive",
   "delete": "Delete",
   "pin": "Pin",
@@ -109,7 +109,6 @@
   "role": "Role",
   "totalHours": "Total hours",
   "billableHours": "Billable hours",
-  "editProject": "Edit project",
   "addMember": "Add member",
   "viewInReports": "View in reports",
   "teamUpdated": "Updated team access for {{name}}",
@@ -156,5 +155,15 @@
   "projectIdLabel": "Project {{projectId}}",
   "noMembersAssignedShort": "No members assigned",
   "projectNameAlreadyExists": "Project name already exists",
-  "createFirstProjectHint": "Create your first project to start organizing your time entries."
+  "createFirstProjectHint": "Create your first project to start organizing your time entries.",
+  "editRateFor": "Edit rate for {{name}}",
+  "editCostFor": "Edit cost for {{name}}",
+  "rateChangeMode": "Apply rate change",
+  "rateChangeOverrideAll": "All entries",
+  "rateChangeOverrideCurrent": "Current & future",
+  "rateChangeStartToday": "From today",
+  "rateMustBePositive": "Enter a rate greater than 0.",
+  "memberRateUpdated": "Updated rate for {{name}}",
+  "memberCostUpdated": "Updated cost for {{name}}",
+  "memberRateUpdateFailed": "Could not update member rate."
 }
