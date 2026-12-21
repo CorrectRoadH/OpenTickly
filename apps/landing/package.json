@@ -19,7 +19,7 @@
     "@opentickly/web-ui": "workspace:*",
     "@react-router/node": "^8.5.5",
     "fumadocs-core": "16.20.6",
-    "fumadocs-mdx": "15.6.4",
+    "fumadocs-mdx": "15.6.6",
     "fumadocs-ui": "16.20.6",
     "isbot": "^5.2.6",
     "lucide-react": "catalog:",
@@ -30,7 +30,7 @@
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
-    "@react-router/dev": "^8.5.4",
+    "@react-router/dev": "^8.5.5",
     "@tailwindcss/vite": "^4.3.5",
     "@types/mdx": "^2.0.14",
     "@types/node": "catalog:",
