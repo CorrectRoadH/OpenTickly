@@ -10,9 +10,11 @@ import type {
   TwoFactorChallenge,
 } from "../../shared/api/web/index.ts";
 import { WebApiError } from "../../shared/api/web-client.ts";
+import { isWebAuthnCancelledError, isWebAuthnSupported } from "../../shared/lib/webauthn.ts";
 import { resolveHomePath } from "../../shared/lib/workspace-routing.ts";
 import {
   useLoginMutation,
+  usePasskeyLoginMutation,
   useRegisterMutation,
   useSsoProvidersQuery,
 } from "../../shared/query/web-shell.ts";
@@ -50,8 +52,11 @@ export function AuthFeature({ mode, redirectTo }: AuthFeatureProps): ReactElemen
   const [challenge, setChallenge] = useState<TwoFactorChallenge | null>(null);
   const [expired, setExpired] = useState(false);
   const loginMutation = useLoginMutation();
+  const passkeyLoginMutation = usePasskeyLoginMutation();
   const registerMutation = useRegisterMutation();
   const providersQuery = useSsoProvidersQuery();
+  const passkeysEnabled =
+    mode === "login" && providersQuery.data?.passkeys?.enabled === true && isWebAuthnSupported();
   const oidcProvider: OidcProviderButton | null =
     mode === "login" && providersQuery.data?.oidc.enabled
       ? {
@@ -83,6 +88,19 @@ export function AuthFeature({ mode, redirectTo }: AuthFeatureProps): ReactElemen
       return;
     }
     void navigate({ to: resolveHomePath() });
+  }
+
+  async function handlePasskeyLogin() {
+    setExpired(false);
+    try {
+      await passkeyLoginMutation.mutateAsync();
+      navigateAfterLogin();
+    } catch (error) {
+      if (isWebAuthnCancelledError(error)) {
+        return;
+      }
+      toast.error(resolveAuthErrorMessage(error, t));
+    }
   }
 
   async function handleSubmit(payload: LoginRequestDto | RegisterRequestDto) {
@@ -140,10 +158,13 @@ export function AuthFeature({ mode, redirectTo }: AuthFeatureProps): ReactElemen
         </AppInlineNotice>
       )}
       <AuthForm
+        isPasskeyPending={passkeyLoginMutation.isPending}
         isSubmitting={loginMutation.isPending || registerMutation.isPending}
         mode={mode}
         oidcProvider={oidcProvider}
+        onPasskeyLogin={handlePasskeyLogin}
         onSubmit={handleSubmit}
+        passkeysEnabled={passkeysEnabled}
         redirectTo={redirectTo}
       />
     </>

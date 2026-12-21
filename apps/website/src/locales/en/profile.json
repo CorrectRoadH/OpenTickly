@@ -157,5 +157,33 @@
     "revokeFailed": "Could not revoke this app. Try again.",
     "unverified": "Unverified app (dynamically registered)",
     "revokeConfirmBodyUnverified": "{{client}}, an unverified app, will lose access right away and will need your approval again to reconnect."
+  },
+  "passkeys": {
+    "title": "Passkeys",
+    "description": "Sign in without a password using your device biometrics, security key, or password manager.",
+    "loading": "Loading passkeys…",
+    "loadFailed": "Could not load passkeys. Try again later.",
+    "unavailable": "Your administrator must configure an HTTPS Site URL (or localhost for local development) to enable passkeys.",
+    "unsupportedBrowser": "This browser does not support WebAuthn passkeys.",
+    "empty": "No passkeys registered yet.",
+    "add": "Add passkey",
+    "adding": "Waiting for authenticator…",
+    "register": "Register passkey",
+    "nameLabel": "Passkey name",
+    "namePlaceholder": "e.g. MacBook Touch ID",
+    "added": "Passkey added.",
+    "renamed": "Passkey renamed.",
+    "deleted": "Passkey deleted.",
+    "cancelled": "Passkey registration was cancelled.",
+    "actionFailed": "Could not complete the request. Try again.",
+    "synced": "Synced",
+    "createdAt": "Added {{date}}",
+    "lastUsedAt": "Last used {{date}}",
+    "neverUsed": "Not used yet",
+    "rename": "Rename",
+    "save": "Save",
+    "delete": "Remove",
+    "confirmDelete": "Confirm remove",
+    "cancel": "Cancel"
   }
 }

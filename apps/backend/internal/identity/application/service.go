@@ -58,6 +58,8 @@ type Config struct {
 	SSO                  SSORepository
 	TwoFactor            TwoFactorRepository
 	TOTPBox              *domain.TOTPSecretBox
+	Passkeys             PasskeyRepository
+	SiteURL              SiteURLReader
 	OAuthGrants          OAuthGrantRevoker
 	OIDC                 OIDCRepository
 }
@@ -232,6 +234,8 @@ type Service struct {
 	sso                  SSORepository
 	twoFactor            TwoFactorRepository
 	totpBox              *domain.TOTPSecretBox
+	passkeys             PasskeyRepository
+	siteURL              SiteURLReader
 	oauthGrants          OAuthGrantRevoker
 	oidc                 OIDCRepository
 }
@@ -265,6 +269,8 @@ func NewService(cfg Config) *Service {
 		sso:                  cfg.SSO,
 		twoFactor:            cfg.TwoFactor,
 		totpBox:              cfg.TOTPBox,
+		passkeys:             cfg.Passkeys,
+		siteURL:              cfg.SiteURL,
 		oauthGrants:          cfg.OAuthGrants,
 		oidc:                 cfg.OIDC,
 	}
@@ -856,6 +862,15 @@ func (service *Service) ResetPassword(ctx context.Context, token string, newPass
 	if service.twoFactor != nil {
 		if err := service.twoFactor.DeleteChallengesByUserID(ctx, user.ID()); err != nil {
 			service.logger.ErrorContext(ctx, "failed to revoke two-factor challenges after password reset",
+				"user_id", user.ID(),
+				"error", err.Error(),
+			)
+			return err
+		}
+	}
+	if service.passkeys != nil {
+		if err := service.passkeys.DeleteChallengesByUserID(ctx, user.ID()); err != nil {
+			service.logger.ErrorContext(ctx, "failed to revoke passkey challenges after password reset",
 				"user_id", user.ID(),
 				"error", err.Error(),
 			)

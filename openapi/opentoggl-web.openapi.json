@@ -117,6 +117,405 @@
         }
       }
     },
+    "/web/v1/auth/passkey/begin": {
+      "post": {
+        "summary": "Begin discoverable passkey login",
+        "operationId": "begin-web-passkey-login",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "WebAuthn assertion options and challenge token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyBeginResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Passkeys unavailable (passkeys_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/v1/auth/passkey/finish": {
+      "post": {
+        "summary": "Complete discoverable passkey login",
+        "operationId": "finish-web-passkey-login",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyLoginFinishRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authenticated session bootstrap",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionBootstrap"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid passkey, expired challenge, or cloned authenticator",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Passkeys unavailable (passkeys_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/v1/me/passkeys": {
+      "get": {
+        "summary": "List registered passkeys for the current account",
+        "operationId": "list-web-passkeys",
+        "responses": {
+          "200": {
+            "description": "Passkey availability and registered credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authenticated session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/v1/me/passkeys/register/begin": {
+      "post": {
+        "summary": "Begin registering a new passkey",
+        "operationId": "begin-web-passkey-registration",
+        "responses": {
+          "200": {
+            "description": "WebAuthn creation options and challenge token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyBeginResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authenticated session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Passkey limit reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Passkeys unavailable (passkeys_unavailable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/v1/me/passkeys/register/finish": {
+      "post": {
+        "summary": "Complete passkey registration",
+        "operationId": "finish-web-passkey-registration",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyRegisterFinishRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Registered passkey summary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeySummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid passkey attestation or name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authenticated session required or challenge expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Passkey already registered or limit reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Passkeys unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/v1/me/passkeys/{passkey_id}": {
+      "patch": {
+        "summary": "Rename a registered passkey",
+        "operationId": "rename-web-passkey",
+        "parameters": [
+          {
+            "name": "passkey_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasskeyRenameRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated passkey summary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeySummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid passkey name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authenticated session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Passkey not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a registered passkey",
+        "operationId": "delete-web-passkey",
+        "parameters": [
+          {
+            "name": "passkey_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Passkey deleted"
+          },
+          "401": {
+            "description": "Authenticated session required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Passkey not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasskeyError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/v1/me/two-factor": {
       "get": {
         "summary": "Read account two-factor status",
@@ -3464,12 +3863,161 @@
           }
         }
       },
+      "PasskeyError": {
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "PasskeysProvider": {
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PasskeySummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "created_at",
+          "backup_eligible",
+          "backup_state",
+          "transports"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_used_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "backup_eligible": {
+            "type": "boolean"
+          },
+          "backup_state": {
+            "type": "boolean"
+          },
+          "transports": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PasskeyListResponse": {
+        "type": "object",
+        "required": [
+          "available",
+          "passkeys"
+        ],
+        "properties": {
+          "available": {
+            "type": "boolean"
+          },
+          "passkeys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PasskeySummary"
+            }
+          }
+        }
+      },
+      "PasskeyBeginResponse": {
+        "type": "object",
+        "required": [
+          "challenge_token",
+          "options"
+        ],
+        "properties": {
+          "challenge_token": {
+            "type": "string"
+          },
+          "options": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "PasskeyRegisterFinishRequest": {
+        "type": "object",
+        "required": [
+          "challenge_token",
+          "credential"
+        ],
+        "properties": {
+          "challenge_token": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "credential": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "PasskeyLoginFinishRequest": {
+        "type": "object",
+        "required": [
+          "challenge_token",
+          "credential"
+        ],
+        "properties": {
+          "challenge_token": {
+            "type": "string"
+          },
+          "credential": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "PasskeyRenameRequest": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
       "SsoProviders": {
         "type": "object",
         "description": "Public, pre-session view of instance single sign-on. Only what the login page needs to render a button; never credentials.",
         "properties": {
           "oidc": {
             "$ref": "#/components/schemas/InstanceOidcProvider"
+          },
+          "passkeys": {
+            "$ref": "#/components/schemas/PasskeysProvider"
           }
         },
         "required": [

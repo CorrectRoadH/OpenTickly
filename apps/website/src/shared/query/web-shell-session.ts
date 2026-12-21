@@ -17,7 +17,9 @@ import type {
 } from "../api/web/index.ts";
 import { unwrapWebApiResult } from "../api/web-client.ts";
 import {
+  beginWebPasskeyLogin,
   completeOnboarding,
+  finishWebPasskeyLogin,
   getOnboarding,
   getWebSession,
   getSsoProviders,
@@ -37,6 +39,7 @@ import {
 } from "../api/web/index.ts";
 
 import { announceSignOut } from "../pwa/sw-client.ts";
+import { getPasskeyAssertion } from "../lib/webauthn.ts";
 import { sessionQueryKey } from "./web-shell.ts";
 
 export function useSessionBootstrapQuery() {
@@ -67,6 +70,27 @@ export function useLoginTwoFactorMutation() {
     gcTime: 0,
     mutationFn: (body: TwoFactorLoginRequest) =>
       unwrapWebApiResult(loginWebUserTwoFactor({ body })),
+    onSuccess: (data) => queryClient.setQueryData(sessionQueryKey, data),
+  });
+}
+
+export function usePasskeyLoginMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    gcTime: 0,
+    mutationFn: async () => {
+      const begin = await unwrapWebApiResult(beginWebPasskeyLogin());
+      const credential = await getPasskeyAssertion(begin.options);
+      return unwrapWebApiResult(
+        finishWebPasskeyLogin({
+          body: {
+            challenge_token: begin.challenge_token,
+            credential,
+          },
+        }),
+      );
+    },
     onSuccess: (data) => queryClient.setQueryData(sessionQueryKey, data),
   });
 }

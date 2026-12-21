@@ -88,6 +88,7 @@ export {
   useSessionBootstrapQuery,
   useLoginMutation,
   useLoginTwoFactorMutation,
+  usePasskeyLoginMutation,
   useRegisterMutation,
   useVerifyEmailMutation,
   useRequestPasswordResetMutation,

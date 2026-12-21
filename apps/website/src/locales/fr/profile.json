@@ -131,5 +131,33 @@
     "remaining_one": "{{count}} code de récupération restant",
     "remaining_many": "{{count}} codes de récupération restants",
     "remaining_other": "{{count}} codes de récupération restants"
+  },
+  "passkeys": {
+    "title": "Clés d’accès (Passkeys)",
+    "description": "Connectez-vous sans mot de passe avec la biométrie de votre appareil, une clé de sécurité ou un gestionnaire de mots de passe.",
+    "loading": "Chargement des clés d’accès…",
+    "loadFailed": "Impossible de charger les clés d’accès. Réessayez plus tard.",
+    "unavailable": "Votre administrateur doit configurer une URL de site HTTPS pour activer les clés d’accès.",
+    "unsupportedBrowser": "Ce navigateur ne prend pas en charge les clés d’accès WebAuthn.",
+    "empty": "Aucune clé d’accès enregistrée.",
+    "add": "Ajouter une clé d’accès",
+    "adding": "En attente de l’authentificateur…",
+    "register": "Enregistrer la clé d’accès",
+    "nameLabel": "Nom de la clé d’accès",
+    "namePlaceholder": "ex. MacBook Touch ID",
+    "added": "Clé d’accès ajoutée.",
+    "renamed": "Clé d’accès renommée.",
+    "deleted": "Clé d’accès supprimée.",
+    "cancelled": "L’enregistrement de la clé d’accès a été annulé.",
+    "actionFailed": "Impossible de terminer la requête. Réessayez.",
+    "synced": "Synchronisée",
+    "createdAt": "Ajoutée le {{date}}",
+    "lastUsedAt": "Dernière utilisation le {{date}}",
+    "neverUsed": "Pas encore utilisée",
+    "rename": "Renommer",
+    "save": "Enregistrer",
+    "delete": "Supprimer",
+    "confirmDelete": "Confirmer la suppression",
+    "cancel": "Annuler"
   }
 }

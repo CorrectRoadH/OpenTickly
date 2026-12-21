@@ -136,5 +136,33 @@
     "remaining_one": "{{count}} código de recuperação restante",
     "remaining_many": "{{count}} códigos de recuperação restantes",
     "remaining_other": "{{count}} códigos de recuperação restantes"
+  },
+  "passkeys": {
+    "title": "Chaves de acesso (Passkeys)",
+    "description": "Entre sem senha usando a biometria do seu dispositivo, uma chave de segurança ou um gerenciador de senhas.",
+    "loading": "Carregando chaves de acesso…",
+    "loadFailed": "Não foi possível carregar as chaves de acesso. Tente novamente mais tarde.",
+    "unavailable": "Seu administrador precisa configurar uma URL de site HTTPS para habilitar chaves de acesso.",
+    "unsupportedBrowser": "Este navegador não oferece suporte a chaves de acesso WebAuthn.",
+    "empty": "Nenhuma chave de acesso registrada ainda.",
+    "add": "Adicionar chave de acesso",
+    "adding": "Aguardando autenticador…",
+    "register": "Registrar chave de acesso",
+    "nameLabel": "Nome da chave de acesso",
+    "namePlaceholder": "ex.: MacBook Touch ID",
+    "added": "Chave de acesso adicionada.",
+    "renamed": "Chave de acesso renomeada.",
+    "deleted": "Chave de acesso removida.",
+    "cancelled": "O registro da chave de acesso foi cancelado.",
+    "actionFailed": "Não foi possível concluir a solicitação. Tente novamente.",
+    "synced": "Sincronizada",
+    "createdAt": "Adicionada em {{date}}",
+    "lastUsedAt": "Último uso em {{date}}",
+    "neverUsed": "Ainda não usada",
+    "rename": "Renomear",
+    "save": "Salvar",
+    "delete": "Remover",
+    "confirmDelete": "Confirmar remoção",
+    "cancel": "Cancelar"
   }
 }

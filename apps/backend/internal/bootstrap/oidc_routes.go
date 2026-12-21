@@ -34,7 +34,10 @@ func (handlers *routeHandlers) ssoProviders(ctx *echo.Context) error {
 	if provider.Enabled {
 		provider.ProviderName = config.DisplayName()
 	}
-	return ctx.JSON(http.StatusOK, webapi.SsoProviders{Oidc: provider})
+	return ctx.JSON(http.StatusOK, webapi.SsoProviders{
+		Oidc:     provider,
+		Passkeys: &webapi.PasskeysProvider{Enabled: handlers.identityApp.PasskeysAvailable(ctx.Request().Context())},
+	})
 }
 
 func (handlers *routeHandlers) oidcLogin(ctx *echo.Context) error {

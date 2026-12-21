@@ -17,10 +17,19 @@ import type {
   ApproveOauthAuthorizationRequestData,
   ApproveOauthAuthorizationRequestErrors,
   ApproveOauthAuthorizationRequestResponses,
+  BeginWebPasskeyLoginData,
+  BeginWebPasskeyLoginErrors,
+  BeginWebPasskeyLoginResponses,
+  BeginWebPasskeyRegistrationData,
+  BeginWebPasskeyRegistrationErrors,
+  BeginWebPasskeyRegistrationResponses,
   CompleteOnboardingData,
   CompleteOnboardingResponses,
   DeleteOrganizationData,
   DeleteOrganizationResponses,
+  DeleteWebPasskeyData,
+  DeleteWebPasskeyErrors,
+  DeleteWebPasskeyResponses,
   DenyOauthAuthorizationRequestData,
   DenyOauthAuthorizationRequestErrors,
   DenyOauthAuthorizationRequestResponses,
@@ -32,6 +41,12 @@ import type {
   EnableWebTwoFactorData,
   EnableWebTwoFactorErrors,
   EnableWebTwoFactorResponses,
+  FinishWebPasskeyLoginData,
+  FinishWebPasskeyLoginErrors,
+  FinishWebPasskeyLoginResponses,
+  FinishWebPasskeyRegistrationData,
+  FinishWebPasskeyRegistrationErrors,
+  FinishWebPasskeyRegistrationResponses,
   GetBrowserTelemetryConfigData,
   GetBrowserTelemetryConfigResponses,
   GetOauthAuthorizationRequestData,
@@ -72,6 +87,9 @@ import type {
   ListRecentWorkspaceTimeEntrySuggestionsResponses,
   ListSsoIdentitiesData,
   ListSsoIdentitiesResponses,
+  ListWebPasskeysData,
+  ListWebPasskeysErrors,
+  ListWebPasskeysResponses,
   ListWorkspaceMembersData,
   ListWorkspaceMembersResponses,
   LoginWebUserData,
@@ -88,6 +106,9 @@ import type {
   RegisterWebUserResponses,
   RemoveWorkspaceMemberData,
   RemoveWorkspaceMemberResponses,
+  RenameWebPasskeyData,
+  RenameWebPasskeyErrors,
+  RenameWebPasskeyResponses,
   RequestPasswordResetData,
   RequestPasswordResetErrors,
   RequestPasswordResetResponses,
@@ -192,6 +213,116 @@ export const loginWebUserTwoFactor = <ThrowOnError extends boolean = false>(
       ...options.headers,
     },
   });
+
+/**
+ * Begin discoverable passkey login
+ */
+export const beginWebPasskeyLogin = <ThrowOnError extends boolean = false>(
+  options?: Options<BeginWebPasskeyLoginData, ThrowOnError>,
+): RequestResult<BeginWebPasskeyLoginResponses, BeginWebPasskeyLoginErrors, ThrowOnError> =>
+  (options?.client ?? client).post<
+    BeginWebPasskeyLoginResponses,
+    BeginWebPasskeyLoginErrors,
+    ThrowOnError
+  >({ url: "/web/v1/auth/passkey/begin", ...options });
+
+/**
+ * Complete discoverable passkey login
+ */
+export const finishWebPasskeyLogin = <ThrowOnError extends boolean = false>(
+  options: Options<FinishWebPasskeyLoginData, ThrowOnError>,
+): RequestResult<FinishWebPasskeyLoginResponses, FinishWebPasskeyLoginErrors, ThrowOnError> =>
+  (options.client ?? client).post<
+    FinishWebPasskeyLoginResponses,
+    FinishWebPasskeyLoginErrors,
+    ThrowOnError
+  >({
+    url: "/web/v1/auth/passkey/finish",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * List registered passkeys for the current account
+ */
+export const listWebPasskeys = <ThrowOnError extends boolean = false>(
+  options?: Options<ListWebPasskeysData, ThrowOnError>,
+): RequestResult<ListWebPasskeysResponses, ListWebPasskeysErrors, ThrowOnError> =>
+  (options?.client ?? client).get<ListWebPasskeysResponses, ListWebPasskeysErrors, ThrowOnError>({
+    url: "/web/v1/me/passkeys",
+    ...options,
+  });
+
+/**
+ * Begin registering a new passkey
+ */
+export const beginWebPasskeyRegistration = <ThrowOnError extends boolean = false>(
+  options?: Options<BeginWebPasskeyRegistrationData, ThrowOnError>,
+): RequestResult<
+  BeginWebPasskeyRegistrationResponses,
+  BeginWebPasskeyRegistrationErrors,
+  ThrowOnError
+> =>
+  (options?.client ?? client).post<
+    BeginWebPasskeyRegistrationResponses,
+    BeginWebPasskeyRegistrationErrors,
+    ThrowOnError
+  >({ url: "/web/v1/me/passkeys/register/begin", ...options });
+
+/**
+ * Complete passkey registration
+ */
+export const finishWebPasskeyRegistration = <ThrowOnError extends boolean = false>(
+  options: Options<FinishWebPasskeyRegistrationData, ThrowOnError>,
+): RequestResult<
+  FinishWebPasskeyRegistrationResponses,
+  FinishWebPasskeyRegistrationErrors,
+  ThrowOnError
+> =>
+  (options.client ?? client).post<
+    FinishWebPasskeyRegistrationResponses,
+    FinishWebPasskeyRegistrationErrors,
+    ThrowOnError
+  >({
+    url: "/web/v1/me/passkeys/register/finish",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+/**
+ * Delete a registered passkey
+ */
+export const deleteWebPasskey = <ThrowOnError extends boolean = false>(
+  options: Options<DeleteWebPasskeyData, ThrowOnError>,
+): RequestResult<DeleteWebPasskeyResponses, DeleteWebPasskeyErrors, ThrowOnError> =>
+  (options.client ?? client).delete<
+    DeleteWebPasskeyResponses,
+    DeleteWebPasskeyErrors,
+    ThrowOnError
+  >({ url: "/web/v1/me/passkeys/{passkey_id}", ...options });
+
+/**
+ * Rename a registered passkey
+ */
+export const renameWebPasskey = <ThrowOnError extends boolean = false>(
+  options: Options<RenameWebPasskeyData, ThrowOnError>,
+): RequestResult<RenameWebPasskeyResponses, RenameWebPasskeyErrors, ThrowOnError> =>
+  (options.client ?? client).patch<RenameWebPasskeyResponses, RenameWebPasskeyErrors, ThrowOnError>(
+    {
+      url: "/web/v1/me/passkeys/{passkey_id}",
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...options.headers,
+      },
+    },
+  );
 
 /**
  * Read account two-factor status

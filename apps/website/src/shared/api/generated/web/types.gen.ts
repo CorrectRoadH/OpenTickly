@@ -554,11 +554,62 @@ export type OAuthWebError = {
   message: string;
 };
 
+export type PasskeyError = {
+  code: string;
+  message: string;
+};
+
+export type PasskeysProvider = {
+  enabled: boolean;
+};
+
+export type PasskeySummary = {
+  id: number;
+  name: string;
+  created_at: string;
+  last_used_at?: string;
+  backup_eligible: boolean;
+  backup_state: boolean;
+  transports: Array<string>;
+};
+
+export type PasskeyListResponse = {
+  available: boolean;
+  passkeys: Array<PasskeySummary>;
+};
+
+export type PasskeyBeginResponse = {
+  challenge_token: string;
+  options: {
+    [key: string]: unknown;
+  };
+};
+
+export type PasskeyRegisterFinishRequest = {
+  challenge_token: string;
+  name?: string;
+  credential: {
+    [key: string]: unknown;
+  };
+};
+
+export type PasskeyLoginFinishRequest = {
+  challenge_token: string;
+  credential: {
+    [key: string]: unknown;
+  };
+};
+
+export type PasskeyRenameRequest = {
+  name: string;
+};
+
 /**
  * Public, pre-session view of instance single sign-on. Only what the login page needs to render a button; never credentials.
  */
 export type SsoProviders = {
   oidc: InstanceOidcProvider;
+  passkeys?: PasskeysProvider;
 };
 
 export type InstanceOidcProvider = {
@@ -658,6 +709,257 @@ export type LoginWebUserTwoFactorResponses = {
 
 export type LoginWebUserTwoFactorResponse =
   LoginWebUserTwoFactorResponses[keyof LoginWebUserTwoFactorResponses];
+
+export type BeginWebPasskeyLoginData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/web/v1/auth/passkey/begin";
+};
+
+export type BeginWebPasskeyLoginErrors = {
+  /**
+   * Internal error
+   */
+  500: PasskeyError;
+  /**
+   * Passkeys unavailable (passkeys_unavailable)
+   */
+  503: PasskeyError;
+};
+
+export type BeginWebPasskeyLoginError =
+  BeginWebPasskeyLoginErrors[keyof BeginWebPasskeyLoginErrors];
+
+export type BeginWebPasskeyLoginResponses = {
+  /**
+   * WebAuthn assertion options and challenge token
+   */
+  200: PasskeyBeginResponse;
+};
+
+export type BeginWebPasskeyLoginResponse =
+  BeginWebPasskeyLoginResponses[keyof BeginWebPasskeyLoginResponses];
+
+export type FinishWebPasskeyLoginData = {
+  body: PasskeyLoginFinishRequest;
+  path?: never;
+  query?: never;
+  url: "/web/v1/auth/passkey/finish";
+};
+
+export type FinishWebPasskeyLoginErrors = {
+  /**
+   * Invalid passkey, expired challenge, or cloned authenticator
+   */
+  401: PasskeyError;
+  /**
+   * Internal error
+   */
+  500: PasskeyError;
+  /**
+   * Passkeys unavailable (passkeys_unavailable)
+   */
+  503: PasskeyError;
+};
+
+export type FinishWebPasskeyLoginError =
+  FinishWebPasskeyLoginErrors[keyof FinishWebPasskeyLoginErrors];
+
+export type FinishWebPasskeyLoginResponses = {
+  /**
+   * Authenticated session bootstrap
+   */
+  200: SessionBootstrap;
+};
+
+export type FinishWebPasskeyLoginResponse =
+  FinishWebPasskeyLoginResponses[keyof FinishWebPasskeyLoginResponses];
+
+export type ListWebPasskeysData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/web/v1/me/passkeys";
+};
+
+export type ListWebPasskeysErrors = {
+  /**
+   * Authenticated session required
+   */
+  401: PasskeyError;
+  /**
+   * Internal error
+   */
+  500: PasskeyError;
+};
+
+export type ListWebPasskeysError = ListWebPasskeysErrors[keyof ListWebPasskeysErrors];
+
+export type ListWebPasskeysResponses = {
+  /**
+   * Passkey availability and registered credentials
+   */
+  200: PasskeyListResponse;
+};
+
+export type ListWebPasskeysResponse = ListWebPasskeysResponses[keyof ListWebPasskeysResponses];
+
+export type BeginWebPasskeyRegistrationData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/web/v1/me/passkeys/register/begin";
+};
+
+export type BeginWebPasskeyRegistrationErrors = {
+  /**
+   * Authenticated session required
+   */
+  401: PasskeyError;
+  /**
+   * Passkey limit reached
+   */
+  409: PasskeyError;
+  /**
+   * Internal error
+   */
+  500: PasskeyError;
+  /**
+   * Passkeys unavailable (passkeys_unavailable)
+   */
+  503: PasskeyError;
+};
+
+export type BeginWebPasskeyRegistrationError =
+  BeginWebPasskeyRegistrationErrors[keyof BeginWebPasskeyRegistrationErrors];
+
+export type BeginWebPasskeyRegistrationResponses = {
+  /**
+   * WebAuthn creation options and challenge token
+   */
+  200: PasskeyBeginResponse;
+};
+
+export type BeginWebPasskeyRegistrationResponse =
+  BeginWebPasskeyRegistrationResponses[keyof BeginWebPasskeyRegistrationResponses];
+
+export type FinishWebPasskeyRegistrationData = {
+  body: PasskeyRegisterFinishRequest;
+  path?: never;
+  query?: never;
+  url: "/web/v1/me/passkeys/register/finish";
+};
+
+export type FinishWebPasskeyRegistrationErrors = {
+  /**
+   * Invalid passkey attestation or name
+   */
+  400: PasskeyError;
+  /**
+   * Authenticated session required or challenge expired
+   */
+  401: PasskeyError;
+  /**
+   * Passkey already registered or limit reached
+   */
+  409: PasskeyError;
+  /**
+   * Internal error
+   */
+  500: PasskeyError;
+  /**
+   * Passkeys unavailable
+   */
+  503: PasskeyError;
+};
+
+export type FinishWebPasskeyRegistrationError =
+  FinishWebPasskeyRegistrationErrors[keyof FinishWebPasskeyRegistrationErrors];
+
+export type FinishWebPasskeyRegistrationResponses = {
+  /**
+   * Registered passkey summary
+   */
+  201: PasskeySummary;
+};
+
+export type FinishWebPasskeyRegistrationResponse =
+  FinishWebPasskeyRegistrationResponses[keyof FinishWebPasskeyRegistrationResponses];
+
+export type DeleteWebPasskeyData = {
+  body?: never;
+  path: {
+    passkey_id: number;
+  };
+  query?: never;
+  url: "/web/v1/me/passkeys/{passkey_id}";
+};
+
+export type DeleteWebPasskeyErrors = {
+  /**
+   * Authenticated session required
+   */
+  401: PasskeyError;
+  /**
+   * Passkey not found
+   */
+  404: PasskeyError;
+  /**
+   * Internal error
+   */
+  500: PasskeyError;
+};
+
+export type DeleteWebPasskeyError = DeleteWebPasskeyErrors[keyof DeleteWebPasskeyErrors];
+
+export type DeleteWebPasskeyResponses = {
+  /**
+   * Passkey deleted
+   */
+  204: void;
+};
+
+export type DeleteWebPasskeyResponse = DeleteWebPasskeyResponses[keyof DeleteWebPasskeyResponses];
+
+export type RenameWebPasskeyData = {
+  body: PasskeyRenameRequest;
+  path: {
+    passkey_id: number;
+  };
+  query?: never;
+  url: "/web/v1/me/passkeys/{passkey_id}";
+};
+
+export type RenameWebPasskeyErrors = {
+  /**
+   * Invalid passkey name
+   */
+  400: PasskeyError;
+  /**
+   * Authenticated session required
+   */
+  401: PasskeyError;
+  /**
+   * Passkey not found
+   */
+  404: PasskeyError;
+  /**
+   * Internal error
+   */
+  500: PasskeyError;
+};
+
+export type RenameWebPasskeyError = RenameWebPasskeyErrors[keyof RenameWebPasskeyErrors];
+
+export type RenameWebPasskeyResponses = {
+  /**
+   * Updated passkey summary
+   */
+  200: PasskeySummary;
+};
+
+export type RenameWebPasskeyResponse = RenameWebPasskeyResponses[keyof RenameWebPasskeyResponses];
 
 export type GetWebTwoFactorStatusData = {
   body?: never;

@@ -129,5 +129,33 @@
     "copyFailed": "복사할 수 없습니다. 텍스트를 선택해 직접 복사하세요.",
     "continue": "계속",
     "remaining": "남은 복구 코드 {{count}}개"
+  },
+  "passkeys": {
+    "title": "패스키",
+    "description": "기기 생체 인증, 보안 키 또는 비밀번호 관리자를 사용해 비밀번호 없이 로그인하세요.",
+    "loading": "패스키 불러오는 중…",
+    "loadFailed": "패스키를 불러올 수 없습니다. 나중에 다시 시도하세요.",
+    "unavailable": "패스키를 사용하려면 관리자가 HTTPS 사이트 URL을 구성해야 합니다.",
+    "unsupportedBrowser": "이 브라우저는 WebAuthn 패스키를 지원하지 않습니다.",
+    "empty": "등록된 패스키가 아직 없습니다.",
+    "add": "패스키 추가",
+    "adding": "인증기 대기 중…",
+    "register": "패스키 등록",
+    "nameLabel": "패스키 이름",
+    "namePlaceholder": "예: MacBook Touch ID",
+    "added": "패스키가 추가되었습니다.",
+    "renamed": "패스키 이름이 변경되었습니다.",
+    "deleted": "패스키가 삭제되었습니다.",
+    "cancelled": "패스키 등록이 취소되었습니다.",
+    "actionFailed": "요청을 완료할 수 없습니다. 다시 시도하세요.",
+    "synced": "동기화됨",
+    "createdAt": "{{date}}에 추가됨",
+    "lastUsedAt": "마지막 사용: {{date}}",
+    "neverUsed": "아직 사용되지 않음",
+    "rename": "이름 변경",
+    "save": "저장",
+    "delete": "제거",
+    "confirmDelete": "제거 확인",
+    "cancel": "취소"
   }
 }

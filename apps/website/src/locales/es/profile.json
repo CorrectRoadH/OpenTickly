@@ -130,5 +130,33 @@
     "continue": "Continuar",
     "remaining_one": "Queda {{count}} código de recuperación",
     "remaining_other": "Quedan {{count}} códigos de recuperación"
+  },
+  "passkeys": {
+    "title": "Llaves de acceso",
+    "description": "Inicia sesión sin contraseña con la biometría de tu dispositivo, una llave de seguridad o tu gestor de contraseñas.",
+    "loading": "Cargando llaves de acceso…",
+    "loadFailed": "No se pudieron cargar las llaves de acceso. Inténtalo más tarde.",
+    "unavailable": "Tu administrador debe configurar una URL del sitio HTTPS para habilitar las llaves de acceso.",
+    "unsupportedBrowser": "Este navegador no admite llaves de acceso WebAuthn.",
+    "empty": "Aún no hay llaves de acceso registradas.",
+    "add": "Añadir llave de acceso",
+    "adding": "Esperando al autenticador…",
+    "register": "Registrar llave de acceso",
+    "nameLabel": "Nombre de la llave de acceso",
+    "namePlaceholder": "p. ej., MacBook Touch ID",
+    "added": "Llave de acceso añadida.",
+    "renamed": "Llave de acceso renombrada.",
+    "deleted": "Llave de acceso eliminada.",
+    "cancelled": "Se canceló el registro de la llave de acceso.",
+    "actionFailed": "No se pudo completar la solicitud. Inténtalo de nuevo.",
+    "synced": "Sincronizada",
+    "createdAt": "Añadida el {{date}}",
+    "lastUsedAt": "Último uso: {{date}}",
+    "neverUsed": "Aún no utilizada",
+    "rename": "Renombrar",
+    "save": "Guardar",
+    "delete": "Eliminar",
+    "confirmDelete": "Confirmar eliminación",
+    "cancel": "Cancelar"
   }
 }

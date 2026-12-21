@@ -129,5 +129,33 @@
     "copyFailed": "无法复制，请选中文本手动复制。",
     "continue": "继续",
     "remaining": "剩余 {{count}} 条恢复码"
+  },
+  "passkeys": {
+    "title": "通行密钥 (Passkeys)",
+    "description": "使用设备生物识别、硬件安全密钥或密码管理器无密码登录。",
+    "loading": "正在加载通行密钥…",
+    "loadFailed": "无法加载通行密钥，请稍后重试。",
+    "unavailable": "需要管理员在后台配置 HTTPS 站点地址（Site URL，本地开发可用 localhost）后才能启用通行密钥。",
+    "unsupportedBrowser": "当前浏览器不支持 WebAuthn 通行密钥。",
+    "empty": "尚未注册任何通行密钥。",
+    "add": "添加通行密钥",
+    "adding": "等待验证器响应…",
+    "register": "注册通行密钥",
+    "nameLabel": "通行密钥名称",
+    "namePlaceholder": "例如：MacBook 触控 ID",
+    "added": "通行密钥已添加。",
+    "renamed": "通行密钥已重命名。",
+    "deleted": "通行密钥已删除。",
+    "cancelled": "已取消注册通行密钥。",
+    "actionFailed": "无法完成请求，请重试。",
+    "synced": "已同步",
+    "createdAt": "添加于 {{date}}",
+    "lastUsedAt": "上次使用 {{date}}",
+    "neverUsed": "尚未使用",
+    "rename": "重命名",
+    "save": "保存",
+    "delete": "移除",
+    "confirmDelete": "确认移除",
+    "cancel": "取消"
   }
 }

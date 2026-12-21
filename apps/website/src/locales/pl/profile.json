@@ -137,5 +137,33 @@
     "remaining_few": "Pozostały {{count}} kody odzyskiwania",
     "remaining_many": "Pozostało {{count}} kodów odzyskiwania",
     "remaining_other": "Pozostało {{count}} kodów odzyskiwania"
+  },
+  "passkeys": {
+    "title": "Klucze dostępu (Passkeys)",
+    "description": "Loguj się bez hasła za pomocą biometrii urządzenia, klucza bezpieczeństwa lub menedżera haseł.",
+    "loading": "Ładowanie kluczy dostępu…",
+    "loadFailed": "Nie udało się załadować kluczy dostępu. Spróbuj ponownie później.",
+    "unavailable": "Administrator musi skonfigurować adres HTTPS witryny, aby włączyć klucze dostępu.",
+    "unsupportedBrowser": "Ta przeglądarka nie obsługuje kluczy dostępu WebAuthn.",
+    "empty": "Nie zarejestrowano jeszcze żadnych kluczy dostępu.",
+    "add": "Dodaj klucz dostępu",
+    "adding": "Oczekiwanie na uwierzytelniacz…",
+    "register": "Zarejestruj klucz dostępu",
+    "nameLabel": "Nazwa klucza dostępu",
+    "namePlaceholder": "np. MacBook Touch ID",
+    "added": "Dodano klucz dostępu.",
+    "renamed": "Zmieniono nazwę klucza dostępu.",
+    "deleted": "Usunięto klucz dostępu.",
+    "cancelled": "Anulowano rejestrację klucza dostępu.",
+    "actionFailed": "Nie udało się wykonać żądania. Spróbuj ponownie.",
+    "synced": "Zsynchronizowany",
+    "createdAt": "Dodano {{date}}",
+    "lastUsedAt": "Ostatnie użycie {{date}}",
+    "neverUsed": "Jeszcze nieużywany",
+    "rename": "Zmień nazwę",
+    "save": "Zapisz",
+    "delete": "Usuń",
+    "confirmDelete": "Potwierdź usunięcie",
+    "cancel": "Anuluj"
   }
 }

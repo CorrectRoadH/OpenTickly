@@ -8,6 +8,7 @@ import { AuthFeature } from "./AuthFeature.tsx";
 
 const mockNavigate = vi.fn();
 const mockLoginMutation = vi.fn();
+const mockPasskeyLoginMutation = vi.fn();
 const mockTwoFactorMutation = vi.fn();
 const mockRegisterMutation = vi.fn();
 const mockToastError = vi.fn();
@@ -39,6 +40,7 @@ const mockSsoProvidersQuery = vi.fn();
 vi.mock("../../shared/query/web-shell.ts", () => ({
   useLoginMutation: () => mockLoginMutation(),
   useLoginTwoFactorMutation: () => mockTwoFactorMutation(),
+  usePasskeyLoginMutation: () => mockPasskeyLoginMutation(),
   useRegisterMutation: () => mockRegisterMutation(),
   useSsoProvidersQuery: () => mockSsoProvidersQuery(),
 }));
@@ -51,6 +53,10 @@ describe("AuthFeature", () => {
       mutateAsync: vi
         .fn()
         .mockRejectedValue(new WebApiError("Request failed", 404, "User does not exist.")),
+    });
+    mockPasskeyLoginMutation.mockReturnValue({
+      isPending: false,
+      mutateAsync: vi.fn(),
     });
     mockRegisterMutation.mockReturnValue({
       isPending: false,
@@ -77,6 +83,36 @@ describe("AuthFeature", () => {
     render(<AuthFeature mode="login" />);
 
     expect(screen.queryByTestId("oidc-login-button")).not.toBeInTheDocument();
+  });
+
+  it("offers passkey sign-in when passkeys are enabled and WebAuthn is supported", async () => {
+    const mutateAsync = vi.fn().mockResolvedValue({ user: { id: 1 } });
+    mockPasskeyLoginMutation.mockReturnValue({ isPending: false, mutateAsync });
+    mockSsoProvidersQuery.mockReturnValue({
+      data: {
+        oidc: { enabled: false, provider_name: "", login_path: "/auth/oidc/login" },
+        passkeys: { enabled: true },
+      },
+    });
+    Object.defineProperty(window, "PublicKeyCredential", {
+      configurable: true,
+      value: function PublicKeyCredential() {},
+    });
+    Object.defineProperty(navigator, "credentials", {
+      configurable: true,
+      value: { create: vi.fn(), get: vi.fn() },
+    });
+
+    render(<AuthFeature mode="login" redirectTo="/timer" />);
+
+    const button = screen.getByTestId("passkey-login-button");
+    expect(button).toHaveTextContent("passkey.signInButton");
+    fireEvent.click(button);
+
+    await waitFor(() => {
+      expect(mutateAsync).toHaveBeenCalledTimes(1);
+      expect(mockNavigate).toHaveBeenCalledWith({ href: "/timer" });
+    });
   });
 
   it("shows login errors in a toast instead of an inline alert", async () => {

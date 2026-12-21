@@ -27,10 +27,13 @@ export type OidcProviderButton = {
 };
 
 type AuthFormProps = {
+  isPasskeyPending?: boolean;
   isSubmitting?: boolean;
   mode: AuthMode;
   oidcProvider?: OidcProviderButton | null;
+  onPasskeyLogin?: () => Promise<void> | void;
   onSubmit: (payload: LoginRequestDto | RegisterRequestDto) => Promise<void> | void;
+  passkeysEnabled?: boolean;
   /** Same-site path to return to after login; carried into the SSO entry. */
   redirectTo?: string;
 };
@@ -42,10 +45,13 @@ const fieldClassName =
   "h-9 w-full rounded-[6px] border border-[var(--track-border)] bg-[var(--track-surface)] px-3 text-[14px] text-[var(--track-text)] shadow-[0_1px_0_0_var(--track-depth-border)] outline-none transition-[border-color,box-shadow] duration-[var(--duration-fast)] placeholder:text-[var(--track-text-soft)] focus:border-[var(--track-accent)]";
 
 export function AuthForm({
+  isPasskeyPending = false,
   isSubmitting = false,
   mode,
   oidcProvider = null,
+  onPasskeyLogin,
   onSubmit,
+  passkeysEnabled = false,
   redirectTo,
 }: AuthFormProps): ReactElement {
   const { t } = useTranslation("auth");
@@ -135,6 +141,19 @@ export function AuthForm({
             {t("orDivider")}
             <span className="h-px flex-1 bg-[var(--track-border)]" />
           </div>
+          {passkeysEnabled && onPasskeyLogin ? (
+            <button
+              className="flex h-10 w-full items-center justify-center rounded-[8px] border border-[var(--track-border)] bg-[var(--track-surface)] px-3 text-[14px] font-semibold text-[var(--track-text)] transition-colors duration-[var(--duration-fast)] hover:border-[var(--track-accent)] hover:bg-[var(--track-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+              data-testid="passkey-login-button"
+              disabled={isPasskeyPending || isSubmitting}
+              onClick={() => {
+                void onPasskeyLogin();
+              }}
+              type="button"
+            >
+              {isPasskeyPending ? t("submitting") : t("passkey.signInButton")}
+            </button>
+          ) : null}
           {oidcProvider ? (
             <button
               className="flex h-10 w-full items-center justify-center rounded-[8px] border border-[var(--track-border)] bg-[var(--track-surface)] px-3 text-[14px] font-semibold text-[var(--track-text)] transition-colors duration-[var(--duration-fast)] hover:border-[var(--track-accent)] hover:bg-[var(--track-surface-hover)]"

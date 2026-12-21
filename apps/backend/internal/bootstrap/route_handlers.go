@@ -217,6 +217,8 @@ func newRouteHandlers(pool *pgxpool.Pool, platformHandles *platform.Handles, app
 		SSO:                  identitypostgres.NewSSORepository(pool),
 		TwoFactor:            identitypostgres.NewTwoFactorRepository(pool),
 		TOTPBox:              totpBox,
+		Passkeys:             identitypostgres.NewPasskeyRepository(pool),
+		SiteURL:              siteURLReader,
 		OAuthGrants:          oauthService,
 		OIDC:                 identitypostgres.NewOIDCRepository(pool).WithAdminAutoLink(platformHandles.OIDC.AutoLinkIssuer, platformHandles.OIDC.AutoLinkClientID),
 	})
