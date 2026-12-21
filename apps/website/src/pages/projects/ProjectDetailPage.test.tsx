@@ -12,6 +12,7 @@ const mockUseProjectStatisticsQuery = vi.fn();
 const mockUsePreferencesQuery = vi.fn();
 const mockUseWorkspaceMembersQuery = vi.fn();
 const mockMutateAsync = vi.fn();
+const mockUpdateProjectMutateAsync = vi.fn();
 const mockUseUpdateProjectMemberMutation = vi.fn();
 
 vi.mock("@tanstack/react-router", () => ({
@@ -35,12 +36,19 @@ vi.mock("../../shared/session/session-context.tsx", () => ({
 }));
 
 vi.mock("../../shared/query/web-shell.ts", () => ({
+  useClientsQuery: () => ({ data: [] }),
+  useCreateClientMutation: () => ({ isPending: false, mutateAsync: vi.fn() }),
+  useCreateProjectMutation: () => ({ isPending: false, mutateAsync: vi.fn() }),
   useProjectDetailQuery: (...args: unknown[]) => mockUseProjectDetailQuery(...args),
   useProjectMembersQuery: (...args: unknown[]) => mockUseProjectMembersQuery(...args),
   useProjectStatisticsQuery: (...args: unknown[]) => mockUseProjectStatisticsQuery(...args),
   usePreferencesQuery: (...args: unknown[]) => mockUsePreferencesQuery(...args),
   useUpdateProjectMemberMutation: (...args: unknown[]) =>
     mockUseUpdateProjectMemberMutation(...args),
+  useUpdateProjectMutation: () => ({
+    isPending: false,
+    mutateAsync: mockUpdateProjectMutateAsync,
+  }),
   useWorkspaceMembersQuery: (...args: unknown[]) => mockUseWorkspaceMembersQuery(...args),
 }));
 
@@ -59,6 +67,7 @@ describe("ProjectDetailPage", () => {
       },
     });
     mockMutateAsync.mockResolvedValue({});
+    mockUpdateProjectMutateAsync.mockResolvedValue({});
     mockUseUpdateProjectMemberMutation.mockReturnValue({
       isPending: false,
       mutateAsync: mockMutateAsync,
@@ -184,5 +193,87 @@ describe("ProjectDetailPage", () => {
     expect(screen.queryByRole("button", { name: "Edit rate for CtrdH" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Edit cost for CtrdH" })).toBeNull();
     expect(screen.getByText("$120.00")).toBeTruthy();
+  });
+
+  it("opens the project editor dialog from the Edit project header button", async () => {
+    render(<ProjectDetailPage projectId={5} workspaceId={2} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Edit project" }));
+
+    const dialog = screen.getByTestId("project-editor-dialog");
+    expect(dialog).toBeTruthy();
+    const nameInput = screen.getByRole("textbox", { name: "Project name" });
+    expect((nameInput as HTMLInputElement).value).toBe("toggl CLI");
+
+    fireEvent.change(nameInput, { target: { value: "toggl CLI v2" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => {
+      expect(mockUpdateProjectMutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: "toggl CLI v2",
+          projectId: 5,
+        }),
+      );
+    });
+    await waitFor(() => {
+      expect(screen.queryByTestId("project-editor-dialog")).toBeNull();
+    });
+  });
+
+  it("formats member rate and labor cost using the workspace currency", () => {
+    mockUseSession.mockReturnValue({
+      currentWorkspace: {
+        defaultCurrency: "EUR",
+        id: 2,
+        isAdmin: true,
+        isPremium: true,
+      },
+      user: {
+        fullName: "CtrdH",
+      },
+    });
+
+    render(<ProjectDetailPage projectId={5} workspaceId={2} />);
+
+    expect(screen.getByRole("button", { name: "Edit rate for CtrdH" }).textContent).toContain("€");
+    expect(screen.getByRole("button", { name: "Edit rate for CtrdH" }).textContent).not.toContain(
+      "$",
+    );
+    expect(screen.getByRole("button", { name: "Edit cost for CtrdH" }).textContent).toContain("€");
+    expect(screen.getByRole("button", { name: "Edit cost for CtrdH" }).textContent).not.toContain(
+      "$",
+    );
+  });
+
+  it("prefers project currency over workspace currency when set", () => {
+    mockUseSession.mockReturnValue({
+      currentWorkspace: {
+        defaultCurrency: "EUR",
+        id: 2,
+        isAdmin: false,
+        isPremium: true,
+      },
+      user: {
+        fullName: "CtrdH",
+      },
+    });
+    mockUseProjectDetailQuery.mockReturnValue({
+      data: {
+        actual_seconds: 20160,
+        billable: true,
+        currency: "GBP",
+        id: 5,
+        is_private: false,
+        name: "toggl CLI",
+      },
+      isError: false,
+      isPending: false,
+    });
+
+    render(<ProjectDetailPage projectId={5} workspaceId={2} />);
+
+    expect(screen.getByText(/£.*120\.00|120\.00.*£/)).toBeTruthy();
+    expect(screen.getByText(/£.*45\.00|45\.00.*£/)).toBeTruthy();
   });
 });

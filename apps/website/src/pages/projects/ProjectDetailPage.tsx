@@ -90,6 +90,7 @@ export function ProjectDetailPage({
                     return (
                       <ProjectTeamMemberRow
                         canEditRates={canEditRates}
+                        currency={project.currency ?? session.currentWorkspace?.defaultCurrency}
                         displayName={display.name}
                         initials={display.initials}
                         key={`${member.project_id}-${member.user_id}`}

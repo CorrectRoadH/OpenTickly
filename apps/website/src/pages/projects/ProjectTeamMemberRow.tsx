@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import type { ModelsProjectUser } from "../../shared/api/generated/public-track/types.gen.ts";
 import { WebApiError } from "../../shared/api/web-client.ts";
+import { formatCurrencyAmount } from "../../shared/lib/currency.ts";
 import {
   type ProjectUserRateChangeMode,
   useUpdateProjectMemberMutation,
@@ -12,6 +13,7 @@ import {
 
 type ProjectTeamMemberRowProps = {
   canEditRates: boolean;
+  currency?: string | null;
   displayName: string;
   initials: string;
   member: ModelsProjectUser;
@@ -21,6 +23,7 @@ type ProjectTeamMemberRowProps = {
 
 export function ProjectTeamMemberRow({
   canEditRates,
+  currency,
   displayName,
   initials,
   member,
@@ -80,6 +83,7 @@ export function ProjectTeamMemberRow({
       </div>
       <EditableRateCell
         ariaLabel={t("editRateFor", { name: displayName })}
+        currency={currency}
         editable={editable}
         isSaving={updateMemberMutation.isPending}
         onSave={(amount, mode) => saveRate("rate", amount, mode)}
@@ -87,6 +91,7 @@ export function ProjectTeamMemberRow({
       />
       <EditableRateCell
         ariaLabel={t("editCostFor", { name: displayName })}
+        currency={currency}
         editable={editable}
         isSaving={updateMemberMutation.isPending}
         onSave={(amount, mode) => saveRate("laborCost", amount, mode)}
@@ -106,12 +111,14 @@ export function ProjectTeamMemberRow({
 
 function EditableRateCell({
   ariaLabel,
+  currency,
   editable,
   isSaving,
   onSave,
   value,
 }: {
   ariaLabel: string;
+  currency?: string | null;
   editable: boolean;
   isSaving: boolean;
   onSave: (amount: number, mode: ProjectUserRateChangeMode) => Promise<boolean>;
@@ -123,7 +130,7 @@ function EditableRateCell({
   const [mode, setMode] = useState<ProjectUserRateChangeMode>("override-all");
   const [validationError, setValidationError] = useState<string | null>(null);
 
-  const formatted = value == null ? "-" : formatMoney(value);
+  const formatted = value == null ? "-" : formatCurrencyAmount(value, currency);
 
   if (!editable) {
     return <div className="py-4 text-[14px] text-[var(--track-text-muted)]">{formatted}</div>;
@@ -228,8 +235,4 @@ function EditableRateCell({
       </form>
     </div>
   );
-}
-
-function formatMoney(value: number): string {
-  return `$${value.toFixed(2)}`;
 }

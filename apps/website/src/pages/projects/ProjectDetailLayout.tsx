@@ -1,11 +1,14 @@
 import { Link } from "@tanstack/react-router";
-import { type ReactElement, type ReactNode } from "react";
+import { type ReactElement, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { AppButton, pageLayoutTabClass } from "@opentickly/web-ui";
 
+import type { GithubComTogglTogglApiInternalModelsProject } from "../../shared/api/generated/public-track/types.gen.ts";
 import { ChevronRightIcon, FocusIcon } from "../../shared/ui/icons.tsx";
 import { AnimatedActiveIndicator } from "../../shared/ui/AnimatedActiveIndicator.tsx";
 import { useProjectDetailQuery } from "../../shared/query/web-shell.ts";
+import { ProjectEditorDialog } from "./ProjectEditorDialog.tsx";
 
 type ProjectDetailLayoutProps = {
   activeTab: "dashboard" | "tasks" | "team";
@@ -56,7 +59,7 @@ export function ProjectDetailLayout({
             <h1 className="text-[20px] font-semibold leading-[30px] text-white">
               {project?.name ?? `Project ${projectId}`}
             </h1>
-            <AppButton type="button">{t("editProject")}</AppButton>
+            <EditProjectAction project={project} />
           </div>
           <nav
             className="flex h-[40px] items-end gap-0 border-b border-[var(--track-border)] px-5"
@@ -87,5 +90,30 @@ export function ProjectDetailLayout({
         <div className="flex-1">{children}</div>
       </div>
     </main>
+  );
+}
+
+function EditProjectAction({
+  project,
+}: {
+  project: GithubComTogglTogglApiInternalModelsProject | undefined;
+}): ReactElement {
+  const { t } = useTranslation("projects");
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <AppButton disabled={!project} onClick={() => setOpen(true)} type="button">
+        {t("editProject")}
+      </AppButton>
+      {open && project ? (
+        <ProjectEditorDialog
+          mode="edit"
+          onClose={() => setOpen(false)}
+          onSuccess={() => toast.success(t("projectUpdated"))}
+          project={project}
+        />
+      ) : null}
+    </>
   );
 }

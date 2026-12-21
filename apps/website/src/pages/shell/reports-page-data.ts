@@ -1,4 +1,5 @@
 import i18n from "../../app/i18n.ts";
+import { formatCurrencyAmount } from "../../shared/lib/currency.ts";
 import type {
   SavedWeeklyReportData,
   WeeklyDataRow,
@@ -238,10 +239,7 @@ function applyWeeklyRowToModel(
 
 export function formatReportAmount(amount: number, currency = "USD"): string {
   if (amount === 0) return "-";
-  return new Intl.NumberFormat(i18n.language, {
-    style: "currency",
-    currency: /^[a-z]{3}$/i.test(currency) ? currency : "USD",
-  }).format(amount);
+  return formatCurrencyAmount(amount, currency);
 }
 
 function formatWeekLabel(dateKey: string): string {

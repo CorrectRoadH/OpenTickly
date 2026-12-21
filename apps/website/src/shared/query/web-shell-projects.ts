@@ -163,10 +163,15 @@ export function useUpdateProjectMutation(workspaceId: number) {
           }),
         ),
       ),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: ["projects", workspaceId],
-      });
+    onSuccess: async (_, variables) => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["projects", workspaceId],
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["project-detail", workspaceId, variables.projectId],
+        }),
+      ]);
     },
   });
 }
