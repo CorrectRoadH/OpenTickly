@@ -119,7 +119,7 @@ export function BillableRatesContent(): ReactElement {
     rateMutation.mutate(
       {
         default_currency: currency,
-        default_hourly_rate: Math.round(amount * 100),
+        default_hourly_rate: amount,
       },
       {
         onSuccess: () => {
@@ -503,29 +503,49 @@ function MemberRateRow({
     const rateAmount = parseFloat(rateValue) || 0;
     const laborAmount = parseFloat(laborValue) || 0;
 
-    saveMutation.mutate(
-      {
-        level: "workspace_user",
-        level_id: member.id,
-        amount: rateAmount * 100,
-        mode: "override-all",
-        type: "billable_rates",
-      },
-      {
-        onSuccess: () => {
-          if (laborAmount > 0) {
-            saveMutation.mutate({
-              level: "workspace_user",
-              level_id: member.id,
-              amount: laborAmount * 100,
-              mode: "override-all",
-              type: "labor_costs",
-            });
-          }
-          setDirty(false);
+    if (rateAmount > 0) {
+      saveMutation.mutate(
+        {
+          level: "workspace_user",
+          level_id: member.id,
+          amount: rateAmount,
+          mode: "override-all",
+          type: "billable_rates",
         },
-      },
-    );
+        {
+          onSuccess: () => {
+            if (laborAmount > 0) {
+              saveMutation.mutate({
+                level: "workspace_user",
+                level_id: member.id,
+                amount: laborAmount,
+                mode: "override-all",
+                type: "labor_costs",
+              });
+            }
+            setDirty(false);
+          },
+        },
+      );
+      return;
+    }
+
+    if (laborAmount > 0) {
+      saveMutation.mutate(
+        {
+          level: "workspace_user",
+          level_id: member.id,
+          amount: laborAmount,
+          mode: "override-all",
+          type: "labor_costs",
+        },
+        {
+          onSuccess: () => {
+            setDirty(false);
+          },
+        },
+      );
+    }
   }
 
   return (
@@ -602,10 +622,9 @@ function findActiveRate(rates: Array<ModelsRate> | undefined): ModelsRate | unde
 }
 
 /**
- * Format rate amount from cents to display value.
- * The API stores rates in cents; display as decimal dollars.
+ * Format rate amount in currency units to a 2-decimal display value.
  */
 function formatRateAmount(amount: number | undefined): string {
   if (amount === undefined || amount === 0) return "0.00";
-  return (amount / 100).toFixed(2);
+  return amount.toFixed(2);
 }
