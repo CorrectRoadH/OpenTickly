@@ -1,4 +1,4 @@
-<!doctype html> <meta charset="utf-8" /> <title>OpenTickly promo</title>
+<!doctype html> <meta charset="utf-8" /> <title>opentickly promo</title>
 <!-- Self-contained film. Preview: open this file in Chrome with ?lang=zh&play (or lang=en).
      Export WebP and MP4 with the renderer in github.com/CorrectRoadH/obsidian-task-center: node promo/render.mjs /path/to/this.html -->
 <style>
@@ -11,368 +11,126 @@
     width: 1920px;
     height: 1080px;
     overflow: hidden;
-    background: #000;
+    background: #08080c;
     color: #fff;
     font-family: -apple-system, "SF Pro Display", "Helvetica Neue", "PingFang SC", sans-serif;
     -webkit-font-smoothing: antialiased;
   }
-  canvas {
+  #bg,
+  #s {
     position: absolute;
     inset: 0;
   }
-  #text {
+  .n {
     position: absolute;
-    inset: 0;
-    text-align: center;
-  }
-  .cap {
-    position: absolute;
-    left: 50%;
-    width: 1800px;
-    font-size: 84px;
-    font-weight: 700;
-    letter-spacing: -0.025em;
-    line-height: 1.12;
-    text-shadow:
-      0 0 34px rgba(0, 0, 0, 0.85),
-      0 2px 10px rgba(0, 0, 0, 0.6);
-  }
-  .cap .w {
-    display: inline-block;
+    left: 0;
+    top: 0;
     white-space: nowrap;
+    will-change: transform;
   }
-  .cap .l {
+  .big {
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1.12;
+  }
+  :lang(zh) .big {
+    letter-spacing: 0;
+  }
+  .big i {
+    font-style: normal;
     display: inline-block;
+    white-space: pre;
   }
-  .cap.sub {
-    font-size: 44px;
-    font-weight: 500;
-    letter-spacing: -0.01em;
-    color: #d6d9e2;
+  .pill {
+    border-radius: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    overflow: hidden;
+    box-shadow:
+      0 24px 60px rgba(0, 0, 0, 0.35),
+      inset 0 1.5px 0 rgba(255, 255, 255, 0.35);
   }
-  .cap.note {
-    font-size: 28px;
-    font-weight: 500;
-    letter-spacing: 0;
-    color: #aab0bd;
+  .mono {
+    font-family: "SF Mono", Menlo, Consolas, "PingFang SC", monospace;
   }
-  .cap.num {
-    width: 800px;
-    font-size: 150px;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-  }
-  .cap.tag {
-    width: 800px;
-    font-size: 40px;
-    font-weight: 600;
-    color: #c9ced9;
-  }
-  .cap.logo {
-    font-size: 180px;
-    letter-spacing: 0;
-    font-family: -apple-system, "Helvetica Neue";
-    font-weight: 800;
-    line-height: 1;
-    text-shadow: none;
-    transform: translate(-50%, -50%);
-  }
-  .cap.big {
-    font-size: 228px;
-  }
-  :lang(zh) .cap:not(.logo) {
-    letter-spacing: 0.01em;
+  .dim {
+    color: #9a9dab;
   }
 </style>
-<canvas></canvas>
-<div id="text"></div>
+<div id="bg"></div>
+<div id="s"></div>
 <script>
-  // ---- Particle film engine: render(t) is a pure function of time, so any frame can be drawn on its own.
-  const lang = new URLSearchParams(location.search).get("lang") === "zh" ? "zh" : "en";
+  // Every frame is a pure function of time in seconds, so any frame can be drawn on its own.
+  const lang = new URLSearchParams(location.search).get("lang") === "zh" ? "zh" : "en",
+    zh = lang === "zh";
   document.documentElement.lang = lang;
   const C = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)),
     L = (a, b, k) => a + (b - a) * k,
-    TAU = Math.PI * 2;
-  const soft = (x) => x * x * x * (x * (6 * x - 15) + 10),
-    out = (x) => 1 - Math.pow(1 - x, 4),
+    soft = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2),
+    out = (x) => 1 - Math.pow(1 - x, 4);
+  const spring = (x) => (x >= 1 ? 1 : 1 - Math.exp(-6.5 * x) * Math.cos(7.5 * x) * (1 - x * x * x)),
     P = (t, a, d, f = soft) => f(C((t - a) / d));
-  const R = (i, k = 0) => {
-    let h = Math.imul(i + 1, 374761393) ^ Math.imul(k + 7, 668265263);
-    h = Math.imul(h ^ (h >>> 13), 1274126177);
-    h = Math.imul(h ^ (h >>> 16), 2246822519);
-    return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+  const S = document.querySelector("#s"),
+    add = (cls, html = "", css = "") => {
+      const e = document.createElement("div");
+      e.className = "n " + cls;
+      e.innerHTML = html;
+      e.style.cssText = css;
+      S.append(e);
+      return e;
+    };
+  // x and y are the element's centre on the 1920x1080 stage.
+  const put = (e, x, y, { o = 1, s = 1, r = 0, w, h, b = 0 } = {}) => {
+    const v = o > 0.003;
+    e.style.visibility = v ? "visible" : "hidden";
+    if (!v) return;
+    if (w != null) e.style.width = w + "px";
+    if (h != null) e.style.height = h + "px";
+    e.style.opacity = o;
+    e.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) rotate(${r}deg) scale(${s})`;
+    e.style.filter = b > 0.05 ? `blur(${b}px)` : "none";
   };
-  const hex = (h) => [1, 3, 5].map((k) => Math.pow(parseInt(h.slice(k, k + 2), 16) / 255, 2.2));
-  const ball = (i, r = 1, k = 20) => {
-    const z = R(i, k) * 2 - 1,
-      a = R(i, k + 1) * TAU,
-      q = Math.sqrt(1 - z * z);
-    return [q * Math.cos(a) * r, z * r, q * Math.sin(a) * r];
-  };
-  // Points inside whatever paint() draws on a 1600x900 canvas; units match the scene (900px = 2 units high).
-  function ink(paint, n = 30000) {
-    const c = document.createElement("canvas");
-    c.width = 1600;
-    c.height = 900;
-    const g = c.getContext("2d", { willReadFrequently: true });
-    g.fillStyle = g.strokeStyle = "#fff";
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    paint(g);
-    const d = g.getImageData(0, 0, 1600, 900).data,
-      hit = [];
-    for (let k = 0; k < 1440000; k++) if (d[k * 4 + 3] > 128) hit.push(k);
-    return Array.from({ length: n }, (_, i) => {
-      const k = hit[Math.floor(R(i, 91) * hit.length)];
-      return [((k % 1600) + R(i, 92) - 800) / 450, (450 - Math.floor(k / 1600) - R(i, 93)) / 450];
-    });
-  }
-  function film({ N, shapes, captions, flashes = [], glow = 1, duration, score, after }) {
-    const W = 1920,
-      H = 1080,
-      cv = document.querySelector("canvas");
-    cv.width = W;
-    cv.height = H;
-    const gl = cv.getContext("webgl2", {
-      alpha: false,
-      antialias: false,
-      preserveDrawingBuffer: true,
-    });
-    if (!gl.getExtension("EXT_color_buffer_float")) throw Error("float buffers unavailable");
-    gl.getExtension("OES_texture_float_linear");
-    const prog = (v, f) => {
-      const p = gl.createProgram();
-      for (const [t, s] of [
-        [gl.VERTEX_SHADER, v],
-        [gl.FRAGMENT_SHADER, f],
-      ]) {
-        const o = gl.createShader(t);
-        gl.shaderSource(o, "#version 300 es\nprecision highp float;" + s);
-        gl.compileShader(o);
-        if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(o));
-        gl.attachShader(p, o);
-      }
-      gl.linkProgram(p);
-      const u = {};
-      return [p, (n) => (u[n] ??= gl.getUniformLocation(p, n))];
-    };
-    const pts = prog(
-      `layout(location=0)in vec4 a;layout(location=1)in vec4 b;layout(location=2)in vec3 ca;layout(location=3)in vec3 cb;layout(location=4)in vec4 s;
- uniform float k,T,amp,push;uniform vec4 ra,rb;uniform float gain;out vec3 col;out float soften;
- vec3 turn(vec3 p,vec4 r){float c=cos(r.x),d=sin(r.x);p.xz=vec2(c*p.x+d*p.z,c*p.z-d*p.x);c=cos(r.y);d=sin(r.y);p.yz=vec2(c*p.y-d*p.z,d*p.y+c*p.z);return p*r.w+vec3(0,r.z,0);}
- vec3 curl(vec3 p){return vec3(sin(p.y*2.1+T)+cos(p.z*1.7-T*.8),sin(p.z*2.3+T*.9)+cos(p.x*1.9+T*.7),sin(p.x*2.2-T)+cos(p.y*1.6+T*.6));}
- void main(){float q=smoothstep(s.x*.5,s.x*.5+.5,k);vec3 A=turn(a.xyz,ra),B=turn(b.xyz,rb);vec3 p=mix(A,B,q);float m=sin(3.14159*q);p+=curl(p*1.3+s.yzw*.5)*amp*m*(.4+s.y);p.xy*=1.+push*m*s.z;p+=curl(p*2.+s.yzw*6.)*.004;
- float d=4.2-p.z;if(d<.15){gl_Position=vec4(9);return;}float z=mix(a.w,b.w,q),coc=abs(1./d-1./4.2)*26.;float size=max(z*4.2/d,1.2)+coc;col=mix(ca,cb,q)*gain*z*z/(size*size)*(1.+m*.6)*smoothstep(.15,.9,d);soften=coc/size;
- gl_Position=vec4(p.x*4.2/d*.5625,p.y*4.2/d,0,1);gl_PointSize=size*2.6;}`,
-      `in vec3 col;in float soften;out vec4 o;void main(){float r=length(gl_PointCoord-.5)*2.;float g=exp(-r*r*5.)*(1.-r*r)*2.2;float disc=smoothstep(1.,.8,r)*.75;o=vec4(col*max(mix(g,disc,soften),0.),1);}`,
-    );
-    const quad = `out vec2 u;void main(){vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;u=p;gl_Position=vec4(p*2.-1.,0,1);}`;
-    const blur = prog(
-      quad,
-      `in vec2 u;uniform sampler2D x;uniform vec2 d;out vec4 o;void main(){vec4 c=vec4(0);float w=0.;for(int i=-6;i<=6;i++){float g=exp(-float(i*i)/14.);c+=texture(x,u+d*float(i))*g;w+=g;}o=c/w;}`,
-    );
-    const mixer = prog(
-      quad,
-      `in vec2 u;uniform sampler2D x,b1,b2,b3,st;uniform float fl,fade,glow;uniform vec3 tint;out vec4 o;void main(){vec2 c=u-.5;float v=dot(c,c);vec2 e=c*v*.012;
- vec3 h=vec3(texture(x,u+e).r,texture(x,u).g,texture(x,u-e).b);h+=(texture(b1,u).rgb*.55+texture(b2,u).rgb*.6+texture(b3,u).rgb*.75)*glow*(1.+fl*1.6)+texture(st,u).rgb*(.05+fl*.55);
- h+=tint*(.02*exp(-v*7.)+fl*.12*exp(-v*9.));h*=1.-v*.7;h=1.-exp(-h*1.35);o=vec4(pow(h,vec3(1./2.2))*fade,1);}`,
-    );
-    const target = (w, h) => {
-      const t = gl.createTexture(),
-        f = gl.createFramebuffer();
-      gl.bindTexture(gl.TEXTURE_2D, t);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
-      for (const [k, v] of [
-        [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
-        [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
-        [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
-        [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
-      ])
-        gl.texParameteri(gl.TEXTURE_2D, k, v);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, f);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
-      return { t, f, w, h };
-    };
-    const scene = target(W, H),
-      lv = [2, 6, 16].map((k) => [
-        target((W / k) | 0, (H / k) | 0),
-        target((W / k) | 0, (H / k) | 0),
-      ]),
-      st = [target(W / 4, H / 4), target(W / 4, H / 4)];
-    const A = [0, 1].map(() => ({ p: new Float32Array(N * 4), c: new Float32Array(N * 3) })),
-      bufs = [];
-    const vao = gl.createVertexArray(),
-      tri = gl.createVertexArray();
-    gl.bindVertexArray(vao);
-    [
-      [0, 4],
-      [1, 4],
-      [2, 3],
-      [3, 3],
-      [4, 4],
-    ].forEach(([l, n]) => {
-      const b = (bufs[l] = gl.createBuffer());
-      gl.bindBuffer(gl.ARRAY_BUFFER, b);
-      gl.enableVertexAttribArray(l);
-      gl.vertexAttribPointer(l, n, gl.FLOAT, false, 0, 0);
-    });
-    const seeds = new Float32Array(N * 4);
-    for (let i = 0; i < N * 4; i++) seeds[i] = R(i >> 2, i & 3);
-    gl.bindBuffer(gl.ARRAY_BUFFER, bufs[4]);
-    gl.bufferData(gl.ARRAY_BUFFER, seeds, gl.STATIC_DRAW);
-    const o = {
-      x: 0,
-      y: 0,
-      z: 0,
-      s: 2,
-      r: 1,
-      g: 1,
-      b: 1,
-      at(x, y, z) {
-        this.x = x;
-        this.y = y;
-        this.z = z;
-      },
-      ink(c, m = 1) {
-        this.r = c[0] * m;
-        this.g = c[1] * m;
-        this.b = c[2] * m;
-      },
-    };
-    const fill = (sh, t, a) => {
-      sh.pre?.(t);
-      for (let i = 0; i < N; i++) {
-        o.s = 2;
-        sh.f(i, t, o);
-        a.p[i * 4] = o.x;
-        a.p[i * 4 + 1] = o.y;
-        a.p[i * 4 + 2] = o.z;
-        a.p[i * 4 + 3] = o.s;
-        a.c[i * 3] = o.r;
-        a.c[i * 3 + 1] = o.g;
-        a.c[i * 3 + 2] = o.b;
-      }
-    };
-    const up = (l, d) => {
-        gl.bindBuffer(gl.ARRAY_BUFFER, bufs[l]);
-        gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW);
-      },
-      rot = (s, t) => {
-        const v = s.cam ? s.cam(t) : [];
-        return [v[0] ?? 0, v[1] ?? 0, v[2] ?? 0, v[3] ?? 1];
-      };
-    const pass = ([p, u], to, tex, set) => {
-      gl.useProgram(p);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, to ? to.f : null);
-      gl.viewport(0, 0, to ? to.w : W, to ? to.h : H);
-      Object.entries(tex).forEach(([n, t], i) => {
-        gl.activeTexture(gl.TEXTURE0 + i);
-        gl.bindTexture(gl.TEXTURE_2D, t.t);
-        gl.uniform1i(u(n), i);
+  const big = (text, size, css = "") => {
+    const e = add(
+        "big",
+        (zh ? [...text] : text.split(/(?<= )/)).map((w) => `<i>${w}</i>`).join(""),
+        `font-size:${size}px;${css}`,
+      ),
+      l = [...e.children];
+    return (t, x, y, a, z = 1e9, o = {}) => {
+      const k = P(t, z - 0.22, 0.22);
+      put(e, x, y - 26 * k, { o: t < a ? 0 : 1 - k, ...o });
+      const st = Math.min(zh ? 0.028 : 0.055, 0.5 / l.length);
+      l.forEach((w, i) => {
+        const q = P(t, a + i * st, 0.5, out);
+        w.style.opacity = q;
+        w.style.transform = `translateY(${(1 - q) * 0.55}em)`;
       });
-      set?.(u);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
-    const box = document.querySelector("#text");
-    captions.forEach((c) => {
-      const e = (c.e = document.createElement("div"));
-      e.className = "cap " + (c.cls ?? "");
-      e.style.top = (c.y ?? 82) + "%";
-      if (c.x) e.style.left = c.x + "%";
-      const words = c.text.split(/(\s+)/);
-      e.innerHTML = words
-        .map((w) =>
-          /^\s+$/.test(w)
-            ? " "
-            : `<span class="w">${[...w].map((x) => `<span class="l">${x}</span>`).join("")}</span>`,
-        )
-        .join("");
-      box.append(e);
-      c.l = [...e.querySelectorAll(".l")];
-    });
+  };
+  const rgb = (a, b, k) =>
+    `rgb(${[1, 3, 5].map((i) => Math.round(L(parseInt(a.slice(i, i + 2), 16), parseInt(b.slice(i, i + 2), 16), k)))})`;
+  // Three drifting lights; keys are [time, base, light, light, light].
+  const lights = (t, keys) => {
+    let j = 0;
+    while (j + 1 < keys.length && t >= keys[j + 1][0]) j++;
+    const b = keys[j],
+      a = keys[Math.max(0, j - 1)],
+      k = P(t, b[0], 0.7),
+      c = [1, 2, 3, 4].map((i) => rgb(a[i], b[i], k)),
+      w = (f, p) => Math.sin(t * f + p);
+    document.querySelector("#bg").style.background =
+      `radial-gradient(1100px 800px at ${22 + 9 * w(0.5, 0)}% ${14 + 10 * w(0.4, 2)}%,${c[1]},transparent 72%),radial-gradient(1200px 860px at ${84 + 8 * w(0.45, 1)}% ${88 + 9 * w(0.55, 4)}%,${c[2]},transparent 72%),radial-gradient(900px 700px at ${62 + 14 * w(0.35, 3)}% ${20 + 12 * w(0.5, 5)}%,${c[3]},transparent 72%),${c[0]}`;
+  };
+  function film(duration, score, draw) {
     window.DURATION = duration;
     window.SCORE = score;
     window.render = (t) => {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, scene.f);
-      gl.clearColor(0, 0, 0, 1);
-      gl.clear(gl.COLOR_BUFFER_BIT);
-      const S = 3;
-      for (let q = 0; q < S; q++) {
-        const tt = Math.max(0, t + (q / S - 0.5) / 45);
-        let j = 0;
-        while (j + 1 < shapes.length && tt >= shapes[j + 1].at) j++;
-        const b = shapes[j],
-          a = shapes[Math.max(0, j - 1)],
-          k = j ? C((tt - b.at) / b.dur) : 1;
-        fill(b, tt, A[1]);
-        fill(k < 1 ? a : b, tt, A[0]);
-        const [pr, u] = pts;
-        gl.useProgram(pr);
-        gl.bindVertexArray(vao);
-        up(0, A[0].p);
-        up(1, A[1].p);
-        up(2, A[0].c);
-        up(3, A[1].c);
-        gl.uniform1f(u("k"), k);
-        gl.uniform1f(u("T"), tt * 0.7);
-        gl.uniform1f(u("amp"), b.swirl ?? 0.35);
-        gl.uniform1f(u("push"), b.push ?? 0);
-        gl.uniform1f(u("gain"), 1 / S);
-        gl.uniform4f(u("ra"), ...rot(k < 1 ? a : b, tt));
-        gl.uniform4f(u("rb"), ...rot(b, tt));
-        gl.bindFramebuffer(gl.FRAMEBUFFER, scene.f);
-        gl.viewport(0, 0, W, H);
-        gl.enable(gl.BLEND);
-        gl.blendFunc(gl.ONE, gl.ONE);
-        gl.drawArrays(gl.POINTS, 0, N);
-        gl.disable(gl.BLEND);
-      }
-      gl.bindVertexArray(tri);
-      let src = scene;
-      lv.forEach(([x, y]) => {
-        pass(blur, x, { x: src }, (u) => gl.uniform2f(u("d"), 1.2 / x.w, 0));
-        pass(blur, y, { x }, (u) => gl.uniform2f(u("d"), 0, 1.2 / x.h));
-        src = y;
-      });
-      pass(blur, st[0], { x: lv[0][1] }, (u) => gl.uniform2f(u("d"), 6 / st[0].w, 0));
-      pass(blur, st[1], { x: st[0] }, (u) => gl.uniform2f(u("d"), 11 / st[0].w, 0));
-      let fl = 0;
-      for (const f of flashes)
-        if (t >= f - 0.12) fl += t < f ? (t - f + 0.12) / 0.12 : Math.exp(-(t - f) * 4.5);
-      let tint = shapes[0].tint;
-      for (const s of shapes)
-        if (s.tint) tint = tint.map((v, i) => L(v, s.tint[i], P(t, s.at, s.dur ?? 0.01)));
-      pass(mixer, null, { x: scene, b1: lv[0][1], b2: lv[1][1], b3: lv[2][1], st: st[1] }, (u) => {
-        gl.uniform1f(u("fl"), fl);
-        gl.uniform1f(u("glow"), glow);
-        gl.uniform1f(u("fade"), P(t, 0, 0.35) * (1 - P(t, duration - 0.4, 0.4)));
-        gl.uniform3f(u("tint"), ...tint);
-      });
-      const fade = 1 - P(t, duration - 0.4, 0.4);
-      captions.forEach((c) => {
-        if (c.cls?.startsWith("logo")) {
-          const k = P(t, c.at, 0.7) * fade;
-          c.e.style.visibility = k ? "visible" : "hidden";
-          c.e.style.opacity = k;
-          return;
-        }
-        const b = P(t, c.end - 0.3, 0.3),
-          on = t >= c.at && t < c.end;
-        c.e.style.visibility = on ? "visible" : "hidden";
-        if (!on) return;
-        c.e.style.opacity = (1 - b) * fade;
-        c.e.style.transform = `translate(-50%,-50%) translateY(${-b * 18}px) scale(${1 + 0.02 * C((t - c.at) / (c.end - c.at))})`;
-        const step = Math.min(0.035, 0.55 / c.l.length);
-        c.l.forEach((l, i) => {
-          const k = P(t, c.at + i * step, 0.5, out);
-          l.style.opacity = k;
-          l.style.transform = `translateY(${(1 - k) * 34}px)`;
-          l.style.filter = k < 0.99 ? `blur(${(1 - k) * 14}px)` : "none";
-        });
-        if (c.live) c.live(t, c);
-      });
-      after?.(t);
-      gl.finish();
+      draw(t);
+      const k = P(t, 0, 0.25) * (1 - P(t, duration - 0.3, 0.3));
+      document.body.style.opacity = k;
     };
     render(0);
     if (location.search.includes("play")) {
@@ -383,265 +141,243 @@
       })();
     }
   }
-  // ---- OpenTickly: your hours, locked in someone else's cloud, brought home.
-  const zh = lang === "zh",
-    pink = hex("#e57bd9"),
-    orange = hex("#ff7a3d"),
-    cold = hex("#6f8cc4"),
-    white = hex("#fff2ea"),
-    gold = hex("#ffc27a");
+  // ---- OpenTickly: tell an AI what you did, ask it where the time went, and why this replaces Toggl.
   const T = zh
     ? {
-        a: "你工作的每一小时，都算数。",
-        b: "可它们锁在别人的云里。",
-        c: "Toggl 免费版 API，每小时只有 30 次。",
-        c2: "一个 AI Agent，一分钟就用完。",
-        d: "全部搬回家，想走随时能走。",
-        e: "自带 MCP，AI Agent 直接接入。",
-        f: "免费、可自托管、兼容 Toggl 的时间追踪",
+        say: "✦ 跟 AI 说一句",
+        ph: ["9 点写方案，3 小时", "2 点开会，2 小时", "5 点写代码，1 小时"],
+        done: "一天的时间，就记好了",
+        nm: ["写方案", "开会", "写代码", "杂事"],
+        ask: "问 AI：这周时间都花哪儿了？",
+        ans: "✦ 开会比写代码还多",
+        days: ["周一", "周二", "周三", "周四", "周五"],
+        h: "h",
+        vs: "像 Toggl 一样用，更懂 AI",
+        L: ["付费版按人收费", "数据存在它的云里", "免费版 API 每小时 30 次"],
+        R: ["免费，还开源", "数据在你自己的服务器", "内置 MCP，AI 直接用"],
+        mv: "Toggl 的记录完整搬过来，也能随时搬回去",
+        end: "AI 时间管理 · Toggl 的开源替代品",
       }
     : {
-        a: "Every hour you work counts.",
-        b: "But they're locked in someone else's cloud.",
-        c: "Toggl's free plan: 30 API calls an hour.",
-        c2: "An AI agent burns through that in a minute.",
-        d: "Bring it all home. Leave whenever you like.",
-        e: "MCP built in. Your AI agents plug right in.",
-        f: "Free, self-hosted, Toggl-compatible time tracking",
-      };
-  const mix = (o, a, b, k, m) => {
-    o.r = L(a[0], b[0], k) * m;
-    o.g = L(a[1], b[1], k) * m;
-    o.b = L(a[2], b[2], k) * m;
-  };
-  const logo = ink((g) => {
-    g.beginPath();
-    g.roundRect(640, 170, 320, 320, 80);
-    g.fill();
-    g.globalCompositeOperation = "destination-out";
-    g.font = "800 270px Arial";
-    g.fillText("t", 800, 325);
-  });
-  const name = ink((g) => {
-    g.font = "800 150px -apple-system,Helvetica Neue";
-    g.fillText("OpenTickly", 800, 640);
-  });
-  const loop = (a, o, r) => {
-    const d = 1 + Math.sin(a) ** 2;
-    o.at((1.62 * Math.cos(a)) / d, (1.5 * Math.sin(a) * Math.cos(a)) / d, Math.sin(a) * 0.5);
-    return r;
-  };
-  film({
-    N: 30000,
-    duration: 17,
-    glow: 1,
-    flashes: [2.95, 8.6, 14.05],
-    shapes: [
-      {
-        at: 0,
-        tint: orange,
-        cam: (t) => [
-          L(-0.5, 0.25, P(t, 0, 3.2)),
-          L(-0.75, -0.28, P(t, 0, 3.2)),
-          0.16,
-          L(0.82, 1, P(t, 0, 3)),
+        say: "✦ Just tell your AI",
+        ph: ["Proposal from 9, 3 hours", "Meetings at 2, 2 hours", "Coding at 5, 1 hour"],
+        done: "Your day is tracked",
+        nm: ["Proposal", "Meetings", "Coding", "Admin"],
+        ask: "Ask AI: where did my week go?",
+        ans: "✦ More meetings than coding",
+        days: ["Mon", "Tue", "Wed", "Thu", "Fri"],
+        h: "h",
+        vs: "Works like Toggl. Built for AI.",
+        L: [
+          "Paid plans billed per user",
+          "Your data in their cloud",
+          "Free plan: 30 API calls an hour",
         ],
-        f(i, t, o) {
-          const k = i % 20,
-            h = t * 2.1;
-          if (k < 5) {
-            const n = ((i / 20) | 0) % 60,
-              a = (n / 60) * TAU,
-              big = n % 5 === 0,
-              r = 0.94 - (big ? 0.13 : 0.05) * R(i, 3);
-            o.at(Math.sin(a) * r, Math.cos(a) * r, (R(i, 4) - 0.5) * 0.03);
-            mix(o, orange, gold, R(i, 5), big ? 0.75 : 0.4);
-            o.s = 1.8;
-          } else if (k < 8) {
-            const sec = k === 5,
-              a = sec ? t * 2.6 : t * 0.42 + 4.1,
-              r = R(i, 3) * (sec ? 0.8 : 0.52);
-            o.at(
-              Math.sin(a) * r + (R(i, 4) - 0.5) * 0.02,
-              Math.cos(a) * r + (R(i, 5) - 0.5) * 0.02,
-              0.03,
-            );
-            o.ink(sec ? pink : white, 0.55);
-            o.s = 1.8;
-          } else {
-            const a = R(i, 3) * TAU,
-              band = R(i, 4),
-              r = 1.0 + band * band * 0.85,
-              p = a + t * (0.9 / r),
-              tail = ((a * 3 + t * 1.5) % TAU) / TAU;
-            o.at(Math.sin(p) * r, Math.cos(p) * r, (R(i, 6) - 0.5) * 0.32 * band);
-            mix(
-              o,
-              orange,
-              pink,
-              band * 1.2 > 1 ? 1 : band * 1.2,
-              0.14 + 0.75 * tail * tail * (1 - band * 0.5),
-            );
-            o.s = 1.5 + R(i, 7) * 1.3;
-          }
-        },
-      },
-      {
-        at: 2.9,
-        dur: 1.1,
-        swirl: 0.4,
-        tint: hex("#23407e"),
-        cam: (t) => [t * 0.42, 0.32, 0.2, L(1.05, 0.92, P(t, 2.9, 5))],
-        f(i, t, o) {
-          const k = i % 10;
-          if (k < 4) {
-            const b = ball(i, Math.pow(R(i, 3), 0.5) * 0.36 * (1 + 0.05 * Math.sin(t * 5)));
-            o.at(b[0], b[1], b[2]);
-            mix(o, orange, pink, R(i, 4), 0.34);
-            o.s = 1.8;
-          } else if (k < 8) {
-            const mer = i & 16,
-              n = i >> 5,
-              a = R(i, 5) * TAU,
-              r = 0.74;
-            if (mer) {
-              const m = ((n % 12) / 12) * Math.PI,
-                x = Math.cos(a) * r;
-              o.at(x * Math.cos(m), Math.sin(a) * r, x * Math.sin(m));
-            } else {
-              const y = (((n % 9) - 4) / 4.7) * r,
-                q = Math.sqrt(r * r - y * y);
-              o.at(Math.cos(a) * q, y, Math.sin(a) * q);
-            }
-            o.ink(cold, 0.6);
-            o.s = 1.7;
-          } else {
-            const n = ((i / 10) | 0) % 30,
-              used = P(t, 6.05 + n * 0.052, 0.22),
-              a = (n / 30) * TAU - t * 0.42 + Math.PI,
-              b = ball(i, 0.035 * Math.cbrt(R(i, 7))),
-              r = 1.12;
-            o.at(Math.cos(a) * r + b[0], b[1], Math.sin(a) * r + b[2]);
-            const pop = used * (1 - used) * 8;
-            o.r = L(gold[0], 0.1, used) * 0.5 + pop;
-            o.g = L(gold[1], 0.05, used) * 0.5 + pop * 0.35;
-            o.b = L(gold[2], 0.07, used) * 0.5 + pop * 0.2;
-            o.s = 2.1;
-          }
-        },
-      },
-      {
-        at: 8.55,
-        dur: 1.15,
-        swirl: 0.6,
-        push: 1.5,
-        tint: pink,
-        cam: (t) => [Math.sin((t - 10) * 0.6) * 0.3, -0.12, 0.18, 1.04],
-        f(i, t, o) {
-          if (i % 9 === 0) {
-            const s = i & 1 ? 1 : -1,
-              b = ball(i, Math.cbrt(R(i, 3)) * 0.17);
-            o.at(s * 0.93 + b[0], b[1], b[2]);
-            mix(o, orange, pink, s > 0 ? 1 : 0, 0.34);
-            o.s = 1.8;
-            return;
-          }
-          const a = R(i, 3) * TAU + t * 1.25,
-            w = (R(i, 4) + R(i, 5) + R(i, 6) - 1.5) * 0.17;
-          loop(a, o);
-          const b = ball(i, Math.abs(w));
-          o.x += b[0];
-          o.y += b[1];
-          o.z += b[2];
-          const pulse = Math.pow(0.5 + 0.5 * Math.sin(R(i, 3) * TAU * 7), 6);
-          mix(o, orange, pink, C(0.5 + o.x * 0.4), 0.2 + 0.95 * pulse);
-          o.s = 1.5 + R(i, 7) * 1.3;
-        },
-      },
-      {
-        at: 11.35,
-        dur: 1.05,
-        swirl: 0.4,
-        tint: hex("#a2356f"),
-        cam: (t) => [t * 0.3, -0.38, 0.18, 1],
-        f(i, t, o) {
-          const k = i % 10;
-          if (k < 3) {
-            const b = ball(i, Math.pow(R(i, 3), 0.4) * 0.33);
-            o.at(b[0], b[1], b[2]);
-            mix(o, gold, orange, R(i, 4), 0.36);
-            o.s = 1.9;
-          } else {
-            const n = ((i / 10) | 0) % 28,
-              dir = n & 1 ? 1 : -1,
-              z = 1 - (2 * (n + 0.5)) / 28,
-              ph = n * 2.39996,
-              q = Math.sqrt(1 - z * z),
-              u = (((R(i, 5) * 0.42 + t * 0.62 * dir + R(n, 6)) % 1) + 1) % 1,
-              r = 0.33 + u * 1.75,
-              a = ph + (r - 0.33) * 0.85;
-            o.at(
-              Math.cos(a) * q * r + (R(i, 7) - 0.5) * 0.02,
-              z * r * 0.72 + (R(i, 8) - 0.5) * 0.02,
-              Math.sin(a) * q * r + (R(i, 9) - 0.5) * 0.02,
-            );
-            const head = dir > 0 ? 1 - R(i, 5) : R(i, 5);
-            mix(o, pink, gold, 1 - u, (0.12 + 0.9 * head ** 4) * (1 - u * 0.6));
-            o.s = 1.8;
-          }
-        },
-      },
-      {
-        at: 14,
-        dur: 1.1,
-        swirl: 0.45,
-        push: 0.5,
-        tint: orange,
-        cam: (t) => [(1 - P(t, 14, 1.4)) * -0.5, 0, 0.1, 1],
-        f(i, t, o) {
-          if (i % 8 === 0) {
-            const b = ball(i, 1.5 + R(i, 3) * 1.6);
-            o.at(b[0], b[1], b[2]);
-            o.ink(pink, 0.24);
-            o.s = 1.5;
-            return;
-          }
-          const m = i % 8 < 5,
-            p = m ? logo[i] : name[i];
-          o.at(p[0], p[1], (R(i, 4) - 0.5) * 0.05);
-          const sweep = Math.exp(-Math.pow((p[0] + 2.4 - (t - 14.8) * 2.8) * 3.2, 2));
-          o.ink(m ? hex("#f0641e") : white, (m ? 0.5 : 0.3) + sweep * 1.1);
-          o.s = 1.9;
-        },
-      },
-    ],
-    captions: [
-      { at: 0.35, end: 2.95, text: T.a },
-      { at: 3.3, end: 5.35, text: T.b },
-      { at: 5.45, end: 8.55, text: T.c, y: 80 },
-      { at: 6.6, end: 8.55, text: T.c2, cls: "sub", y: 89.5 },
-      { at: 8.95, end: 11.35, text: T.d },
-      { at: 11.65, end: 14, text: T.e },
-      { at: 15.05, end: 17, y: 65.35, text: "OpenTickly", cls: "logo" },
-      { at: 15, end: 17, text: T.f, cls: "sub", y: 84 },
-    ],
-    score: {
+        R: ["Free and open source", "Your data on your own server", "MCP built in for your AI"],
+        mv: "Move your Toggl history over, and back, any time",
+        end: "AI time tracking · The open-source Toggl alternative",
+      };
+  const G = [
+    "linear-gradient(135deg,#ffb14a,#ff6a2b)",
+    "linear-gradient(135deg,#ff8fd0,#d6409f)",
+    "linear-gradient(135deg,#8ea2ff,#5b5bf0)",
+    "linear-gradient(135deg,#6fe0cf,#1f9d94)",
+  ];
+  // [day, start hour, hours, kind]; the totals on screen are summed from these.
+  const W = [
+    [4, 9, 3, 0],
+    [4, 14, 2, 1],
+    [4, 17, 1, 2],
+    [0, 9, 2, 2],
+    [0, 11, 1, 1],
+    [0, 14, 2, 1],
+    [0, 16, 2, 2],
+    [1, 9, 2, 0],
+    [1, 11, 1.5, 1],
+    [1, 14, 3, 2],
+    [1, 17, 1, 3],
+    [2, 9.5, 2.5, 1],
+    [2, 13, 2, 2],
+    [2, 15, 2, 1],
+    [3, 9, 2, 2],
+    [3, 11, 1, 1],
+    [3, 14, 1, 0],
+    [3, 15, 2.5, 1],
+  ];
+  const order = [1, 2, 0, 3],
+    sum = [0, 0, 0, 0],
+    px = 66,
+    HX = (h) => 960 + (h - 13.5) * 150;
+  const from = W.map((w) => {
+    const s = sum[w[3]];
+    sum[w[3]] += w[2];
+    return s;
+  });
+  const say = big(T.say, 110),
+    done = big(T.done, 100),
+    ask = big(T.ask, 96),
+    ans = big(T.ans, 96),
+    vs = big(T.vs, 96),
+    mv = big(T.mv, 46, "font-weight:600;color:#ffd9b8"),
+    end = big(T.end, 52, "font-weight:600");
+  const ticks = Array.from({ length: 10 }, (_, i) =>
+      add("dim", `${i + 9}:00`, "font-size:26px;font-weight:600"),
+    ),
+    axis = add("", "", "background:rgba(255,255,255,.22);border-radius:9px");
+  const days = T.days.map((d) => add("dim", d, "font-size:36px;font-weight:700")),
+    cats = T.nm.map((d) => add("", d, "font-size:48px;font-weight:700")),
+    tot = T.nm.map(() =>
+      add("", "", "font-size:60px;font-weight:800;font-variant-numeric:tabular-nums"),
+    );
+  const blocks = W.map((w, i) =>
+    add(
+      "pill",
+      i < 3
+        ? `<span style="position:absolute">${T.ph[i]}</span><span style="position:absolute">${T.nm[w[3]]}${w[2] < 2 ? "<br>" : " "}${w[2]}${T.h}</span>`
+        : "",
+      `background:${G[w[3]]}` + ";font-size:54px;text-align:center;line-height:1.15",
+    ),
+  );
+  const lh = add("", `Toggl`, "font-size:44px;font-weight:700;color:#8b8d99"),
+    rh = add("", "OpenTickly", "font-size:44px;font-weight:800;color:#ffb27a");
+  const left = T.L.map((x) =>
+      add(
+        "pill",
+        x,
+        "background:#24252e;color:#c3c5d0;font-size:40px;font-weight:600;box-shadow:none",
+      ),
+    ),
+    right = T.R.map((x, i) => add("pill", x, `background:${G[[0, 1, 2][i]]};font-size:44px`));
+  const logo = add(
+      "pill",
+      "t",
+      "background:linear-gradient(135deg,#ff8a4a,#e05d26);font:800 190px Arial;border-radius:66px",
+    ),
+    name = add("big", "OpenTickly", "font-size:150px");
+  film(
+    17.6,
+    {
       chords: [
         [0, [45, 57, 61, 64]],
-        [2.95, [42, 54, 57, 61]],
-        [5.6, [38, 57, 62, 66]],
-        [8.6, [45, 57, 61, 64]],
-        [11.4, [40, 56, 59, 64]],
-        [14.05, [45, 57, 61, 64]],
+        [2.6, [42, 54, 57, 61]],
+        [5.5, [38, 57, 62, 66]],
+        [7.7, [45, 57, 61, 64]],
+        [10.6, [40, 56, 59, 64]],
+        [14.6, [45, 57, 61, 64]],
       ],
-      ticks: Array.from({ length: 30 }, (_, i) => 6.1 + i * 0.052),
-      thuds: [2.95, 7.7, 8.6, 14.05],
+      ticks: Array.from({ length: 18 }, (_, i) => 7.75 + i * 0.04),
+      thuds: [2.75, 2.95, 3.15, 11.6, 12.15, 12.7, 14.7],
       plucks: [
         [0.3, 73],
-        [14.4, 81],
-        [14.7, 85],
-        [15, 88],
+        [1, 76],
+        [1.5, 78],
+        [14.8, 81],
+        [15, 85],
       ],
     },
-  });
+    (t) => {
+      lights(t, [
+        [0, "#120a0c", "#5a2413", "#3a1440", "#2a1330"],
+        [5.4, "#0b0b16", "#27235e", "#4d1a4b", "#1c2a58"],
+        [10.5, "#110a09", "#6a2c12", "#3d1538", "#4a2313"],
+        [14.5, "#170a05", "#8a3a14", "#6b1f4d", "#7a3a12"],
+      ]);
+      const wk = P(t, 5.45, 0.9),
+        gr = (i) => P(t, 7.65 + ((i * 7) % 18) * 0.028, 0.95),
+        off = P(t, 10.45, 0.35);
+      say(t, 960, 220, 0.1, 2.55);
+      done(t, 960, 250, 3.35, 5.35);
+      ask(t, 960, 150, 5.75, 8.15);
+      ans(t, 960, 150, 8.5, 10.5);
+      ticks.forEach((e, i) =>
+        put(e, HX(9 + i), L(705, 1010, wk), {
+          o: P(t, 2.7 + i * 0.03, 0.4) * (1 - P(t, 7.55, 0.3)),
+        }),
+      );
+      put(axis, 960, L(665, 975, wk), {
+        w: 1500 * P(t, 2.65, 0.7, out),
+        h: 3,
+        o: P(t, 2.65, 0.2) * (1 - P(t, 7.55, 0.3)),
+      });
+      days.forEach((e, i) =>
+        put(e, 170, 300 + i * 140, { o: P(t, 5.7 + i * 0.05, 0.4) * (1 - P(t, 7.55, 0.3)) }),
+      );
+      blocks.forEach((e, i) => {
+        const [d, h, n, k] = W[i],
+          dx = HX(h + n / 2),
+          dw = n * 150 - 10;
+        let x = dx,
+          y = 300 + d * 140,
+          w = dw,
+          hh = 104,
+          o = 1,
+          s = 1;
+        const g = gr(i);
+        if (i < 3) {
+          const a = P(t, 0.75 + i * 0.45, 0.55, spring),
+            m = P(t, 2.6 + i * 0.17, 0.8);
+          x = L(960, dx, m);
+          y = L(L(430 + i * 150, 555, m), y, wk);
+          w = L(zh ? 760 : 860, dw, m);
+          hh = L(L(118, 190, m), 104, wk);
+          o = P(t, 0.75 + i * 0.45, 0.18);
+          s = L(0.7, 1, a);
+          e.children[0].style.opacity = 1 - P(m, 0.1, 0.3, (x) => x);
+          e.children[1].style.opacity = P(m, 0.65, 0.3, (x) => x) * (1 - P(t, 7.55, 0.25));
+          e.children[1].style.fontSize =
+            (zh
+              ? L(n < 2 ? 42 : 50, n < 2 ? 32 : 38, wk)
+              : L(n < 2 ? 34 : n < 3 ? 46 : 52, n < 2 ? 30 : 36, wk)) + "px";
+        } else {
+          o = P(t, 5.75 + (d * 0.09 + h * 0.012), 0.25);
+          s = L(0.6, 1, P(t, 5.75 + (d * 0.09 + h * 0.012), 0.6, spring));
+        }
+        const row = order.indexOf(k),
+          bx = 560 + (from[i] + n / 2) * px,
+          by = 350 + row * 165;
+        x = L(x, bx, g);
+        y = L(y, by, g) - Math.sin(Math.PI * g) * 60;
+        w = L(w, n * px - 6, g);
+        hh = L(hh, 112, g);
+        e.style.borderRadius = L(26, 18, g) + "px";
+        e.style.zIndex = i < 3 ? 2 : 1;
+        put(e, x, y - 40 * off, { o: o * (1 - off), s, w, h: hh });
+      });
+      cats.forEach((e, k) => {
+        const r = order.indexOf(k),
+          a = P(t, 8.1 + r * 0.08, 0.4);
+        put(e, 340, 350 + r * 165 - 40 * off, { o: a * (1 - off) });
+        put(tot[k], 560 + sum[k] * px + 110, 350 + r * 165 - 40 * off, { o: a * (1 - off) });
+        tot[k].textContent = (sum[k] * P(t, 8.1, 0.8, out)).toFixed(1).replace(/\.0$/, "") + T.h;
+      });
+      const z = P(t, 14.3, 0.35);
+      vs(t, 960, 170, 10.75, 14.4);
+      put(lh, 480, 330, { o: P(t, 11.1, 0.35) * (1 - z) });
+      put(rh, 1390, 330, { o: P(t, 11.1, 0.35) * (1 - z) });
+      left.forEach((e, i) => {
+        const a = 11.25 + i * 0.55;
+        put(e, 480 - 60 * (1 - P(t, a, 0.45, out)), 450 + i * 150, {
+          w: zh ? 600 : 720,
+          h: 112,
+          o: P(t, a, 0.3) * (1 - 0.1 * P(t, a + 0.4, 0.3)) * (1 - z),
+        });
+        put(right[i], 1390, 450 + i * 150, {
+          w: zh ? 760 : 860,
+          h: 124,
+          o: P(t, a + 0.3, 0.15) * (1 - z),
+          s: L(0.72, 1, P(t, a + 0.3, 0.6, spring)),
+        });
+      });
+      mv(t, 960, 935, 13.05, 14.4);
+      put(logo, 960, 380, {
+        w: 270,
+        h: 270,
+        o: P(t, 14.6, 0.15),
+        s: L(0.3, 1, P(t, 14.6, 0.8, spring)),
+        r: L(-25, 0, P(t, 14.6, 0.8, spring)),
+      });
+      put(name, 960, 640, { o: P(t, 14.85, 0.35), s: L(0.9, 1, P(t, 14.85, 0.6, out)) });
+      end(t, 960, 790, 15.1);
+    },
+  );
 </script>

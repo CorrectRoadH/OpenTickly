@@ -10,7 +10,7 @@
 [![Docker](https://img.shields.io/badge/Docker-Compose-blue)](https://docs.docker.com/compose/)
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 
-![你的工时冲出别人的云，在 Toggl 和你自己的服务器之间自由流动](promo/opentickly.zh.webp)
+![跟 AI 说一句就记好时间，问一句就算清一周花在哪，再和 Toggl 逐条对比](promo/opentickly.zh.webp)
 
 OpenTickly 是一个免费、隐私优先、对 AI 友好的 Toggl 替代品。
 

@@ -11,7 +11,7 @@
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 <a href="https://hellogithub.com/repository/CorrectRoadH/OpenTickly" target="_blank"><img src="https://api.hellogithub.com/v1/widgets/recommend.svg?rid=ed2a1407789746bf91a1999f785f477c&claim_uid=LlcmQNh12ZgD6sW&theme=small" alt="Featured｜HelloGitHub" /></a>
 
-![Your hours break out of a locked cloud and flow freely between Toggl and your own server](promo/opentickly.en.webp)
+![Tell your AI what you did and it becomes time blocks; ask where the week went and it adds them up; then a comparison with Toggl](promo/opentickly.en.webp)
 
 OpenTickly is a free, private-first, AI-friendly alternative to Toggl.
 
