@@ -31,9 +31,9 @@ export type StaleChunkRecoveryOptions = {
 };
 
 /**
- * A tab opened before a landing site deploy may request a lazy chunk that no
- * longer exists on the server. Prevent Vite's unhandled preload error from
- * escaping to Sentry and reload at most once per cooldown window.
+ * Reload stale chunks at most once per cooldown window. Canceling Vite's
+ * preload error would resolve a failed import to undefined, which Fumadocs
+ * would then try to read as an MDX module.
  */
 export function installStaleChunkRecovery(options?: StaleChunkRecoveryOptions): () => void {
   if (typeof window === "undefined") return () => {};
@@ -41,8 +41,7 @@ export function installStaleChunkRecovery(options?: StaleChunkRecoveryOptions): 
   const now = options?.now ?? (() => Date.now());
   let reloadRequested = false;
 
-  const onPreloadError = (event: Event) => {
-    event.preventDefault();
+  const onPreloadError = () => {
     if (reloadRequested) return;
 
     const timestamp = now();

@@ -18,7 +18,7 @@ const (
 
 var (
 	// ErrUnavailable means the site URL is missing or not usable as an issuer.
-	ErrUnavailable = errors.New("oauth authorization is unavailable: site URL is not configured")
+	ErrUnavailable = errors.New("oauth authorization is unavailable: site URL is missing, invalid, or could not be read")
 	// ErrRequestNotFound means an authorization request is unknown, expired, or consumed.
 	ErrRequestNotFound = errors.New("authorization request not found")
 	// ErrGrantNotFound means the grant does not exist for the user or is already revoked.

@@ -1,3 +1,5 @@
+import { browser } from "fumadocs-mdx/runtime/browser";
+import type { InternalTypeConfig } from "fumadocs-mdx/runtime/types";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   installStaleChunkRecovery,
@@ -37,7 +39,30 @@ describe("installStaleChunkRecovery", () => {
     vi.unstubAllGlobals();
   });
 
-  it("prevents default and reloads once per cooldown window on vite:preloadError", () => {
+  it("preserves the original MDX import error through the Fumadocs loader during reload", async () => {
+    const target = new EventTarget();
+    vi.stubGlobal("window", target);
+    vi.stubGlobal("sessionStorage", new MemoryStorage());
+    const reload = vi.fn();
+    const cleanup = installStaleChunkRecovery({ reload });
+    const failure = new TypeError("Failed to fetch dynamically imported module");
+    const collections = browser<typeof import("../../source.config"), InternalTypeConfig>();
+    const docs = collections.doc("docs", {
+      "./en/index.mdx": async () => {
+        // Like Vite's import helper, a canceled preload error resolves to undefined.
+        const event = new Event("vite:preloadError", { cancelable: true });
+        target.dispatchEvent(Object.assign(event, { payload: failure }));
+        if (!event.defaultPrevented) throw failure;
+      },
+    });
+    const loader = docs.createClientLoader({ component: () => null });
+
+    await expect(loader.preload("en/index.mdx")).rejects.toBe(failure);
+    expect(reload).toHaveBeenCalledTimes(1);
+    cleanup();
+  });
+
+  it("reloads once per cooldown window without canceling vite:preloadError", () => {
     const target = new EventTarget();
     const storage = new MemoryStorage();
     vi.stubGlobal("window", target);
@@ -49,22 +74,22 @@ describe("installStaleChunkRecovery", () => {
 
     const first = new Event("vite:preloadError", { cancelable: true });
     target.dispatchEvent(first);
-    expect(first.defaultPrevented).toBe(true);
+    expect(first.defaultPrevented).toBe(false);
     expect(reload).toHaveBeenCalledTimes(1);
 
-    // Duplicate event on the same page load is prevented and does not reload again.
+    // A duplicate event on the same page does not reload again.
     const second = new Event("vite:preloadError", { cancelable: true });
     target.dispatchEvent(second);
-    expect(second.defaultPrevented).toBe(true);
+    expect(second.defaultPrevented).toBe(false);
     expect(reload).toHaveBeenCalledTimes(1);
     cleanupFirst();
 
-    // After reload, another failure within the cooldown window is still prevented without looping.
+    // After reload, another failure within the cooldown window must not loop.
     clock += 5_000;
     const cleanupSecond = installStaleChunkRecovery({ reload, now: () => clock });
     const third = new Event("vite:preloadError", { cancelable: true });
     target.dispatchEvent(third);
-    expect(third.defaultPrevented).toBe(true);
+    expect(third.defaultPrevented).toBe(false);
     expect(reload).toHaveBeenCalledTimes(1);
     cleanupSecond();
 
@@ -73,7 +98,7 @@ describe("installStaleChunkRecovery", () => {
     const cleanupThird = installStaleChunkRecovery({ reload, now: () => clock });
     const fourth = new Event("vite:preloadError", { cancelable: true });
     target.dispatchEvent(fourth);
-    expect(fourth.defaultPrevented).toBe(true);
+    expect(fourth.defaultPrevented).toBe(false);
     expect(reload).toHaveBeenCalledTimes(2);
     cleanupThird();
   });
