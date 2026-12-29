@@ -138,6 +138,7 @@ test.describe("VAL-REG-002: Workspace scoping regression", () => {
 
     const switchedSession = await readSessionBootstrap(page);
     const workspaceBId = switchedSession.current_workspace_id;
+    if (workspaceBId == null) throw new Error("Expected a workspace after switching");
 
     // Create a project in workspace B
     const projectBId = await createProjectForWorkspace(page, {
@@ -1491,6 +1492,7 @@ test.describe("Cross-workspace running timer header", () => {
 
     const switchedSession = await readSessionBootstrap(page);
     const workspaceBId = switchedSession.current_workspace_id;
+    if (workspaceBId == null) throw new Error("Expected a workspace after switching");
 
     // Create a project in workspace B
     const projectBId = await createProjectForWorkspace(page, {
@@ -1641,6 +1643,7 @@ test.describe("Cross-workspace running timer header", () => {
 
     const switchedSession = await readSessionBootstrap(page);
     const workspaceBId = switchedSession.current_workspace_id;
+    if (workspaceBId == null) throw new Error("Expected a workspace after switching");
 
     // Create a project and entry in workspace B so the list view renders properly
     const projectBId = await createProjectForWorkspace(page, {
@@ -1777,6 +1780,7 @@ test.describe("Cross-workspace running timer header", () => {
 
     const switchedSessionB = await readSessionBootstrap(page);
     const workspaceBId = switchedSessionB.current_workspace_id;
+    if (workspaceBId == null) throw new Error("Expected a workspace after switching");
 
     // Create a project and entry in workspace B so the list view renders properly
     const projectBId = await createProjectForWorkspace(page, {

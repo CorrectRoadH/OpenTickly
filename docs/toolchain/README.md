@@ -35,6 +35,11 @@ The landing Vite plugin compiles Fumadocs MDX collections from the macro in
 Markdown and search index. Browser routes load the matching page by its
 collection path. No install-time collection files are required.
 
-The workspace uses TypeScript 7. The OpenAPI generator still uses the
-TypeScript 6 compiler API internally. Keep that dependency private to the
-generator and verify all six clients with `vp run generate:website-api:verify`.
+Kubb generates types and operations for each specification under
+`apps/website/src/shared/api/generated`. The application owns the Fetch
+transport, base URLs, serialization, trace propagation and error handling.
+All requests keep the existing data/error result contract and same-origin
+credentials. Only the transport consumes response bodies. Use
+`vp run generate:website-api` to refresh clients and
+`vp run generate:website-api:verify` to check for drift. Type checking and
+generation both use TypeScript 7.

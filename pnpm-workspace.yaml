@@ -9,8 +9,6 @@ catalog:
   "@sentry/react": 11.29.0
   "@sentry/cloudflare": 11.29.0
   "@sentry/vite-plugin": 11.29.0
-  "@hey-api/client-fetch": ^0.13.1
-  "@hey-api/openapi-ts": 0.99.0
   "@orama/tokenizers": ^3.1.18
   "@types/node": ^26.6.12
   "@types/react-big-calendar": ^1.16.3
@@ -52,11 +50,6 @@ catalog:
   workbox-strategies: ^7.4.1
   zustand: ^5.1.1
   "@babel/parser": ^8.1.8
-
-# Only the OpenAPI generator uses the legacy compiler API.
-catalogs:
-  codegen:
-    typescript: 6.0.3
 
 catalogMode: prefer
 # pnpm 12 no longer reads the "pnpm" field in package.json, so every override

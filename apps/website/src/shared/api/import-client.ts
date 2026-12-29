@@ -1,4 +1,4 @@
-import { client as generatedImportClient } from "./generated/import-api/client.gen.ts";
+import { client as generatedImportClient } from "./transport/index.ts";
 import type { ImportJob, ImportJobCreateRequest } from "./generated/import-api/types.gen.ts";
 
 import { createImportJob } from "./import/index.ts";

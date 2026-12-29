@@ -1,11 +1,5 @@
-import { traceApiClient } from "../../trace-client.ts";
-import { client } from "../../generated/public-reports/client.gen.ts";
-
-traceApiClient(client);
-client.setConfig({
-  baseUrl: globalThis.location?.origin ?? "http://localhost",
-  credentials: "same-origin",
-});
-
-export * from "../../generated/public-reports/index.ts";
-export { client } from "../../generated/public-reports/client.gen.ts";
+export * from "../../generated/public-reports/sdk.gen.ts";
+export type * from "../../generated/public-reports/types.gen.ts";
+export { client } from "../../transport/index.ts";
+export { postReportsApiV3WorkspaceWorkspaceIdSearchTimeEntries as postReportsApiV3WorkspaceByWorkspaceIdSearchTimeEntries } from "../../generated/public-reports/sdk.gen.ts";
+export { postReportsApiV3WorkspaceWorkspaceIdWeeklyTimeEntries as postReportsApiV3WorkspaceByWorkspaceIdWeeklyTimeEntries } from "../../generated/public-reports/sdk.gen.ts";

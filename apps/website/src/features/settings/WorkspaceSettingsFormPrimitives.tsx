@@ -46,10 +46,9 @@ export function LogoCard({
       const formData = new FormData();
       formData.append("file", file);
       const result = await unwrapWebApiResult(
-        client.post<PostWorkspaceLogoResponses>({
+        client<PostWorkspaceLogoResponses>({
           body: formData,
-          bodySerializer: null,
-          headers: { "Content-Type": null },
+          method: "POST",
           url: `/workspaces/${workspaceId}/logo`,
         }),
       );

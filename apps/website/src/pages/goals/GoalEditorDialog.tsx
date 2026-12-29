@@ -8,7 +8,7 @@ import { DatePickerButton } from "../../shared/ui/DatePickerButton.tsx";
 import { CalendarIcon, ChevronDownIcon, SearchIcon } from "../../shared/ui/icons.tsx";
 import { ModalDialog } from "../../shared/ui/ModalDialog.tsx";
 import { useDismiss } from "../../shared/ui/useDismiss.ts";
-import type { HandlergoalsApiResponse } from "../../shared/api/generated/public-track/types.gen.ts";
+import type { HandlergoalsAPIResponse } from "../../shared/api/generated/public-track/types.gen.ts";
 import type { WorkspaceMemberDto } from "../../shared/api/web-contract.ts";
 import {
   useProjectsQuery,
@@ -19,7 +19,7 @@ import { useSession } from "../../shared/session/session-context.tsx";
 import { GoalTrackPicker } from "./GoalTrackPicker.tsx";
 
 type GoalEditorDialogProps = {
-  goal?: HandlergoalsApiResponse | null;
+  goal?: HandlergoalsAPIResponse | null;
   isPending: boolean;
   onClose: () => void;
   onSubmit: (data: GoalFormData) => void;

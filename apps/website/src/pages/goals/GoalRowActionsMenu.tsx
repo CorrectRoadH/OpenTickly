@@ -4,10 +4,10 @@ import { useTranslation } from "react-i18next";
 import { DropdownMenu, IconButton, MenuItem } from "@opentickly/web-ui";
 
 import { MoreIcon } from "../../shared/ui/icons.tsx";
-import type { HandlergoalsApiResponse } from "../../shared/api/generated/public-track/types.gen.ts";
+import type { HandlergoalsAPIResponse } from "../../shared/api/generated/public-track/types.gen.ts";
 
 type GoalRowActionsMenuProps = {
-  goal: HandlergoalsApiResponse;
+  goal: HandlergoalsAPIResponse;
   onArchiveToggle: () => void;
   onDelete: () => void;
   onEdit: () => void;

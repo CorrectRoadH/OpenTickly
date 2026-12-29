@@ -1,5 +1,5 @@
 export type {
-  CurrentUserApiToken as ResetCurrentUserApiTokenResponseDto,
+  CurrentUserAPIToken as ResetCurrentUserAPITokenResponseDto,
   CurrentUserProfile as WebCurrentUserProfileDto,
   LoginRequest as LoginRequestDto,
   OrganizationSettings as WebOrganizationSettingsDto,

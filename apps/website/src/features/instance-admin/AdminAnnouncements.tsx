@@ -53,7 +53,7 @@ function localizeAnnouncement(
   return {
     title: translation?.title ?? announcement.title,
     bodyMarkdown: translation?.body_markdown ?? announcement.body_markdown,
-    link: translation?.link ?? announcement.link,
+    link: translation?.link ?? announcement.link ?? undefined,
   };
 }
 

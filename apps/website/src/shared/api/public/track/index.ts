@@ -1,13 +1,10 @@
-import { traceApiClient } from "../../trace-client.ts";
-import { client } from "../../generated/public-track/client.gen.ts";
-
-traceApiClient(client);
-client.setConfig({
-  baseUrl: `${globalThis.location?.origin ?? "http://localhost"}/api/v9`,
-  credentials: "same-origin",
-});
-
-export * from "../../generated/public-track/index.ts";
-export { client } from "../../generated/public-track/client.gen.ts";
-
+export * from "../../generated/public-track/sdk.gen.ts";
+export type * from "../../generated/public-track/types.gen.ts";
+export { client } from "../../transport/public-track.ts";
 export { getProjectGroups } from "./project-groups.ts";
+export { deleteWorkspacesWorkspaceIdGoalsGoalId as deleteWorkspacesByWorkspaceIdGoalsByGoalId } from "../../generated/public-track/sdk.gen.ts";
+export { getWorkspacesWorkspaceIdGoals as getWorkspacesByWorkspaceIdGoals } from "../../generated/public-track/sdk.gen.ts";
+export { postWorkspacesWorkspaceIdGoals as postWorkspacesByWorkspaceIdGoals } from "../../generated/public-track/sdk.gen.ts";
+export { putWorkspacesWorkspaceIdGoalsGoalId as putWorkspacesByWorkspaceIdGoalsByGoalId } from "../../generated/public-track/sdk.gen.ts";
+export { getWorkspacesWorkspaceIdProjectsProjectId as getWorkspacesByWorkspaceIdProjectsByProjectId } from "../../generated/public-track/sdk.gen.ts";
+export { getWorkspacesWorkspaceIdProjectsProjectIdStatistics as getWorkspacesByWorkspaceIdProjectsByProjectIdStatistics } from "../../generated/public-track/sdk.gen.ts";

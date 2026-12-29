@@ -2,11 +2,11 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vite-plus/test";
 
-import type { HandlergoalsApiResponse } from "../../shared/api/generated/public-track/types.gen.ts";
+import type { HandlergoalsAPIResponse } from "../../shared/api/generated/public-track/types.gen.ts";
 
 import { GoalItem } from "./GoalsFavoritesSidebar.tsx";
 
-function makeGoal(overrides: Partial<HandlergoalsApiResponse> = {}): HandlergoalsApiResponse {
+function makeGoal(overrides: Partial<HandlergoalsAPIResponse> = {}): HandlergoalsAPIResponse {
   return {
     goal_id: 1,
     name: "Test Goal",
@@ -21,7 +21,7 @@ function makeGoal(overrides: Partial<HandlergoalsApiResponse> = {}): Handlergoal
 }
 
 // Wrap GoalItem for i18n — just suppress errors with a minimal provider
-function renderGoalItem(goal: HandlergoalsApiResponse) {
+function renderGoalItem(goal: HandlergoalsAPIResponse) {
   // GoalItem uses useTranslation, but in test we just check rendered output structure.
   // We render and catch translation key fallbacks.
   return render(<GoalItem goal={goal} />);

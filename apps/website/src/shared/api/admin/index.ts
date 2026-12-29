@@ -1,5 +1,3 @@
-export * from "../generated/admin/index.ts";
-
-import { client } from "../generated/admin/client.gen.ts";
-import { traceApiClient } from "../trace-client.ts";
-traceApiClient(client);
+export * from "../generated/admin/sdk.gen.ts";
+export type * from "../generated/admin/types.gen.ts";
+export { client } from "../transport/index.ts";

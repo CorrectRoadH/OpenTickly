@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type {
-  HandlergoalsApiResponse,
+  HandlergoalsAPIResponse,
   HandlergoalsCreatePayload,
   HandlergoalsUpdatePayload,
 } from "../api/generated/public-track/types.gen.ts";
@@ -28,7 +28,7 @@ export function useGoalsQuery(workspaceId: number, active?: boolean) {
             active,
           },
         }),
-      ) as Promise<HandlergoalsApiResponse[]>,
+      ) as Promise<HandlergoalsAPIResponse[]>,
     queryKey: goalsQueryKey(workspaceId, active),
     staleTime: 60 * 1000,
   });

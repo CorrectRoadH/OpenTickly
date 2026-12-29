@@ -36,13 +36,14 @@ vi.mock("./MobileTimeEntryEditor.tsx", () => ({
 }));
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.stubGlobal("PointerEvent", MouseEvent);
+  // Synthetic pointer events do not create active pointers in jsdom.
+  vi.spyOn(HTMLElement.prototype, "setPointerCapture").mockImplementation(() => {});
   vi.setSystemTime(new Date("2026-03-09T02:00Z"));
 });
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   vi.clearAllMocks();
 });
 function editor() {
@@ -60,14 +61,14 @@ it("opens an unsaved workspace-time draft on tap", () => {
 it("opens on hold before release and cancels on scrolling", async () => {
   render(<MobileCalendarPage />);
   const slot = screen.getByText("10:00");
-  fireEvent.pointerDown(slot, { clientY: 0, pointerId: 1, button: 0 });
+  fireEvent.pointerDown(slot, { isPrimary: true, clientY: 0, pointerId: 1, button: 0 });
   fireEvent.pointerMove(slot, { clientY: 40, pointerId: 1 });
   await act(async () => {
     vi.advanceTimersByTime(650);
   });
   expect(screen.queryByRole("status")).toBeNull();
   fireEvent.pointerCancel(slot, { pointerId: 1 });
-  fireEvent.pointerDown(slot, { clientY: 0, pointerId: 2, button: 0 });
+  fireEvent.pointerDown(slot, { isPrimary: true, clientY: 0, pointerId: 2, button: 0 });
   await act(async () => {
     vi.advanceTimersByTime(650);
   });
@@ -76,7 +77,7 @@ it("opens on hold before release and cancels on scrolling", async () => {
 it("previews a drag without mutating the source or reopening it on click", () => {
   render(<MobileCalendarPage />);
   const block = screen.getByRole("button", { name: "editTimeEntry" });
-  fireEvent.pointerDown(block, { clientY: 150, pointerId: 1, button: 0 });
+  fireEvent.pointerDown(block, { isPrimary: true, clientY: 150, pointerId: 1, button: 0 });
   fireEvent.pointerMove(block, { clientY: 210, pointerId: 1 });
   fireEvent.pointerUp(block, { clientY: 210, pointerId: 1 });
   fireEvent.click(block, { detail: 1 });
@@ -89,7 +90,7 @@ it("previews a drag without mutating the source or reopening it on click", () =>
 it("moves by keyboard and cancels an interrupted drag", () => {
   render(<MobileCalendarPage />);
   const block = screen.getByRole("button", { name: "editTimeEntry" });
-  fireEvent.pointerDown(block, { clientY: 150, button: 0 });
+  fireEvent.pointerDown(block, { isPrimary: true, clientY: 150, button: 0 });
   fireEvent.pointerMove(block, { clientY: 210 });
   expect(block.style.transform).toBe("translateY(60px)");
   fireEvent.pointerCancel(block);

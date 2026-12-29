@@ -175,10 +175,9 @@ export function ProfileHeroCard({
       const formData = new FormData();
       formData.append("file", file);
       const result = await unwrapWebApiResult(
-        client.post<PostAvatarsResponses>({
+        client<PostAvatarsResponses>({
           body: formData,
-          bodySerializer: null,
-          headers: { "Content-Type": null },
+          method: "POST",
           url: "/avatars",
         }),
       );

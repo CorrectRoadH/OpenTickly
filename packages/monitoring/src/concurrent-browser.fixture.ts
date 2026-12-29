@@ -1,8 +1,7 @@
 import * as Sentry from "@sentry/react";
 import { initBrowser } from "./browser.ts";
 import { traceOperation } from "./operations.ts";
-import { createClient } from "../../../apps/website/src/shared/api/generated/web/client/index.ts";
-import { traceApiClient } from "../../../apps/website/src/shared/api/trace-client.ts";
+import { createClient } from "../../../apps/website/src/shared/api/transport/index.ts";
 import type { Envelope } from "@sentry/core";
 
 const envelopes: Envelope[] = [];
@@ -27,8 +26,7 @@ initBrowser(
   },
 );
 const completionOrder: string[] = [];
-const client = createClient({ baseUrl: location.origin });
-traceApiClient(client);
+const client = createClient();
 function gate() {
   let release!: () => void;
   const promise = new Promise<void>((resolve) => {
@@ -58,9 +56,9 @@ Object.assign(window, {
       const first = traceOperation("project.list", async (context) => {
         await a.promise;
         await context.run(() =>
-          client.get({
+          client({
+            method: "GET",
             url: "/api/v9/workspaces/1/projects",
-            security: [{ scheme: "bearer", type: "http" }],
             auth: async () => {
               aAuth = true;
               await authA.promise;
@@ -75,9 +73,9 @@ Object.assign(window, {
       const second = traceOperation("client.list", async (context) => {
         await b.promise;
         await context.run(() =>
-          client.get({
+          client({
+            method: "GET",
             url: "/api/v9/workspaces/1/clients",
-            security: [{ scheme: "bearer", type: "http" }],
             auth: async () => {
               bAuth = true;
               await authB.promise;

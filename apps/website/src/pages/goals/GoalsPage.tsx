@@ -12,7 +12,7 @@ import {
 } from "@opentickly/web-ui";
 
 import { GoalsIcon, PlusIcon } from "../../shared/ui/icons.tsx";
-import type { HandlergoalsApiResponse } from "../../shared/api/generated/public-track/types.gen.ts";
+import type { HandlergoalsAPIResponse } from "../../shared/api/generated/public-track/types.gen.ts";
 import {
   useCreateGoalMutation,
   useDeleteGoalMutation,
@@ -77,7 +77,7 @@ export function GoalsPage(): ReactElement {
   const workspaceId = session.currentWorkspace.id;
   const [statusFilter, setStatusFilter] = useState<GoalStatusFilter>("active");
   const [editorMode, setEditorMode] = useState<"create" | "edit" | null>(null);
-  const [editingGoal, setEditingGoal] = useState<HandlergoalsApiResponse | null>(null);
+  const [editingGoal, setEditingGoal] = useState<HandlergoalsAPIResponse | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const activeFilter = statusFilter === "active" ? true : false;
@@ -106,7 +106,7 @@ export function GoalsPage(): ReactElement {
     setEditingGoal(null);
   }
 
-  function openEditDialog(goal: HandlergoalsApiResponse) {
+  function openEditDialog(goal: HandlergoalsAPIResponse) {
     setEditorMode("edit");
     setEditingGoal(goal);
   }
@@ -144,7 +144,7 @@ export function GoalsPage(): ReactElement {
     closeEditor();
   }
 
-  function renderGoalRow(goal: HandlergoalsApiResponse): ReactNode {
+  function renderGoalRow(goal: HandlergoalsAPIResponse): ReactNode {
     return (
       <>
         <DirectoryTableCell>
@@ -193,7 +193,7 @@ export function GoalsPage(): ReactElement {
     );
   }
 
-  async function handleArchiveToggle(goal: HandlergoalsApiResponse) {
+  async function handleArchiveToggle(goal: HandlergoalsAPIResponse) {
     if (goal.goal_id == null) return;
     await updateGoalMutation.mutateAsync({
       goalId: goal.goal_id,
@@ -204,7 +204,7 @@ export function GoalsPage(): ReactElement {
     );
   }
 
-  async function handleDelete(goal: HandlergoalsApiResponse) {
+  async function handleDelete(goal: HandlergoalsAPIResponse) {
     if (goal.goal_id == null || !window.confirm(t("deleteGoalConfirm", { name: goal.name })))
       return;
     await deleteGoalMutation.mutateAsync(goal.goal_id);

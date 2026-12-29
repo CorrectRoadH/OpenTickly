@@ -4,14 +4,14 @@ import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import type {
-  HandlergoalsApiResponse,
+  HandlergoalsAPIResponse,
   ModelsFavorite,
 } from "../../shared/api/generated/public-track/types.gen.ts";
 import { ChevronRightIcon, PlayIcon, PlusIcon } from "../../shared/ui/icons.tsx";
 
 type GoalsFavoritesSidebarProps = {
   favorites: ModelsFavorite[];
-  goals: HandlergoalsApiResponse[];
+  goals: HandlergoalsAPIResponse[];
   onDeleteFavorite?: (favoriteId: number) => void;
   onStartFavorite?: (favorite: ModelsFavorite) => void;
   showGoals?: boolean;
@@ -103,7 +103,7 @@ function SidebarSection({
   );
 }
 
-export function GoalItem({ goal }: { goal: HandlergoalsApiResponse }): ReactElement {
+export function GoalItem({ goal }: { goal: HandlergoalsAPIResponse }): ReactElement {
   const { t } = useTranslation("goals");
   const trackedH = Math.round(((goal.current_recurrence_tracked_seconds ?? 0) / 3600) * 10) / 10;
   const targetH = Math.round(((goal.target_seconds ?? 0) / 3600) * 10) / 10;
