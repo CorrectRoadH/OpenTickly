@@ -34,6 +34,10 @@ updates:
       - dependency-name: "vite-plus"
       - dependency-name: "@voidzero-dev/vite-plus-core"
       - dependency-name: "@voidzero-dev/vite-plus-test"
+      # The codegen catalog needs ts.SyntaxKind from TS 6. Review compiler
+      # majors manually until Hey API supports TS 7. Keep minor/patch updates.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-development:
         dependency-type: "development"
