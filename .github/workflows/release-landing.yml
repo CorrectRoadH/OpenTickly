@@ -13,7 +13,10 @@ on:
       - "go.sum"
       - "openapi/**"
       - "packages/**"
-      - "tools/sentry-build.ts"
+      - "tools/**"
+      - "apps/update-worker/package.json"
+      - "tsconfig.json"
+      - ".dockerignore"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -59,10 +62,47 @@ jobs:
             echo "::error::Configure SENTRY_AUTH_TOKEN before publishing production assets"
             exit 1
           fi
+      # Only an exact deployed parent can be retained. The release action checks
+      # the deployed revision and state again before updating the manifests.
+      - uses: actions/checkout@v7
+        if: github.event_name == 'push'
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/workflows/release-landing.yml
+      - id: changes
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$BEFORE" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            exit 0
+          fi
+          git diff --no-renames --name-only -z "$BEFORE" "$GITHUB_SHA" > "$RUNNER_TEMP/paths"
+          landing=false
+          demo=false
+          while IFS= read -r -d '' file; do
+            case "$file" in
+              apps/*/package.json) landing=true; demo=true ;;
+              apps/landing/*) landing=true ;;
+              apps/website/*|apps/backend/*|go.mod|go.sum|Dockerfile) demo=true ;;
+              docs/*) ;;
+              *) landing=true; demo=true ;;
+            esac
+          done < "$RUNNER_TEMP/paths"
+          if [[ "$landing" != "$demo" ]]; then
+            component=demo
+            if [[ "$landing" == true ]]; then component=landing; fi
+            printf 'base=%s\ncomponents=["%s"]\n' "$BEFORE" "$component" >> "$GITHUB_OUTPUT"
+          fi
       - id: plan
         uses: CorrectRoadH/app-release-action@171b6f2794ffad7b8ffc57ee4407877d32d47f2f
         with:
           stage: plan
+          incremental-base: ${{ steps.changes.outputs.base }}
+          changed-components: ${{ steps.changes.outputs.components }}
           app: opentoggl-saas
           image-prefix: ghcr.io/correctroadh/opentickly
           platform: linux/arm64
@@ -112,11 +152,10 @@ jobs:
           image=ghcr.io/correctroadh/opentickly-landing
           fixture=$(mktemp -d)
           container=
-          cleanup() {
+          trap '
             if [ -n "$container" ]; then docker rm "$container" >/dev/null; fi
             rm -rf "$fixture"
-          }
-          trap cleanup EXIT
+          ' EXIT
 
           curl --fail --silent --show-error --retry 3 --max-time 30 --compressed \
             --header 'Cache-Control: no-cache' --dump-header "$fixture/headers" \
@@ -224,10 +263,14 @@ jobs:
       - name: Record healthy deployment in Sentry
         if: steps.release.outputs.status == 'healthy'
         env:
+          BUILT: ${{ needs.plan.outputs.build_components }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
         run: |
           set -euo pipefail
-          for target in opentickly-landing:landing opentickly-demo:api opentickly-demo:web; do
+          targets=()
+          if jq -e 'index("landing") != null' <<< "$BUILT" >/dev/null; then targets+=(opentickly-landing:landing); fi
+          if jq -e 'index("demo") != null' <<< "$BUILT" >/dev/null; then targets+=(opentickly-demo:api opentickly-demo:web); fi
+          for target in "${targets[@]}"; do
             project="${target%:*}"
             version="${target#*:}@${GITHUB_SHA}"
             curl --fail --silent --show-error --connect-timeout 10 --max-time 30 --output /dev/null \
@@ -274,11 +317,10 @@ jobs:
           image=ghcr.io/correctroadh/opentickly-landing
           fixture=$(mktemp -d)
           container=
-          cleanup() {
+          trap '
             if [ -n "$container" ]; then docker rm "$container" >/dev/null; fi
             rm -rf "$fixture"
-          }
-          trap cleanup EXIT
+          ' EXIT
 
           curl --fail --silent --show-error --retry 3 --max-time 30 --compressed \
             --header 'Cache-Control: no-cache' --dump-header "$fixture/headers" \

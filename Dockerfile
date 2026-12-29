@@ -37,7 +37,7 @@ WORKDIR /workspace
 COPY go.mod go.sum ./
 RUN --mount=type=cache,id=opentoggl-gomod,target=/go/pkg/mod \
     go mod download
-COPY apps ./apps
+COPY apps/backend ./apps/backend
 COPY --from=website-builder /workspace/apps/website/dist ./apps/backend/internal/web/dist
 
 ARG OPENTOGGL_VERSION=dev
