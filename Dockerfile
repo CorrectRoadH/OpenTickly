@@ -28,7 +28,7 @@ COPY --chown=vp:vp tools ./tools
 ARG SOURCE_SHA
 RUN --mount=type=secret,id=SENTRY_AUTH_TOKEN,env=SENTRY_AUTH_TOKEN vp run @opentickly/website#build
 
-FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine AS builder
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS builder
 
 ARG TARGETOS
 ARG TARGETARCH
