@@ -1,7 +1,7 @@
 # Force the builder stage to run natively on the CI runner arch (amd64 on GH hosted),
 # so vp install + framework builds aren't executed under QEMU arm64 emulation (30min+ -> ~3min).
 # Output is a plain dist/ (static files), copied into the TARGETPLATFORM runtime image below.
-FROM --platform=$BUILDPLATFORM ghcr.io/voidzero-dev/vite-plus:1.7.0 AS builder
+FROM --platform=$BUILDPLATFORM ghcr.io/voidzero-dev/vite-plus:1.12.0 AS builder
 
 USER root
 RUN mkdir -p /workspace && chown vp:vp /workspace
@@ -14,6 +14,7 @@ COPY --chown=vp:vp package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json
 # Manifests-first: copy every workspace member's package.json so pnpm can resolve
 # the full graph, keeping the install layer cached across source-only edits.
 COPY --chown=vp:vp apps/landing/package.json ./apps/landing/
+COPY --chown=vp:vp openapi/package.json ./openapi/
 COPY --chown=vp:vp apps/website/package.json ./apps/website/
 COPY --chown=vp:vp apps/update-worker/package.json ./apps/update-worker/
 COPY --chown=vp:vp packages/web-ui/package.json ./packages/web-ui/
@@ -32,9 +33,6 @@ COPY --chown=vp:vp tools ./tools
 # resolution so both ends agree on the loopback address.
 ENV NODE_OPTIONS="--dns-result-order=ipv4first"
 
-# The build script runs fumadocs-mdx before react-router build, so it
-# regenerates .source itself — no separate postinstall pass needed (install
-# ran with --ignore-scripts).
 RUN vp run @opentickly/landing#build
 
 # Carry the audited dependency graph into the runtime, including security overrides.

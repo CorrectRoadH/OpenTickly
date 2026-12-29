@@ -1,6 +1,6 @@
 # JavaScript and TypeScript toolchain
 
-Vite+ is pinned to 1.7.0 in the workspace catalog and build images. The underlying package manager is pnpm 12.21.0, with one workspace lockfile. CI installs dependencies with `vp install --frozen-lockfile`; it must not regenerate dependency resolution during a build.
+Vite+ is pinned to 1.12.0 in the workspace catalog and build images. The underlying package manager is pnpm 12.31.0, with one workspace lockfile. CI installs dependencies with `vp install --frozen-lockfile`; it must not regenerate dependency resolution during a build.
 
 Run commands from the repository root:
 
@@ -27,3 +27,14 @@ Nightly runs on the default branch daily at 03:18 UTC and supports manual dispat
 Docker build stages use the pinned Vite+ image and frozen installs. Runtime images keep their existing deployment behavior; the landing runtime copies the production dependency tree from the audited workspace lockfile, without the development toolchain. This preserves security overrides for the static server instead of resolving an independent global install.
 
 The website uses `@vitejs/plugin-react` 6 and `@rolldown/plugin-babel` with `reactCompilerPreset({ target: "19" })`, following the React Compiler installation guide. pnpm keeps its 24-hour minimum release age; the one exact daily Cloudflare types version is recorded as an exception. Dependency build scripts are allowed only for esbuild and workerd.
+
+## Documentation and API generation
+
+The landing Vite plugin compiles Fumadocs MDX collections from the macro in
+`app/lib/source.ts`. Server loaders own the localized page tree, processed
+Markdown and search index. Browser routes load the matching page by its
+collection path. No install-time collection files are required.
+
+The workspace uses TypeScript 7. The OpenAPI generator still uses the
+TypeScript 6 compiler API internally. Keep that dependency private to the
+generator and verify all six clients with `vp run generate:website-api:verify`.

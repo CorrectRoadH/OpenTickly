@@ -5,23 +5,22 @@
   "type": "module",
   "scripts": {
     "dev": "vp exec react-router dev",
-    "build": "vp exec node scripts/optimize-images.mjs && vp exec react-router typegen && vp exec fumadocs-mdx && vp exec react-router build",
+    "build": "vp exec node scripts/optimize-images.mjs && vp exec react-router typegen && vp exec react-router build",
     "postbuild": "cp ./serve.json ./build/client/serve.json && rm -rf ./dist && mkdir -p ./dist && cp -R ./build/client/. ./dist/ && cp ./serve.json ./dist/serve.json && find ./build/client ./dist -path '*/index.html' -type f -print0 | xargs -0 perl -0pi -e 's/<link rel=\"modulepreload\"[^>]*>//g'",
     "preview": "vp exec serve -c serve.json ./build/client",
     "check": "vp run generate:types && vp exec tsc --noEmit",
     "test": "vp test run",
     "start": "vp exec serve -c serve.json ./build/client",
-    "postinstall": "vp exec fumadocs-mdx",
-    "generate:types": "vp exec react-router typegen && vp exec fumadocs-mdx"
+    "generate:types": "vp exec react-router typegen"
   },
   "dependencies": {
     "@opentickly/monitoring": "workspace:*",
     "@opentickly/web-ui": "workspace:*",
     "@react-router/node": "^8.5.5",
-    "fumadocs-core": "16.20.6",
-    "fumadocs-mdx": "15.6.6",
-    "fumadocs-ui": "16.20.6",
-    "isbot": "^5.2.6",
+    "fumadocs-core": "17.0.7",
+    "fumadocs-mdx": "16.1.7",
+    "fumadocs-ui": "17.0.7",
+    "isbot": "^5.2.10",
     "lucide-react": "catalog:",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -43,5 +42,5 @@
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },
-  "packageManager": "pnpm@12.21.0"
+  "packageManager": "pnpm@12.31.0"
 }

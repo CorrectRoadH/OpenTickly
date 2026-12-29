@@ -8,7 +8,7 @@
 .dark {
   color-scheme: dark;
   /*
-   * Dark-only landing: map Fumadocs v16 color tokens (`--color-fd-*`) onto our
+   * Dark-only landing: map Fumadocs color tokens (`--color-fd-*`) onto our
    * `--track-*` palette at `:root` so the nav/chrome stays dark even when the
    * `.dark` class is absent. React Router's SPA prerender drops `class="dark"`
    * from `<html>`, so relying on Fumadocs' own `.dark` palette renders the nav

@@ -1,6 +1,17 @@
 import { loader, type InferPageType } from "fumadocs-core/source";
-import { docs } from "collections/server";
+import { defineDocs } from "fumadocs-mdx/macro";
 import { i18n } from "./i18n";
+
+const docs = defineDocs({
+  dir: "content/docs",
+  docs: {
+    postprocess: {
+      includeProcessedMarkdown: true,
+    },
+  },
+});
+
+export const docsClient = docs.client();
 
 export const source = loader({
   source: docs.toFumadocsSource(),

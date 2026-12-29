@@ -3,13 +3,14 @@ ARG PREVIOUS_LANDING_IMAGE=scratch
 FROM ${PREVIOUS_LANDING_IMAGE} AS previous-landing
 
 # Static output and the locked serve dependency closure are architecture independent.
-FROM --platform=$BUILDPLATFORM ghcr.io/voidzero-dev/vite-plus:1.7.0 AS builder
+FROM --platform=$BUILDPLATFORM ghcr.io/voidzero-dev/vite-plus:1.12.0 AS builder
 USER root
 RUN mkdir -p /workspace && chown vp:vp /workspace
 USER vp
 WORKDIR /workspace
 COPY --chown=vp:vp package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.json ./
 COPY --chown=vp:vp apps/landing/package.json ./apps/landing/
+COPY --chown=vp:vp openapi/package.json ./openapi/
 COPY --chown=vp:vp apps/website/package.json ./apps/website/
 COPY --chown=vp:vp apps/update-worker/package.json ./apps/update-worker/
 COPY --chown=vp:vp packages/web-ui/package.json ./packages/web-ui/

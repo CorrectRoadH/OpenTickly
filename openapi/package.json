@@ -1,0 +1,12 @@
+{
+  "name": "@opentickly/api-codegen",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "vp exec openapi-ts"
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "catalog:",
+    "typescript": "catalog:codegen"
+  }
+}

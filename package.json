@@ -15,29 +15,28 @@
     "dev:landing": "vp run landing#dev",
     "generate:website-api": "vp run generate:website-api:web && vp run generate:website-api:admin && vp run generate:website-api:import && vp run generate:website-api:public-track && vp run generate:website-api:public-reports && vp run generate:website-api:public-webhooks && vp fmt apps/website/src/shared/api/generated",
     "generate:website-api:verify": "vp run generate:website-api && git diff --exit-code -- apps/website/src/shared/api/generated && test -z \"$(git ls-files --others --exclude-standard -- apps/website/src/shared/api/generated)\"",
-    "generate:website-api:web": "vp exec openapi-ts -f openapi/configs/openapi-ts.web.config.ts",
-    "generate:website-api:admin": "vp exec openapi-ts -f openapi/configs/openapi-ts.admin.config.ts",
-    "generate:website-api:import": "vp exec openapi-ts -f openapi/configs/openapi-ts.import.config.ts",
-    "generate:website-api:public-track": "vp exec openapi-ts -f openapi/configs/openapi-ts.public-track.config.ts",
-    "generate:website-api:public-reports": "vp exec openapi-ts -f openapi/configs/openapi-ts.public-reports.config.ts",
-    "generate:website-api:public-webhooks": "vp exec openapi-ts -f openapi/configs/openapi-ts.public-webhooks.config.ts",
+    "generate:website-api:web": "vp run api-codegen#generate -f configs/openapi-ts.web.config.ts",
+    "generate:website-api:admin": "vp run api-codegen#generate -f configs/openapi-ts.admin.config.ts",
+    "generate:website-api:import": "vp run api-codegen#generate -f configs/openapi-ts.import.config.ts",
+    "generate:website-api:public-track": "vp run api-codegen#generate -f configs/openapi-ts.public-track.config.ts",
+    "generate:website-api:public-reports": "vp run api-codegen#generate -f configs/openapi-ts.public-reports.config.ts",
+    "generate:website-api:public-webhooks": "vp run api-codegen#generate -f configs/openapi-ts.public-webhooks.config.ts",
     "prepare": "vp config",
     "test:unit": "vp run update-worker#build:content && vp test run",
     "generate:checks": "vp run landing#generate:types && vp run update-worker#build:content"
   },
   "devDependencies": {
     "@babel/parser": "catalog:",
-    "@hey-api/openapi-ts": "catalog:",
     "@playwright/test": "^1.66.1",
     "@sentry/vite-plugin": "catalog:",
     "@vitejs/plugin-react": "^6.4.0",
     "execa": "catalog:",
-    "typescript": "catalog:codegen",
+    "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },
   "engines": {
     "node": ">=26.15.1 <27"
   },
-  "packageManager": "pnpm@12.21.0"
+  "packageManager": "pnpm@12.31.0"
 }

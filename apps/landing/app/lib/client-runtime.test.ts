@@ -1,5 +1,4 @@
-import { browser } from "fumadocs-mdx/runtime/browser";
-import type { InternalTypeConfig } from "fumadocs-mdx/runtime/types";
+import { docs } from "fumadocs-mdx/runtime/macro.browser";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   installStaleChunkRecovery,
@@ -46,18 +45,19 @@ describe("installStaleChunkRecovery", () => {
     const reload = vi.fn();
     const cleanup = installStaleChunkRecovery({ reload });
     const failure = new TypeError("Failed to fetch dynamically imported module");
-    const collections = browser<typeof import("../../source.config"), InternalTypeConfig>();
-    const docs = collections.doc("docs", {
-      "./en/index.mdx": async () => {
-        // Like Vite's import helper, a canceled preload error resolves to undefined.
-        const event = new Event("vite:preloadError", { cancelable: true });
-        target.dispatchEvent(Object.assign(event, { payload: failure }));
-        if (!event.defaultPrevented) throw failure;
+    const collection = docs({
+      entries: {
+        "./en/index.mdx": async () => {
+          // Like Vite's import helper, a canceled preload error resolves to undefined.
+          const event = new Event("vite:preloadError", { cancelable: true });
+          target.dispatchEvent(Object.assign(event, { payload: failure }));
+          if (!event.defaultPrevented) throw failure;
+        },
       },
-    });
-    const loader = docs.createClientLoader({ component: () => null });
-
-    await expect(loader.preload("en/index.mdx")).rejects.toBe(failure);
+    }).client();
+    const page = collection.getPage("en/index.mdx");
+    expect(page).toBeDefined();
+    await expect(page!.preload()).rejects.toBe(failure);
     expect(reload).toHaveBeenCalledTimes(1);
     cleanup();
   });

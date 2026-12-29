@@ -1,9 +1,8 @@
 import { reactRouter } from "@react-router/dev/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { resolve } from "node:path";
-import mdx from "fumadocs-mdx/vite";
+import { fumadocsMdx } from "fumadocs-mdx/vite";
 import { defineConfig } from "vite-plus";
-import * as MdxConfig from "./source.config";
 
 import { sentryBuild } from "../../tools/sentry-build.ts";
 const sentry = sentryBuild("landing", "opentickly-landing");
@@ -20,11 +19,10 @@ export default defineConfig({
     // https://vitest.dev/guide/migration/#clearmocks-is-enabled-by-default
     clearMocks: false,
   },
-  plugins: [mdx(MdxConfig), tailwindcss(), reactRouter(), ...sentry.plugins],
+  plugins: [fumadocsMdx(), tailwindcss(), reactRouter(), ...sentry.plugins],
   resolve: {
     alias: {
       "@": resolve(__dirname, "app"),
-      collections: resolve(__dirname, ".source"),
     },
   },
 });

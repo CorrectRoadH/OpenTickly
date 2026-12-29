@@ -8,9 +8,9 @@ import {
   MarkdownCopyButton,
   ViewOptionsPopover,
 } from "fumadocs-ui/layouts/docs/page";
-import { source } from "@/lib/source";
+import { docsClient, source } from "@/lib/source";
 import { i18n, resolveLocale } from "@/lib/i18n";
-import browserCollections from "collections/browser";
+import { use } from "react";
 import { baseOptions, gitConfig } from "@/lib/layout.shared";
 import { useFumadocsLoader } from "fumadocs-core/source/client";
 import { useMDXComponents } from "@/components/mdx";
@@ -30,6 +30,8 @@ export async function loader({ params }: Route.LoaderArgs) {
   if (!page) throw new Response("Not found", { status: 404 });
 
   return {
+    title: page.data.title,
+    description: page.data.description,
     slugs: page.slugs,
     path: page.path,
     url: page.url,
@@ -38,43 +40,37 @@ export async function loader({ params }: Route.LoaderArgs) {
   };
 }
 
-const clientLoader = browserCollections.docs.createClientLoader({
-  component(
-    { toc, frontmatter, default: Mdx },
-    {
-      markdownUrl,
-      pathname,
-      path,
-      locale,
-    }: {
-      markdownUrl: string;
-      pathname: string;
-      path: string;
-      locale: string;
-    },
-  ) {
-    const siteUrl = resolveSiteUrl();
-    const title = frontmatter.title ?? "OpenTickly";
-    const description = frontmatter.description ?? "OpenTickly documentation";
-    const localePrefix = locale === "en" ? "" : `/${locale}`;
-    const breadcrumbItems = [
-      { name: siteName, url: buildCanonicalUrl(`${localePrefix}/`, siteUrl) },
-      { name: "Docs", url: buildCanonicalUrl(`${localePrefix}/docs`, siteUrl) },
-      { name: title, url: buildCanonicalUrl(pathname, siteUrl) },
-    ];
+export default function Page({ loaderData }: Route.ComponentProps) {
+  const { pageTree, slugs } = useFumadocsLoader(loaderData);
+  const locale = loaderData.locale;
+  const prefix = locale === i18n.defaultLanguage ? "" : `/${locale}`;
+  const markdownUrl = `${prefix}/llms.mdx/docs/${[...slugs, "index.mdx"].join("/")}`;
 
-    return (
+  const { path, url: pathname, title, description } = loaderData;
+  const page = docsClient.getPage(path);
+  if (!page) throw new Error(`Missing document: ${path}`);
+  const { toc } = use(page.load());
+  const Mdx = page.body;
+  const siteUrl = resolveSiteUrl();
+  const breadcrumbItems = [
+    { name: siteName, url: buildCanonicalUrl(`${prefix}/`, siteUrl) },
+    { name: "Docs", url: buildCanonicalUrl(`${prefix}/docs`, siteUrl) },
+    { name: title, url: buildCanonicalUrl(pathname, siteUrl) },
+  ];
+
+  return (
+    <DocsLayout {...baseOptions(locale)} tree={pageTree}>
       <DocsPage toc={toc}>
         <Seo
           locale={locale}
           pathname={pathname}
           title={title}
-          description={description}
+          description={description ?? "OpenTickly documentation"}
           type="article"
           schema={[
             buildDocSchema({
               title,
-              description,
+              description: description ?? "OpenTickly documentation",
               pathname,
               siteUrl,
             }),
@@ -94,24 +90,6 @@ const clientLoader = browserCollections.docs.createClientLoader({
           <Mdx components={useMDXComponents()} />
         </DocsBody>
       </DocsPage>
-    );
-  },
-});
-
-export default function Page({ loaderData }: Route.ComponentProps) {
-  const { pageTree, slugs } = useFumadocsLoader(loaderData);
-  const locale = loaderData.locale;
-  const prefix = locale === i18n.defaultLanguage ? "" : `/${locale}`;
-  const markdownUrl = `${prefix}/llms.mdx/docs/${[...slugs, "index.mdx"].join("/")}`;
-
-  return (
-    <DocsLayout {...baseOptions(locale)} tree={pageTree}>
-      {clientLoader.useContent(loaderData.path, {
-        markdownUrl,
-        pathname: loaderData.url,
-        path: loaderData.path,
-        locale,
-      })}
     </DocsLayout>
   );
 }
