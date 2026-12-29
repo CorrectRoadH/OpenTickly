@@ -1,3 +1,5 @@
+import { captureException } from "@opentickly/monitoring/browser";
+import { toast } from "sonner";
 import { type FormEvent, type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -9,6 +11,7 @@ import {
   DirectoryTableRenderCountBadge,
 } from "@opentickly/web-ui";
 
+import { WebApiError } from "../../shared/api/web-client.ts";
 import { MoreIcon, PlusIcon } from "../../shared/ui/icons.tsx";
 import { useCreateTaskMutation, useTasksQuery } from "../../shared/query/web-shell.ts";
 import { ProjectDetailLayout } from "../projects/ProjectDetailLayout.tsx";
@@ -42,7 +45,18 @@ export function TasksPage({ projectId, workspaceId }: TasksPageProps): ReactElem
   const activeCount = tasks.filter((task) => task.active !== false).length;
 
   async function handleCreateTask(name: string) {
-    await createTaskMutation.mutateAsync(name);
+    setStatus(null);
+    try {
+      await createTaskMutation.mutateAsync(name);
+    } catch (error) {
+      if (error instanceof WebApiError && error.status >= 400 && error.status < 500) {
+        toast.error(error.status === 400 ? t("invalidTask") : error.userMessage);
+      } else {
+        captureException(error);
+        toast.error(t("toast:unexpectedError"));
+      }
+      return;
+    }
     setComposerOpen(false);
     setStatus(t("taskCreated"));
   }

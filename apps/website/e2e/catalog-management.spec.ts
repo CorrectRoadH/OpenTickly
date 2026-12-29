@@ -114,5 +114,23 @@ test.describe("Story: manage catalog surfaces from the workspace shell", () => {
 
     await expect(page.getByText("Task created")).toBeVisible();
     await expect(page.getByTestId("tasks-list")).toContainText(taskName);
+
+    const errors: Error[] = [];
+    page.on("pageerror", (error) => errors.push(error));
+    await page.getByTestId("tasks-create-button").click();
+    await form.getByLabel("Task name").fill(taskName);
+    await form.getByRole("button", { name: "Save task" }).click();
+    await expect(
+      page.getByText("Could not create the task. Check the name and try again.", { exact: true }),
+    ).toBeVisible();
+    await expect(form.getByLabel("Task name")).toHaveValue(taskName);
+    await expect(page.getByText("Task created")).toBeHidden();
+
+    const revisedName = taskName + " revised";
+    await form.getByLabel("Task name").fill(revisedName);
+    await form.getByRole("button", { name: "Save task" }).click();
+    await expect(page.getByTestId("tasks-list")).toContainText(revisedName);
+    await expect(form).toBeHidden();
+    expect(errors).toEqual([]);
   });
 });

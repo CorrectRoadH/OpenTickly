@@ -16,6 +16,7 @@
   "showingTasksInWorkspace": "ワークスペース{{workspaceId}}に{{count}}件のタスクを表示中。アクティブ：{{activeCount}}。",
   "loadingTasks": "タスクを読み込み中...",
   "unableToLoadTasks": "タスクを読み込めません。更新して再度お試しください。",
+  "invalidTask": "タスクを作成できませんでした。名前を確認して、もう一度お試しください。",
   "taskCreated": "タスクを作成しました",
   "viewAllWorkspaceTasks": "ワークスペースのすべてのタスクを表示",
   "noTasksInProject": "このプロジェクトにはまだタスクがありません。",

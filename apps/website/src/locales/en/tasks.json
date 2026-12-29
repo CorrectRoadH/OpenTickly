@@ -16,6 +16,7 @@
   "showingTasksInWorkspace": "Showing {{count}} tasks in workspace {{workspaceId}}. Active: {{activeCount}}.",
   "loadingTasks": "Loading tasks...",
   "unableToLoadTasks": "Unable to load tasks. Refresh to try again.",
+  "invalidTask": "Could not create the task. Check the name and try again.",
   "taskCreated": "Task created",
   "viewAllWorkspaceTasks": "View all workspace tasks",
   "noTasksInProject": "No tasks in this project yet.",

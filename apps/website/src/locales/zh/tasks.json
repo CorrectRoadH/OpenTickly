@@ -16,6 +16,7 @@
   "showingTasksInWorkspace": "显示工作区 {{workspaceId}} 中的 {{count}} 个任务。活跃：{{activeCount}}。",
   "loadingTasks": "加载任务中...",
   "unableToLoadTasks": "无法加载任务。请刷新页面重试。",
+  "invalidTask": "任务创建失败，请检查任务名称后重试。",
   "taskCreated": "任务已创建",
   "viewAllWorkspaceTasks": "查看所有工作区任务",
   "noTasksInProject": "此项目中尚无任务。",

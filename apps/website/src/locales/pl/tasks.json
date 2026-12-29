@@ -16,6 +16,7 @@
   "showingTasksInWorkspace": "Wyświetlanie {{count}} zadań w przestrzeni roboczej {{workspaceId}}. Aktywne: {{activeCount}}.",
   "loadingTasks": "Ładowanie zadań...",
   "unableToLoadTasks": "Nie udało się załadować zadań. Odśwież, aby spróbować ponownie.",
+  "invalidTask": "Nie udało się utworzyć zadania. Sprawdź nazwę i spróbuj ponownie.",
   "taskCreated": "Zadanie utworzone",
   "viewAllWorkspaceTasks": "Zobacz wszystkie zadania przestrzeni roboczej",
   "noTasksInProject": "Brak zadań w tym projekcie.",

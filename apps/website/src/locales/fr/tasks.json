@@ -16,6 +16,7 @@
   "showingTasksInWorkspace": "Affichage de {{count}} tâches dans l'espace de travail {{workspaceId}}. Actives : {{activeCount}}.",
   "loadingTasks": "Chargement des tâches...",
   "unableToLoadTasks": "Impossible de charger les tâches. Actualisez pour réessayer.",
+  "invalidTask": "Impossible de créer la tâche. Vérifiez le nom et réessayez.",
   "taskCreated": "Tâche créée",
   "viewAllWorkspaceTasks": "Voir toutes les tâches de l'espace de travail",
   "noTasksInProject": "Aucune tâche dans ce projet pour le moment.",
