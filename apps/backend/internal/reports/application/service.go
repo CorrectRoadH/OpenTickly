@@ -274,6 +274,7 @@ func (service *Service) BuildWeeklyReport(ctx context.Context, query Query) (tra
 				Currency:               currency,
 				ProjectID:              derefInt64(entry.ProjectID),
 				ProjectName:            fallbackProjectName(entry.ProjectName),
+				ProjectColor:           entry.ProjectColor,
 				Seconds:                make([]int, dayCount),
 				UserID:                 entry.UserID,
 				UserName:               fallbackUserName(userNames[entry.UserID], entry.UserID),

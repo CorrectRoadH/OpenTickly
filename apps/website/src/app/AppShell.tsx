@@ -5,6 +5,7 @@ import { LiveDuration } from "../features/tracking/LiveDuration.tsx";
 
 import { Dropdown, MenuSeparator, useDropdownClose } from "@opentickly/web-ui";
 
+import { useDesktopSidebar } from "./useDesktopSidebar.ts";
 import { SidebarNavSections } from "./AppShellSidebarNav.tsx";
 import { ThemePreferenceControl } from "./ThemePreferenceControl.tsx";
 import { WorkspaceSwitcher } from "../features/session/WorkspaceSwitcher.tsx";
@@ -51,6 +52,8 @@ export function AppShell({ children }: AppShellProps): ReactElement {
   const sections = shellNavigationItems(session, t);
   const { adminSection, primarySections } = splitShellNavigationSections(sections);
   const profileName = session.user.fullName || session.user.email || "Profile";
+  const { collapsed, toggleSidebar } = useDesktopSidebar();
+  const sidebarLabel = collapsed ? t("expandSidebar") : t("collapseSidebar");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const closeMobileMenu = () => setMobileMenuOpen(false);
 
@@ -141,7 +144,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
   // This matches Toggl's architecture and eliminates internal scroll containers.
   return (
     <div
-      className="min-h-screen bg-[var(--track-surface)] text-[var(--track-text)]"
+      className={`min-h-screen bg-[var(--track-surface)] text-[var(--track-text)] ${collapsed ? "[--sidebar-width:47px]" : "[--sidebar-width:226px]"}`}
       data-testid="app-shell"
     >
       {/* Mobile top bar -- sticky at viewport top, visible below lg */}
@@ -180,9 +183,22 @@ export function AppShell({ children }: AppShellProps): ReactElement {
       ) : null}
 
       {/* Desktop sidebar -- fixed, stays in place during window scroll */}
-      <aside className="fixed left-0 top-0 z-30 hidden h-screen w-[226px] overflow-hidden bg-[var(--track-panel)] shadow-[5px_0_0_0_var(--track-depth-border)] lg:flex">
+      <aside className="fixed left-0 top-0 z-30 hidden h-screen w-[var(--sidebar-width)] overflow-hidden bg-[var(--track-panel)] shadow-[5px_0_0_0_var(--track-depth-border)] lg:flex">
         <div className="flex w-[47px] flex-col items-center justify-between border-r-2 border-[var(--track-border)] bg-[var(--track-black)] py-2">
-          <BrandRailMark />
+          <div className="flex flex-col items-center gap-2">
+            <BrandRailMark />
+            <button
+              type="button"
+              aria-expanded={!collapsed}
+              aria-controls="desktop-navigation"
+              aria-label={sidebarLabel}
+              title={sidebarLabel}
+              onClick={toggleSidebar}
+              className="flex size-8 items-center justify-center rounded-md text-[var(--track-text-muted)] hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white"
+            >
+              <ChevronRightIcon className={collapsed ? "size-5" : "size-5 rotate-180"} />
+            </button>
+          </div>
           <div className="space-y-1">
             <ProfileMenuButton
               email={session.user.email}
@@ -192,7 +208,10 @@ export function AppShell({ children }: AppShellProps): ReactElement {
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col bg-[var(--track-panel)]">
+        <div
+          id="desktop-navigation"
+          className={`${collapsed ? "hidden" : "flex"} min-w-0 flex-1 flex-col bg-[var(--track-panel)]`}
+        >
           <div className="shrink-0 overflow-x-clip px-[6px] pb-[5px] pt-2">
             <WorkspaceSwitcher {...workspaceSwitcherProps} />
           </div>
@@ -202,7 +221,7 @@ export function AppShell({ children }: AppShellProps): ReactElement {
 
       {/* Main content -- offset by sidebar width on desktop, scrolls with window */}
       <main
-        className="min-h-screen bg-[var(--track-surface)] lg:ml-[226px]"
+        className="min-h-screen bg-[var(--track-surface)] lg:ml-[var(--sidebar-width)]"
         data-testid="app-shell-main"
       >
         {children}

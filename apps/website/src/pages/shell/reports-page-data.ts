@@ -38,6 +38,7 @@ export type ReportsBreakdownMemberRow = {
 };
 
 export type ReportsBreakdownRow = {
+  projectKey?: string;
   clientName?: string;
   color: string;
   duration: string;
@@ -132,9 +133,9 @@ export function buildReportsPageModel(args: {
     value: formatReadableDuration(totalsByDay.get(dateKey) ?? 0),
   }));
 
-  const breakdownRows = [...totalsByProject.values()]
-    .sort((left, right) => right.totalSeconds - left.totalSeconds)
-    .map((project) => {
+  const breakdownRows = [...totalsByProject.entries()]
+    .sort(([, left], [, right]) => right.totalSeconds - left.totalSeconds)
+    .map(([projectKey, project]) => {
       const shareValue = totalSeconds > 0 ? (project.totalSeconds / totalSeconds) * 100 : 0;
       const members = [...project.members.values()]
         .sort((a, b) => b.totalSeconds - a.totalSeconds)
@@ -145,6 +146,7 @@ export function buildReportsPageModel(args: {
         }));
 
       return {
+        projectKey,
         clientName: project.clientName,
         color: project.color,
         duration: formatClockDuration(project.totalSeconds, fmt),
@@ -207,7 +209,11 @@ function applyWeeklyRowToModel(
 ) {
   const projectName = row.project_name?.trim() || "(No project)";
   const userId = row.user_id ?? 0;
-  const currentProject = totalsByProject.get(projectName) ?? {
+  const projectKey =
+    row.project_id == null
+      ? JSON.stringify([row.client_name, projectName])
+      : String(row.project_id);
+  const currentProject = totalsByProject.get(projectKey) ?? {
     clientName: row.client_name?.trim() || "",
     color: resolveProjectColorValue({
       color: row.project_hex_color ?? row.project_color,
@@ -234,7 +240,7 @@ function applyWeeklyRowToModel(
   });
 
   currentProject.members.set(userId, memberAcc);
-  totalsByProject.set(projectName, currentProject);
+  totalsByProject.set(projectKey, currentProject);
 }
 
 export function formatReportAmount(amount: number, currency = "USD"): string {

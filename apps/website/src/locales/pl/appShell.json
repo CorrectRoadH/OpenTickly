@@ -1,4 +1,6 @@
 {
+  "collapseSidebar": "Zwiń pasek boczny",
+  "expandSidebar": "Rozwiń pasek boczny",
   "toggleMenu": "Przełącz menu",
   "closeMenu": "Zamknij menu",
   "profile": "Profil",

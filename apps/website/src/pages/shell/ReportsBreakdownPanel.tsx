@@ -75,9 +75,9 @@ export function ReportsBreakdownPanel({
           <ul>
             {breakdownRows.map((row) => (
               <BreakdownRow
-                expanded={expandedRows.has(row.name)}
-                key={row.name}
-                onToggle={() => toggleRow(row.name)}
+                expanded={expandedRows.has(row.projectKey ?? row.name)}
+                key={row.projectKey ?? row.name}
+                onToggle={() => toggleRow(row.projectKey ?? row.name)}
                 row={row}
               />
             ))}

@@ -1,3 +1,4 @@
+import { pickTrackColorFromSeed, TRACK_COLOR_SWATCHES } from "../../shared/lib/project-colors.ts";
 import type { SavedWeeklyReportData } from "../../shared/api/generated/public-reports/types.gen.ts";
 import { type DurationFormat, formatClockDuration } from "../../features/tracking/overview-data.ts";
 
@@ -49,6 +50,20 @@ export function filterReportRows(
   return { ...report, report: filtered, totals: undefined };
 }
 
+function groupColors(names: Iterable<string>) {
+  const colors = new Map<string, string>();
+  const available = new Set<string>(TRACK_COLOR_SWATCHES);
+  for (const name of [...names].sort()) {
+    const preferred = pickTrackColorFromSeed(name);
+    const color = available.has(preferred)
+      ? preferred
+      : (available.values().next().value ?? preferred);
+    colors.set(name, color);
+    available.delete(color);
+  }
+  return colors;
+}
+
 /** Regroup breakdown rows by client dimension */
 export function regroupByClient(
   breakdownRows: ReportsBreakdownRow[],
@@ -63,13 +78,14 @@ export function regroupByClient(
     byClient.set(client, acc);
   }
   const totalSeconds = breakdownRows.reduce((s, r) => s + r.seconds, 0);
+  const colors = groupColors(byClient.keys());
   return [...byClient.entries()]
     .sort(([, a], [, b]) => b.seconds - a.seconds)
     .map(([name, acc]) => {
       const shareValue = totalSeconds > 0 ? (acc.seconds / totalSeconds) * 100 : 0;
       return {
         clientName: name,
-        color: "var(--track-text-soft)",
+        color: colors.get(name)!,
         duration: formatClockDuration(acc.seconds, durationFormat),
         memberCount: acc.members.length,
         members: acc.members,
@@ -116,12 +132,13 @@ export function regroupByMember(
     }
   }
   const totalSeconds = breakdownRows.reduce((s, r) => s + r.seconds, 0);
+  const colors = groupColors(byMember.keys());
   return [...byMember.entries()]
     .sort(([, a], [, b]) => b - a)
     .map(([name, seconds]) => {
       const shareValue = totalSeconds > 0 ? (seconds / totalSeconds) * 100 : 0;
       return {
-        color: "var(--track-text-soft)",
+        color: colors.get(name)!,
         duration: formatClockDuration(seconds, durationFormat),
         memberCount: 1,
         members: [],

@@ -476,6 +476,8 @@ func (handler *Handler) PostReportsApiV3WorkspaceWorkspaceIdWeeklyTimeEntries(
 			ClientName:             lo.ToPtr(row.ClientName),
 			ProjectId:              lo.ToPtr(projectID),
 			ProjectName:            lo.ToPtr(row.ProjectName),
+			ProjectColor:           row.ProjectColor,
+			ProjectHexColor:        row.ProjectColor,
 			Seconds:                &seconds,
 			UserId:                 lo.ToPtr(userID),
 			UserName:               lo.ToPtr(row.UserName),

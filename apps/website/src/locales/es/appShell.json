@@ -1,4 +1,6 @@
 {
+  "collapseSidebar": "Contraer barra lateral",
+  "expandSidebar": "Expandir barra lateral",
   "toggleMenu": "Alternar menú",
   "closeMenu": "Cerrar menú",
   "profile": "Perfil",

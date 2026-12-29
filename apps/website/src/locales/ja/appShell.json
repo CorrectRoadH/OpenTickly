@@ -1,4 +1,6 @@
 {
+  "collapseSidebar": "サイドバーを折りたたむ",
+  "expandSidebar": "サイドバーを展開する",
   "toggleMenu": "メニューを切り替え",
   "closeMenu": "メニューを閉じる",
   "profile": "プロフィール",

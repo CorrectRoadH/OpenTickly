@@ -1,4 +1,6 @@
 {
+  "collapseSidebar": "Collapse sidebar",
+  "expandSidebar": "Expand sidebar",
   "toggleMenu": "Toggle menu",
   "closeMenu": "Close menu",
   "profile": "Profile",

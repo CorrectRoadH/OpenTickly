@@ -37,6 +37,7 @@ type WeeklyRow struct {
 	HourlyRateInCents      int
 	ProjectID              int64
 	ProjectName            string
+	ProjectColor           *string
 	Seconds                []int
 	UserID                 int64
 	UserName               string
