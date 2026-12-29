@@ -9,6 +9,9 @@ env:
 jobs:
   e2e:
     runs-on: ubuntu-latest
+    env:
+      E2E_ADMIN_EMAIL: e2e-admin@example.com
+      E2E_ADMIN_PASSWORD: e2e-ci-admin-password-0123456789
     services:
       postgres:
         image: postgres:19-alpine
@@ -91,9 +94,6 @@ jobs:
           exit 1
 
       - name: Configure instance for e2e
-        env:
-          E2E_ADMIN_EMAIL: e2e-admin@example.com
-          E2E_ADMIN_PASSWORD: e2e-ci-admin-password-0123456789
         run: |
           set -euo pipefail
           api=http://localhost:8080

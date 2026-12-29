@@ -43,3 +43,37 @@ credentials. Only the transport consumes response bodies. Use
 `vp run generate:website-api` to refresh clients and
 `vp run generate:website-api:verify` to check for drift. Type checking and
 generation both use TypeScript 7.
+
+## Website boundaries and upgrade checks
+
+The website ThemeProvider applies the resolved appearance to the document.
+Shared UI consumes semantic CSS variables. Admin operations use Kubb and the
+shared transport. The health read pilots generated React Query, Zod response
+validation and real-service integration tests. Keep test data out of production
+imports. Admin writes retain application error messages and cache policies.
+
+Time entry queries own workspace selection and reads. Mutations own write
+ordering and offline behavior. Shared cache helpers restore optimistic snapshots
+and refresh related lists, suggestions and project aggregates. Page-specific
+controls and views stay alongside their pages. No API or storage schema changes
+are involved.
+
+Run `vp run check:website-sources` to compare TypeScript's dependency graph
+with the website source tree. Register a new HTML, worker or runtime entry in
+`tools/check-website-sources.mts`. Tests, declarations and generated contracts
+are excluded from the orphan check. Review dynamic imports before removal.
+
+After a website build, `vp run check:website-build` verifies that React and
+React DOM resolve to the same version in both apps and shared UI. The initial
+JavaScript limits are 160 KiB per chunk and 1900 KiB total (gzip level 9,
+including lazy chunks). Review bundle changes before increasing either limit.
+
+CI compares the owned OpenAPI contracts against the PR base or the previous
+main revision using oasdiff. Shared components are resolved locally and remote
+references are disabled. Dependabot checks Docker base images weekly. Keep the
+Vite+ builders synchronized with the workspace catalog.
+
+Run instance-admin Playwright checks only against a disposable, bootstrapped
+E2E database with SSO disabled and E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD set.
+The archive import scenario requires a clean database because the identities
+inside the real ZIP cannot belong to an unrelated workspace.

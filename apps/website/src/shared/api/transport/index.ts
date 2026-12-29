@@ -22,7 +22,8 @@ export type Options<T, Throw extends boolean> = Omit<T, "headers"> &
     throwOnError?: Throw;
   };
 
-type RequestConfig<Throw extends boolean = boolean> = Controls & {
+export type ResponseErrorConfig<T> = T | string | Record<string, unknown>;
+export type RequestConfig<Throw extends boolean = boolean> = Controls & {
   method: string;
   url: string;
   path?: Record<string, unknown>;

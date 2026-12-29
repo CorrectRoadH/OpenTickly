@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "build": "vp run -r build",
-    "check": "vp run generate:checks && vp check && vp run -r check",
+    "check:website-sources": "vp exec node tools/check-website-sources.mts",
+    "check:website-build": "vp exec node tools/check-website.mts",
+    "check": "vp run generate:checks && vp run check:website-sources && vp check && vp run -r check",
     "test": "vp run test:unit && vp run -r test",
     "test:e2e:website": "vp run website#test:e2e",
     "test:e2e:website:real-runtime": "vp run website#test:e2e:real-runtime",

@@ -32,7 +32,6 @@ import {
   emptyStateTitle,
   isClientActive,
   normalizeClients,
-  normalizeProjects,
 } from "./clients-data.ts";
 
 const columns: DirectoryTableColumn[] = [
@@ -67,7 +66,7 @@ export function ClientsPage(): ReactElement {
       });
   }
   const clients = normalizeClients(clientsQuery.data);
-  const projects = normalizeProjects(projectsQuery.data);
+  const projects = projectsQuery.data ?? [];
   const statusFilter: ClientStatusFilter =
     selectedStatuses.size === 2 ? "all" : selectedStatuses.has("inactive") ? "inactive" : "active";
   const visibleClients = clients.filter((client) => {

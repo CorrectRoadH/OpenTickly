@@ -3,7 +3,7 @@ import { fireEvent, render, waitFor } from "@testing-library/react";
 import type React from "react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import type { InstanceVersionInfo } from "../../shared/api/admin-client.ts";
+import type { InstanceVersion } from "../../shared/api/admin-client.ts";
 import { AnnouncementsSection } from "./AdminAnnouncements.tsx";
 
 const mockUseInstanceVersionQuery = vi.fn();
@@ -180,8 +180,8 @@ describe("AnnouncementsSection", () => {
 });
 
 function versionWithAnnouncements(
-  announcements: InstanceVersionInfo["announcements"],
-): InstanceVersionInfo {
+  announcements: InstanceVersion["announcements"],
+): InstanceVersion {
   return {
     current_version: "0.1.0",
     latest_version: "0.1.0",

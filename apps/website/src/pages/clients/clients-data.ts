@@ -28,22 +28,6 @@ export function normalizeClients(data: unknown): ClientListItem[] {
   return [];
 }
 
-export function normalizeProjects(data: unknown): GithubComTogglTogglApiInternalModelsProject[] {
-  if (Array.isArray(data)) {
-    return data as GithubComTogglTogglApiInternalModelsProject[];
-  }
-
-  if (hasProjectArray(data, "projects")) {
-    return data.projects;
-  }
-
-  if (hasProjectArray(data, "data")) {
-    return data.data;
-  }
-
-  return [];
-}
-
 export function isClientActive(client: ClientListItem): boolean {
   if (typeof client.archived === "boolean") {
     return !client.archived;
@@ -72,17 +56,6 @@ function hasClientArray(
   value: unknown,
   key: "clients" | "data",
 ): value is Record<typeof key, ClientListItem[]> {
-  return (
-    Boolean(value) &&
-    typeof value === "object" &&
-    Array.isArray((value as Record<string, unknown>)[key])
-  );
-}
-
-function hasProjectArray(
-  value: unknown,
-  key: "data" | "projects",
-): value is Record<typeof key, GithubComTogglTogglApiInternalModelsProject[]> {
   return (
     Boolean(value) &&
     typeof value === "object" &&

@@ -2,8 +2,7 @@ import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   resolve: {
-    // Keep a single React instance when tests import @opentickly/web-ui, whose
-    // baseui dependency graph resolves a parallel react@18 under packages/web-ui.
+    // Workspace UI and the application must share one React instance.
     dedupe: ["react", "react-dom"],
   },
   fmt: {

@@ -20,7 +20,6 @@ import type { ProjectStatusFilter } from "../../shared/url-state/projects-locati
 import {
   categorizeProject,
   emptyProjectsStateTitle,
-  normalizeProjects,
   projectStatusOptions,
 } from "./projects-page-helpers.ts";
 import { ProjectEditorDialog } from "./ProjectEditorDialog.tsx";
@@ -44,7 +43,7 @@ export function MemberProjectsPage({
   const projectsQuery = useProjectsQuery(workspaceId, "all");
   const [filters, filterDispatch] = useProjectFilters(statusFilter);
   const { filterBillable, filterClientIds, filterName, filterTemplate, selectedStatuses } = filters;
-  const accessibleProjects = normalizeProjects(projectsQuery.data);
+  const accessibleProjects = projectsQuery.data ?? [];
   const clientOptions = [
     ...new Map(
       accessibleProjects

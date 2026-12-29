@@ -31,7 +31,7 @@ The product should feel like Toggl Track's operational workspace, not a separate
 - System follows `prefers-color-scheme` and responds to operating-system changes.
 - Appearance is device-local and applies before the React app renders to avoid a theme flash.
 - Both appearances consume the same semantic token names. Components must not branch on theme.
-- Browser chrome, BaseUI components, overlays, and toast notifications follow the resolved appearance.
+- Browser chrome, shared UI components, overlays, and toast notifications follow the resolved appearance.
 
 ## 2. Color Roles
 
@@ -720,7 +720,7 @@ Implementation completeness means:
 - workspace pages mostly consume semantic tokens rather than raw hex values
 - shared web UI primitives expose the canonical workspace surfaces and button styles
 - chart and overlay colors come from named roles, not per-file literals
-- BaseUI theme overrides do not fall back to unrelated light-theme defaults for workspace surfaces
+- shared UI tokens do not fall back to unrelated light-theme defaults for workspace surfaces
 
 ## 12. Anti-Patterns
 

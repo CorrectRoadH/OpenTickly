@@ -115,17 +115,19 @@ export {
   useUpdatePreferencesMutation,
 } from "./web-shell-profile.ts";
 
+export { timeEntriesQueryKey } from "./time-entries/cache.ts";
 export {
-  timeEntriesQueryKey,
   useTimeEntriesQuery,
   useCurrentTimeEntryQuery,
   useRecentTimeEntrySuggestionsQuery,
+} from "./time-entries/queries.ts";
+export {
   useStartTimeEntryMutation,
   useCreateTimeEntryMutation,
   useStopTimeEntryMutation,
   useUpdateTimeEntryMutation,
   useDeleteTimeEntryMutation,
-} from "./web-shell-time-entries.ts";
+} from "./time-entries/mutations.ts";
 
 export {
   useBulkEditTimeEntriesMutation,

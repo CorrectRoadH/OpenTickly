@@ -16,11 +16,7 @@
     "check": "vp check"
   },
   "dependencies": {
-    "@uidotdev/usehooks": "catalog:",
-    "baseui": "^18.2.0",
-    "react-compiler-runtime": "catalog:",
-    "styletron-engine-atomic": "^1.6.2",
-    "styletron-react": "^6.1.1"
+    "@uidotdev/usehooks": "catalog:"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^8.0.0",

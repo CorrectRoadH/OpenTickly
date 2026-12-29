@@ -32,3 +32,48 @@ jobs:
         run: vp run generate:website-api:verify
       - run: vp run check
       - run: vp run build
+      - run: vp run check:website-build
+
+  api-compatibility:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Check for changes to owned contracts
+        id: changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          git cat-file -e "$BASE^{commit}" 2>/dev/null || git fetch --depth=1 origin "$BASE"
+          if ! git diff --quiet "$BASE" HEAD -- 'openapi/opentoggl-*.openapi.json'; then
+            echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-go@v7
+        if: steps.changes.outputs.base
+        with:
+          go-version-file: go.mod
+      - name: Check for breaking OpenAPI changes
+        if: steps.changes.outputs.base
+        env:
+          BASE: ${{ steps.changes.outputs.base }}
+        run: |
+          go install github.com/oasdiff/oasdiff@v1.46.0
+          mkdir -p "$RUNNER_TEMP/contracts/base" "$RUNNER_TEMP/contracts/head"
+          git archive "$BASE" openapi | tar -x -C "$RUNNER_TEMP/contracts/base"
+          git archive HEAD openapi | tar -x -C "$RUNNER_TEMP/contracts/head"
+          cd "$RUNNER_TEMP/contracts"
+          for spec in base/openapi/opentoggl-*.openapi.json; do
+            file=$(basename "$spec")
+            for side in base head; do
+              # Inline only our shared components. Do not follow external refs from a PR.
+              jq --slurpfile shared "$side/openapi/opentoggl-shared.openapi.json" '
+                .components |= with_entries(.value |= with_entries(select((.value["$ref"] // "") | startswith("./opentoggl-shared.openapi.json#") | not)))
+                | .components = ($shared[0].components * .components)
+                | walk(if type=="object" and has("$ref") then
+                    .["$ref"] |= ltrimstr("./opentoggl-shared.openapi.json")
+                  else . end)' "$side/openapi/$file" > "$side.json"
+            done
+            echo "Checking $file"
+            oasdiff breaking --allow-external-refs=false --fail-on ERR base.json head.json
+          done

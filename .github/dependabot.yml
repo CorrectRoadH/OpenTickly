@@ -46,3 +46,13 @@ updates:
     # dropped in commit 4ecd6fd4, a `directory: /apps/landing` entry could
     # only bump apps/landing/package.json without touching the root lockfile,
     # producing ERR_PNPM_OUTDATED_LOCKFILE on every PR.
+
+  - package-ecosystem: "docker"
+    directories:
+      - "/"
+      - "/apps/landing"
+    schedule:
+      interval: "weekly"
+    ignore:
+      # Upgrade the toolchain and all builder stages together.
+      - dependency-name: "ghcr.io/voidzero-dev/vite-plus"

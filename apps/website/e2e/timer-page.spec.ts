@@ -84,6 +84,12 @@ test.describe("VAL-REG-002: Workspace scoping regression", () => {
       workspaceId: workspaceAId,
     });
 
+    const workspaceWrites: string[] = [];
+    page.on("request", (request) => {
+      if (request.method() === "PATCH" && new URL(request.url()).pathname === "/web/v1/session") {
+        workspaceWrites.push(request.postData() ?? "");
+      }
+    });
     // Navigate to timer page and verify workspace A entries are visible
     await page.goto(new URL("/timer", page.url()).toString());
 
@@ -113,6 +119,8 @@ test.describe("VAL-REG-002: Workspace scoping regression", () => {
     // Verify timesheet is not empty
     await expect(page.getByText("No week data available")).not.toBeVisible();
 
+    // Changing views within the current workspace must not rewrite the session.
+    expect(workspaceWrites).toEqual([]);
     // Create a second organization (which creates workspace B) and switch to it
     const secondOrganizationName = `Organization ${Date.now()}`;
     const organizationButton = page.getByRole("button", {

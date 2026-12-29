@@ -102,13 +102,6 @@ export default defineConfig(() => {
               if (isNodePackage(id, "@tanstack/react-router")) return "vendor-router";
               if (isNodePackage(id, "react-hook-form") || isNodePackage(id, "zod"))
                 return "vendor-forms";
-              if (
-                isNodePackage(id, "baseui") ||
-                isNodePackage(id, "styletron-react") ||
-                isNodePackage(id, "styletron-engine-atomic")
-              ) {
-                return "vendor-baseui";
-              }
               if (isNodePackage(id, "i18next") || isNodePackage(id, "react-i18next"))
                 return "vendor-i18n";
               if (

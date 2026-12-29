@@ -17,7 +17,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("adminFetch error bodies", () => {
+describe("Admin API error bodies", () => {
   it("does not surface a proxy HTML error page as the error message", async () => {
     mockFetch(
       new Response(cloudflare502, {

@@ -97,6 +97,34 @@ test("workspace billing settings persist currency and can disable the default ra
   });
   await page.screenshot({ path: testInfo.outputPath("workspace-billing-eur.png") });
 
+  const member = page.getByRole("row").filter({ hasText: "Billing Owner" });
+  const rate = member.getByRole("textbox").first();
+  const labor = member.getByRole("textbox").last();
+  await expect(rate).toHaveValue("0.00");
+  await expect(labor).toHaveValue("0.00");
+  await rate.fill("95.5");
+  await labor.fill("50");
+  const results = ["billable_rates", "labor_costs"].map((type) =>
+    page.waitForResponse(
+      (response) =>
+        response.url().endsWith(`/api/v9/workspaces/${workspaceId}/rates`) &&
+        response.request().method() === "POST" &&
+        response.request().postDataJSON().type === type,
+    ),
+  );
+  await member.getByRole("button", { name: "Save" }).click();
+  for (const response of await Promise.all(results)) {
+    expect(response.ok()).toBe(true);
+    expect(response.request().postDataJSON()).toMatchObject({
+      level: "workspace_user",
+      mode: "override-all",
+    });
+  }
+  await page.reload();
+  await expect(page.getByTestId("billable-rates-section")).toBeVisible();
+  await expect(rate).toHaveValue("95.50");
+  await expect(labor).toHaveValue("50.00");
+
   await nonBillable.check();
   await save();
   await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();

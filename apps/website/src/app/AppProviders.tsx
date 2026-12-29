@@ -3,10 +3,9 @@ import { RouterProvider } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 import { Toaster } from "sonner";
 
-import { AppDisplayProvider } from "./AppDisplayProvider.tsx";
 import { type AppRouter } from "./create-app-router.tsx";
 import "./i18n.ts";
-import { useTheme } from "./theme-context.tsx";
+import { ThemeProvider, useTheme } from "./theme-context.tsx";
 
 type AppProvidersProps = {
   queryClient: QueryClient;
@@ -15,12 +14,12 @@ type AppProvidersProps = {
 
 export function AppProviders({ queryClient, router }: AppProvidersProps): ReactElement {
   return (
-    <AppDisplayProvider>
+    <ThemeProvider>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
         <AppToaster />
       </QueryClientProvider>
-    </AppDisplayProvider>
+    </ThemeProvider>
   );
 }
 

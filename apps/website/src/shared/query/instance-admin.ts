@@ -3,16 +3,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   disableInstanceUserApi,
   fetchInstanceConfig,
-  fetchInstanceHealth,
   fetchInstanceUsers,
   fetchInstanceVersion,
   fetchOrganizations,
-  fetchRegistrationPolicy,
-  type InstanceVersionInfo,
+  type InstanceVersion,
   restoreInstanceUserApi,
   sendTestEmailApi,
   updateInstanceConfigApi,
-  updateRegistrationPolicyApi,
   fetchInstanceOidcConfig,
   testInstanceOidcConfigApi,
   updateInstanceOidcConfigApi,
@@ -20,38 +17,12 @@ import {
 import type { InstanceOidcConfig, UpdateInstanceOidcConfigRequest } from "../api/admin-client.ts";
 import type {
   InstanceConfig,
-  InstanceHealth,
+  UpdateInstanceConfigRequest,
   InstanceUserList,
   OrganizationList,
-  RegistrationPolicy,
 } from "../api/generated/admin/types.gen.ts";
 
-export function useInstanceHealthQuery() {
-  return useQuery<InstanceHealth>({
-    queryKey: ["instance-admin", "health"],
-    queryFn: fetchInstanceHealth,
-    refetchInterval: 30_000,
-    retry: false,
-  });
-}
-
-export function useRegistrationPolicyQuery() {
-  return useQuery<RegistrationPolicy>({
-    queryKey: ["instance-admin", "registration-policy"],
-    queryFn: fetchRegistrationPolicy,
-    retry: false,
-  });
-}
-
-export function useUpdateRegistrationPolicyMutation() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (mode: "open" | "closed" | "invite_only") => updateRegistrationPolicyApi(mode),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["instance-admin", "registration-policy"] });
-    },
-  });
-}
+export { useInstanceHealthQuery } from "./instance-health.ts";
 
 export function useInstanceUsersQuery(params?: {
   status?: "active" | "disabled" | "all";
@@ -101,10 +72,9 @@ export function useInstanceConfigQuery() {
 export function useUpdateInstanceConfigMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: Record<string, unknown>) => updateInstanceConfigApi(body),
+    mutationFn: (body: UpdateInstanceConfigRequest) => updateInstanceConfigApi(body),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["instance-admin", "config"] });
-      void queryClient.invalidateQueries({ queryKey: ["instance-admin", "registration-policy"] });
     },
   });
 }
@@ -145,7 +115,7 @@ export function useSendTestEmailMutation() {
 }
 
 export function useInstanceVersionQuery() {
-  return useQuery<InstanceVersionInfo>({
+  return useQuery<InstanceVersion>({
     queryKey: ["instance-admin", "version"],
     queryFn: fetchInstanceVersion,
     retry: false,
