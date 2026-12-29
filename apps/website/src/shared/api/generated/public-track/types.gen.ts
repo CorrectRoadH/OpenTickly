@@ -4286,7 +4286,7 @@ export type PostSaml2CallbackResponses = {
 /**
  * @description Union of all possible responses
  */
-export type PostSaml2CallbackResponse = PostSaml2CallbackStatus302;
+export type PostSaml2CallbackResponse = PostSaml2CallbackStatus302 | PostSaml2CallbackStatus500;
 
 export type PostAvatarsStatus200 = ModelsAvatar;
 
@@ -4458,7 +4458,7 @@ export type GetDesktopLoginResponses = {
 /**
  * @description Union of all possible responses
  */
-export type GetDesktopLoginResponse = GetDesktopLoginStatus302;
+export type GetDesktopLoginResponse = GetDesktopLoginStatus302 | GetDesktopLoginStatus500;
 
 export type PostDesktopLoginTokensStatus200 = DesktopLoginToken;
 
@@ -4859,7 +4859,11 @@ export type GetIntegrationsCalendarSetupResponses = {
 /**
  * @description Union of all possible responses
  */
-export type GetIntegrationsCalendarSetupResponse = GetIntegrationsCalendarSetupStatus302;
+export type GetIntegrationsCalendarSetupResponse =
+  | GetIntegrationsCalendarSetupStatus302
+  | GetIntegrationsCalendarSetupStatus400
+  | GetIntegrationsCalendarSetupStatus402
+  | GetIntegrationsCalendarSetupStatus500;
 
 export type PutIntegrationsCalendarIntegrationIdPath = {
   /**
@@ -5273,13 +5277,13 @@ export type PutMeStatus400Json = string;
 
 export type PutMeStatus400Plain = string;
 
-export type PutMeStatus400 = PutMeStatus400Json;
+export type PutMeStatus400 = PutMeStatus400Json | PutMeStatus400Plain;
 
 export type PutMeStatus403Json = string;
 
 export type PutMeStatus403Plain = string;
 
-export type PutMeStatus403 = PutMeStatus403Json;
+export type PutMeStatus403 = PutMeStatus403Json | PutMeStatus403Plain;
 
 /**
  * @description Update user parameters

@@ -19,6 +19,14 @@ export default defineConfig({
   },
   lint: {
     ignorePatterns: ["docs/**", "openapi/**", ".factory/**"],
+    // Kubb names each response format even when CSV and XLSX both map to string.
+    // Keep those aliases intact when the staged hook runs with --fix.
+    overrides: [
+      {
+        files: ["apps/website/src/shared/api/generated/*/types.gen.ts"],
+        rules: { "typescript/no-duplicate-type-constituents": "off" },
+      },
+    ],
     options: { typeAware: true, typeCheck: true },
   },
   test: {
