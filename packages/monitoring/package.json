@@ -17,7 +17,7 @@
   },
   "devDependencies": {
     "@types/react": "^19.3.4",
-    "miniflare": "5.20261210.1",
+    "miniflare": "5.20261217.1",
     "typescript": "catalog:",
     "vite-plus": "catalog:"
   }
