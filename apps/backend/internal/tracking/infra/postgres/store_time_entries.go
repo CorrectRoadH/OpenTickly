@@ -301,7 +301,7 @@ func (store *Store) ListTimeEntriesForUser(
 			query += " and te.start_time < $" + intParam(len(args))
 		}
 	}
-	query += " order by te.start_time, te.id"
+	query += " order by te.start_time desc, te.id desc"
 
 	rows, err := store.pool.Query(ctx, query, args...)
 	if err != nil {
