@@ -11,6 +11,16 @@ All notable changes to OpenTickly are documented here.
   internet access to the Alpine package repositories and free disk space of
   at least 1.2 times the old cluster size. Keep the old Compose file and volume
   for rollback. See the [upgrade guide](https://opentoggl.com/docs/backup-and-upgrade).
+- `GET /api/v9/me/time_entries` now matches Toggl: `end_date` and a date-only
+  `before` are exclusive, and entries are returned newest first. API clients
+  that relied on an inclusive `end_date` should request the following day.
+
+### Features
+
+- `GET /api/v9/me?with_related_data=true` returns clients, projects, tags,
+  tasks, workspaces and the last nine days of time entries.
+- `POST /api/v9/time_entries` creates an entry in the workspace named in the
+  request body, as Toggl's web app does.
 
 ## 0.3.0
 
