@@ -9,6 +9,7 @@ import {
   ViewOptionsPopover,
 } from "fumadocs-ui/layouts/docs/page";
 import { docsClient, source } from "@/lib/source";
+import { loadDocument } from "@/lib/client-runtime";
 import { i18n, resolveLocale } from "@/lib/i18n";
 import { use } from "react";
 import { baseOptions, gitConfig } from "@/lib/layout.shared";
@@ -49,7 +50,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
   const { path, url: pathname, title, description } = loaderData;
   const page = docsClient.getPage(path);
   if (!page) throw new Error(`Missing document: ${path}`);
-  const { toc } = use(page.load());
+  const { toc } = use(loadDocument(page));
   const Mdx = page.body;
   const siteUrl = resolveSiteUrl();
   const breadcrumbItems = [

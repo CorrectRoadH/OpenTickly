@@ -1,5 +1,24 @@
+import type { MacroClientDoc } from "fumadocs-mdx/macro";
+
 const CHUNK_RELOAD_KEY = "opentickly:landing:chunk-reload-at";
 const PRELOAD_RELOAD_WINDOW_MS = 10_000;
+const pendingReloads = new WeakMap<TypeError, Promise<void>>();
+const documentLoads = new WeakMap<MacroClientDoc, ReturnType<MacroClientDoc["load"]>>();
+
+/** Keep React's use() suspended on the prerendered document while its reload is in flight. */
+export function loadDocument(page: MacroClientDoc) {
+  if (typeof window === "undefined") return page.load();
+  const cached = documentLoads.get(page);
+  if (cached) return cached;
+
+  const loading = page.load().catch(async (error: unknown) => {
+    const pending = error instanceof TypeError && pendingReloads.get(error);
+    if (pending) await pending;
+    throw error;
+  });
+  documentLoads.set(page, loading);
+  return loading;
+}
 
 export function isLocalHostname(hostname: string): boolean {
   const normalized = hostname.trim().toLowerCase();
@@ -40,8 +59,9 @@ export function installStaleChunkRecovery(options?: StaleChunkRecoveryOptions): 
   const reload = options?.reload ?? (() => window.location.reload());
   const now = options?.now ?? (() => Date.now());
   let reloadRequested = false;
+  let finishReload: (() => void) | undefined;
 
-  const onPreloadError = () => {
+  const onPreloadError = ({ payload }: VitePreloadErrorEvent) => {
     if (reloadRequested) return;
 
     const timestamp = now();
@@ -57,11 +77,25 @@ export function installStaleChunkRecovery(options?: StaleChunkRecoveryOptions): 
       // Without sessionStorage the reload guard is scoped to the current page load.
     }
     reload();
+    if (payload instanceof TypeError) {
+      // Vite rethrows this exact object. A blocked reload must still reach the error boundary.
+      const pending = new Promise<void>((resolve) => {
+        const timer = setTimeout(() => finishReload?.(), PRELOAD_RELOAD_WINDOW_MS);
+        finishReload = () => {
+          clearTimeout(timer);
+          pendingReloads.delete(payload);
+          finishReload = undefined;
+          resolve();
+        };
+      });
+      pendingReloads.set(payload, pending);
+    }
   };
 
   window.addEventListener("vite:preloadError", onPreloadError);
   return () => {
     window.removeEventListener("vite:preloadError", onPreloadError);
+    finishReload?.();
     reloadRequested = false;
   };
 }
