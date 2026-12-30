@@ -44,7 +44,7 @@ func (handler *Handler) GetPublicTrackTimeEntries(ctx *echo.Context) error {
 		filter.IncludeAll = true
 	}
 	if before := strings.TrimSpace(ctx.QueryParam("before")); before != "" {
-		value, parseErr := parseTrackDateTime(before, true)
+		value, parseErr := parseTrackDateTime(before)
 		if parseErr != nil {
 			return httperror.New(http.StatusBadRequest, "Bad Request").WithCause(parseErr)
 		}
@@ -56,14 +56,14 @@ func (handler *Handler) GetPublicTrackTimeEntries(ctx *echo.Context) error {
 		return httperror.New(http.StatusBadRequest, "start_date and end_date are both required").WithCause(err)
 	}
 	if startDate != "" {
-		value, parseErr := parseTrackDateTime(startDate, false)
+		value, parseErr := parseTrackDateTime(startDate)
 		if parseErr != nil {
 			return httperror.New(http.StatusBadRequest, "Bad Request").WithCause(parseErr)
 		}
 		filter.StartDate = &value
 	}
 	if endDate != "" {
-		value, parseErr := parseTrackDateTime(endDate, true)
+		value, parseErr := parseTrackDateTime(endDate)
 		if parseErr != nil {
 			return httperror.New(http.StatusBadRequest, "Bad Request").WithCause(parseErr)
 		}

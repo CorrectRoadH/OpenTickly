@@ -71,6 +71,14 @@ func TestToolsUseExistingAPIWithCallerToken(t *testing.T) {
 	if err != nil || result.IsError || gotMethod != http.MethodGet || gotPath != "/api/v9/workspaces/7/projects" {
 		t.Fatalf("result=%v err=%v forwarded=%s %s", result, err, gotMethod, gotPath)
 	}
+	if _, err = session.CallTool(t.Context(), &mcp.CallToolParams{
+		Name: "list_time_entries", Arguments: struct {
+			StartDate string `json:"start_date"`
+			EndDate   string `json:"end_date"`
+		}{"2026-12-31", "2026-12-31"},
+	}); err != nil || gotPath != "/api/v9/me/time_entries?end_date=2027-01-01&start_date=2026-12-31" {
+		t.Fatalf("list entries err=%v forwarded=%s", err, gotPath)
+	}
 	result, err = session.CallTool(t.Context(), &mcp.CallToolParams{
 		Name: "start_timer", Arguments: struct {
 			WorkspaceID int64  `json:"workspace_id"`

@@ -1,17 +1,5 @@
+import { addCalendarDays, formatCalendarDate } from "../../shared/lib/calendar-date.ts";
 import type { TimerViewMode } from "./timer-view-mode.ts";
-
-function formatDate(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, "0");
-  const d = String(date.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function addDays(date: string, days: number): string {
-  const value = new Date(`${date}T00:00:00`);
-  value.setDate(value.getDate() + days);
-  return formatDate(value);
-}
 
 export interface TrackQueryRange {
   startDate: string;
@@ -24,8 +12,8 @@ export function getRecentTimeEntryRange(days: number, now: Date = new Date()): T
   const start = new Date(now);
   start.setDate(start.getDate() - days);
   return {
-    endDate: formatDate(end),
-    startDate: formatDate(start),
+    endDate: formatCalendarDate(end),
+    startDate: formatCalendarDate(start),
   };
 }
 
@@ -60,7 +48,7 @@ export function resolveTimeEntryQueryRange(input: ResolveQueryRangeInput): Track
   if (view === "calendar") {
     return {
       ...weekRange,
-      startDate: addDays(weekRange.startDate, -1),
+      startDate: addCalendarDays(weekRange.startDate, -1),
     };
   }
 
