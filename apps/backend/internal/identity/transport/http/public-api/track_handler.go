@@ -53,11 +53,19 @@ func NewPublicTrackHandler(
 }
 
 func (handler *PublicTrackHandler) GetPublicTrackMe(ctx *echo.Context) error {
-	user, err := handler.resolvePublicTrackUser(ctx)
+	user, err := handler.PublicTrackMe(ctx)
 	if err != nil {
 		return err
 	}
-	return ctx.JSON(http.StatusOK, currentUserBody(user))
+	return ctx.JSON(http.StatusOK, user)
+}
+
+func (handler *PublicTrackHandler) PublicTrackMe(ctx *echo.Context) (CurrentUserResponse, error) {
+	user, err := handler.resolvePublicTrackUser(ctx)
+	if err != nil {
+		return CurrentUserResponse{}, err
+	}
+	return currentUserBody(user), nil
 }
 
 func (handler *PublicTrackHandler) PutPublicTrackMe(ctx *echo.Context) error {

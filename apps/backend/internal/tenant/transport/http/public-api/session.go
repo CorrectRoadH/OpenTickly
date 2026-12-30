@@ -48,25 +48,33 @@ func (handler *Handler) workspaceRole(ctx context.Context, workspaceID, userID i
 }
 
 func (handler *Handler) GetPublicTrackWorkspaces(ctx *echo.Context) error {
-	user, err := handler.scope.RequirePublicTrackUser(ctx)
+	workspaces, err := handler.PublicTrackWorkspaces(ctx)
 	if err != nil {
 		return err
+	}
+	return ctx.JSON(http.StatusOK, workspaces)
+}
+
+func (handler *Handler) PublicTrackWorkspaces(ctx *echo.Context) ([]publictrackapi.WorkspaceWithActiveProjectCount, error) {
+	user, err := handler.scope.RequirePublicTrackUser(ctx)
+	if err != nil {
+		return nil, err
 	}
 
 	workspaces, err := handler.tenant.ListWorkspacesByUserID(ctx.Request().Context(), user.ID)
 	if err != nil {
-		return mapError(err)
+		return nil, mapError(err)
 	}
 
 	response := make([]publictrackapi.WorkspaceWithActiveProjectCount, 0, len(workspaces))
 	for _, view := range workspaces {
 		role, err := handler.workspaceRole(ctx.Request().Context(), int64(view.ID), user.ID)
 		if err != nil {
-			return mapError(err)
+			return nil, mapError(err)
 		}
 		icalFeed, err := handler.membership.WorkspaceICalFeed(ctx.Request().Context(), int64(view.ID), user.ID)
 		if err != nil {
-			return mapError(err)
+			return nil, mapError(err)
 		}
 		filter := catalogapplication.ListProjectsFilter{Active: lo.ToPtr(true), Page: 1, PerPage: 200}
 		if role != membershipdomain.WorkspaceRoleAdmin {
@@ -74,7 +82,7 @@ func (handler *Handler) GetPublicTrackWorkspaces(ctx *echo.Context) error {
 		}
 		projects, projectErr := handler.catalog.ListProjects(ctx.Request().Context(), int64(view.ID), filter)
 		if projectErr != nil {
-			return httperror.New(http.StatusInternalServerError, projectErr.Error()).WithCause(projectErr)
+			return nil, httperror.New(http.StatusInternalServerError, projectErr.Error()).WithCause(projectErr)
 		}
 
 		response = append(response, publictrackapi.WorkspaceWithActiveProjectCount{
@@ -107,7 +115,7 @@ func (handler *Handler) GetPublicTrackWorkspaces(ctx *echo.Context) error {
 		})
 	}
 
-	return ctx.JSON(http.StatusOK, response)
+	return response, nil
 }
 
 func meOrganizationBody(view tenantapplication.OrganizationView, role membershipdomain.OrganizationRole) publictrackapi.ModelsMeOrganization {

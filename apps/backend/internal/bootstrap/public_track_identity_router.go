@@ -4,13 +4,16 @@ import (
 	publictrackapi "opentoggl/backend/apps/backend/internal/http/generated/publictrack"
 
 	"github.com/labstack/echo/v5"
+	"github.com/samber/lo"
 )
 
 func (server *publicTrackOpenAPIServer) GetMe(
 	ctx *echo.Context,
 	params publictrackapi.GetMeParams,
 ) error {
-	_ = params
+	if lo.FromPtr(params.WithRelatedData) {
+		return server.getMeWithRelatedData(ctx)
+	}
 	return server.identity.GetPublicTrackMe(ctx)
 }
 
