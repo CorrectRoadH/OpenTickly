@@ -28,7 +28,9 @@ type publicTrackOpenAPIServer struct {
 	reports    *reportspublicapi.Handler
 }
 
-func newPublicTrackOpenAPIServer(handlers *routeHandlers) publictrackapi.ServerInterface {
+var _ publictrackapi.ServerInterface = (*publicTrackOpenAPIServer)(nil)
+
+func newPublicTrackOpenAPIServer(handlers *routeHandlers) *publicTrackOpenAPIServer {
 	return &publicTrackOpenAPIServer{
 		publicTrackUnimplementedServer: &publicTrackUnimplementedServer{},
 		identity:                       identitypublicapi.NewPublicTrackHandler(handlers.identityAPI, handlers.referenceApp, handlers.fileStore),
