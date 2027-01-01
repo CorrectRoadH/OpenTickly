@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -203,10 +204,20 @@ func buildOffsets(timezones []Timezone) []string {
 }
 
 func openZoneTab() (*os.File, error) {
-	for _, path := range []string{
+	paths := make([]string, 0, 6)
+	if tzDir := strings.TrimSpace(os.Getenv("TZDIR")); tzDir != "" {
+		paths = append(paths,
+			filepath.Join(tzDir, "zone.tab"),
+			filepath.Join(tzDir, "zone1970.tab"),
+		)
+	}
+	paths = append(paths,
 		"/usr/share/zoneinfo/zone.tab",
 		"/usr/share/zoneinfo/zone1970.tab",
-	} {
+		"/etc/zoneinfo/zone.tab",
+		"/etc/zoneinfo/zone1970.tab",
+	)
+	for _, path := range paths {
 		file, err := os.Open(path)
 		if err == nil {
 			return file, nil
