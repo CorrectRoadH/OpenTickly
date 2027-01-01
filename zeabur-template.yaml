@@ -145,7 +145,7 @@ spec:
       domainKey: PUBLIC_DOMAIN
       spec:
         source:
-          image: correctroad/opentickly:0.9
+          image: correctroad/opentickly:0.10
           command:
             - /bin/sh
             - -c
