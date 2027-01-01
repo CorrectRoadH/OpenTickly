@@ -24,6 +24,7 @@ func newPublicTrackRoutes(handlers *routeHandlers) (httpapp.RouteRegistrar, erro
 		return nil, err
 	}
 
+	allowTrackTimeEntryCreationWithoutWorkspacePath(swagger)
 	swagger = withAbsoluteTrackPaths(swagger, "/api/v9")
 	allowTrackTaskIDNullClearing(swagger)
 	validator, err := httpapp.NewOpenAPIValidator(swagger, skipPublicTrackOpenAPIValidation, handlers.authenticatePublicTrack)
@@ -36,7 +37,9 @@ func newPublicTrackRoutes(handlers *routeHandlers) (httpapp.RouteRegistrar, erro
 		group.Use(validator)
 		group.Use(memberAccessPolicy(handlers))
 		group.Use(newAuditLogMiddleware(handlers))
-		publictrackapi.RegisterHandlers(group, newPublicTrackOpenAPIServer(handlers))
+		openAPIServer := newPublicTrackOpenAPIServer(handlers)
+		publictrackapi.RegisterHandlers(group, openAPIServer)
+		group.POST(trackTimeEntriesPath, openAPIServer.PostTimeEntries)
 	}, nil
 }
 

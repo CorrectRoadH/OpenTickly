@@ -290,7 +290,7 @@ func (store *Store) ListTimeEntriesForUser(
 		args = append(args, filter.EndDate.UTC())
 		endParam := intParam(len(args))
 		query += " and te.start_time >= $" + startParam
-		query += " and te.start_time <= $" + endParam
+		query += " and te.start_time < $" + endParam
 	} else {
 		if filter.StartDate != nil {
 			args = append(args, filter.StartDate.UTC())
@@ -298,10 +298,10 @@ func (store *Store) ListTimeEntriesForUser(
 		}
 		if filter.EndDate != nil {
 			args = append(args, filter.EndDate.UTC())
-			query += " and te.start_time <= $" + intParam(len(args))
+			query += " and te.start_time < $" + intParam(len(args))
 		}
 	}
-	query += " order by te.start_time, te.id"
+	query += " order by te.start_time desc, te.id desc"
 
 	rows, err := store.pool.Query(ctx, query, args...)
 	if err != nil {

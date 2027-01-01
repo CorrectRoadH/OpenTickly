@@ -21,6 +21,8 @@ import (
 // PATCH /workspaces/{workspace_id}/time_entries/{time_entry_ids}.
 const maxBulkPatchTimeEntryIDs = 100
 
+const relatedTimeEntryDays = 9
+
 func (handler *Handler) GetPublicTrackTimeEntries(ctx *echo.Context) error {
 	user, err := handler.scope.RequirePublicTrackUser(ctx)
 	if err != nil {
@@ -42,7 +44,7 @@ func (handler *Handler) GetPublicTrackTimeEntries(ctx *echo.Context) error {
 		filter.IncludeAll = true
 	}
 	if before := strings.TrimSpace(ctx.QueryParam("before")); before != "" {
-		value, parseErr := parseTrackDateTime(before, true)
+		value, parseErr := parseTrackDateTime(before)
 		if parseErr != nil {
 			return httperror.New(http.StatusBadRequest, "Bad Request").WithCause(parseErr)
 		}
@@ -54,14 +56,14 @@ func (handler *Handler) GetPublicTrackTimeEntries(ctx *echo.Context) error {
 		return httperror.New(http.StatusBadRequest, "start_date and end_date are both required").WithCause(err)
 	}
 	if startDate != "" {
-		value, parseErr := parseTrackDateTime(startDate, false)
+		value, parseErr := parseTrackDateTime(startDate)
 		if parseErr != nil {
 			return httperror.New(http.StatusBadRequest, "Bad Request").WithCause(parseErr)
 		}
 		filter.StartDate = &value
 	}
 	if endDate != "" {
-		value, parseErr := parseTrackDateTime(endDate, true)
+		value, parseErr := parseTrackDateTime(endDate)
 		if parseErr != nil {
 			return httperror.New(http.StatusBadRequest, "Bad Request").WithCause(parseErr)
 		}
@@ -78,6 +80,31 @@ func (handler *Handler) GetPublicTrackTimeEntries(ctx *echo.Context) error {
 		response = append(response, timeEntryViewToAPI(entry))
 	}
 	return ctx.JSON(http.StatusOK, response)
+}
+
+func (handler *Handler) PublicTrackRecentTimeEntries(ctx *echo.Context) ([]publictrackapi.GithubComTogglTogglApiInternalModelsTimeEntry, error) {
+	user, err := handler.scope.RequirePublicTrackUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	workspaceIDs, err := handler.scope.ListPublicTrackUserWorkspaces(ctx)
+	if err != nil {
+		return nil, err
+	}
+	since := time.Now().UTC().AddDate(0, 0, -relatedTimeEntryDays)
+	entries, err := handler.tracking.ListUserTimeEntries(ctx.Request().Context(), trackingapplication.ListTimeEntriesFilter{
+		UserID:       user.ID,
+		WorkspaceIDs: workspaceIDs,
+		StartDate:    &since,
+	})
+	if err != nil {
+		return nil, writePublicTrackTrackingError(err)
+	}
+	var response []publictrackapi.GithubComTogglTogglApiInternalModelsTimeEntry
+	for _, entry := range entries {
+		response = append(response, timeEntryViewToAPI(entry))
+	}
+	return response, nil
 }
 
 func (handler *Handler) GetPublicTrackTimeEntriesChecklist(ctx *echo.Context) error {

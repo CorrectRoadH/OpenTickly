@@ -1734,7 +1734,7 @@ func TestPublicTrackMeTimeEntriesRemainUserScopedAcrossWorkspaces(t *testing.T) 
 		t.Fatalf("expected switch home status 200, got %d body=%s", switchHome.Code, switchHome.Body.String())
 	}
 
-	listRequest := httptest.NewRequest(http.MethodGet, "/api/v9/me/time_entries?start_date=2026-03-23&end_date=2026-03-23", nil)
+	listRequest := httptest.NewRequest(http.MethodGet, "/api/v9/me/time_entries?start_date=2026-03-23&end_date=2026-03-24", nil)
 	listRequest.Header.Set("Cookie", sessionCookie)
 	listRecorder := httptest.NewRecorder()
 	app.HTTP.ServeHTTP(listRecorder, listRequest)

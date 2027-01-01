@@ -302,7 +302,7 @@ func TestSameWorkspaceAttackerCannotReadVictimTimeEntryHistoryViaHTTP(t *testing
 	victimAuth := basicAuthorization(victimEmail, "secret1")
 
 	// Victim creates multiple time entries
-	startDate := "2026-03-23"
+	startDate, endDate := "2026-03-23", "2026-03-24"
 
 	victimEntry1Start := time.Date(2026, 3, 23, 10, 0, 0, 0, time.UTC)
 	victimEntry1Stop := time.Date(2026, 3, 23, 11, 30, 0, 0, time.UTC)
@@ -382,7 +382,7 @@ func TestSameWorkspaceAttackerCannotReadVictimTimeEntryHistoryViaHTTP(t *testing
 		t,
 		app,
 		http.MethodGet,
-		"/api/v9/me/time_entries?start_date="+startDate+"&end_date="+startDate,
+		"/api/v9/me/time_entries?start_date="+startDate+"&end_date="+endDate,
 		nil,
 		victimAuth,
 	)
@@ -401,7 +401,7 @@ func TestSameWorkspaceAttackerCannotReadVictimTimeEntryHistoryViaHTTP(t *testing
 		t,
 		app,
 		http.MethodGet,
-		"/api/v9/me/time_entries?start_date="+startDate+"&end_date="+startDate,
+		"/api/v9/me/time_entries?start_date="+startDate+"&end_date="+endDate,
 		nil,
 		attackerAuth,
 	)
@@ -457,7 +457,7 @@ func TestSameWorkspaceAttackerCannotReadVictimTimeEntryHistoryViaHTTP(t *testing
 		t,
 		app,
 		http.MethodGet,
-		"/api/v9/me/time_entries?start_date="+startDate+"&end_date="+startDate,
+		"/api/v9/me/time_entries?start_date="+startDate+"&end_date="+endDate,
 		nil,
 		victimAuth,
 	)
@@ -683,12 +683,12 @@ func TestSameWorkspaceOwnerCanStillReadOwnTimerViaHTTP(t *testing.T) {
 	// Attacker must see their own history entries
 	// Note: running entries don't appear in the date-filtered list because they have no stop date.
 	// We verify running entries separately via the /current endpoint.
-	startDate := "2026-03-24"
+	startDate, endDate := "2026-03-24", "2026-03-25"
 	attackerList := performAuthorizedJSONRequest(
 		t,
 		app,
 		http.MethodGet,
-		"/api/v9/me/time_entries?start_date="+startDate+"&end_date="+startDate,
+		"/api/v9/me/time_entries?start_date="+startDate+"&end_date="+endDate,
 		nil,
 		attackerAuth,
 	)

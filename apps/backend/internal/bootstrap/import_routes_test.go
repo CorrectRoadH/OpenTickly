@@ -355,7 +355,7 @@ func TestImportRoutesAcceptTimeEntriesCSVUpload(t *testing.T) {
 		t,
 		app,
 		http.MethodGet,
-		"/api/v9/me/time_entries?start_date=2026-03-24&end_date=2026-03-24",
+		"/api/v9/me/time_entries?start_date=2026-03-24&end_date=2026-03-25",
 		nil,
 		authorization,
 	)

@@ -70,7 +70,7 @@ func parseOptionalTrackDate(value *string) (*time.Time, error) {
 	return &parsed, nil
 }
 
-func parseTrackDateTime(value string, endOfDay bool) (time.Time, error) {
+func parseTrackDateTime(value string) (time.Time, error) {
 	if strings.Contains(value, "T") {
 		parsed, err := time.Parse(time.RFC3339, value)
 		if err != nil {
@@ -81,9 +81,6 @@ func parseTrackDateTime(value string, endOfDay bool) (time.Time, error) {
 	parsed, err := time.Parse("2006-01-02", value)
 	if err != nil {
 		return time.Time{}, err
-	}
-	if endOfDay {
-		return parsed.Add(23*time.Hour + 59*time.Minute + 59*time.Second).UTC(), nil
 	}
 	return parsed.UTC(), nil
 }

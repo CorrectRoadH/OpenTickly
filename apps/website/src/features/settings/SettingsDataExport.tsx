@@ -267,11 +267,14 @@ export function SettingsDataExport(): ReactElement {
 
     setExporting(true);
     try {
+      const entries = entriesQuery.data.toSorted((a, b) =>
+        (a.start ?? "").localeCompare(b.start ?? ""),
+      );
       if (format === "csv") {
-        const csv = buildCsv(entriesQuery.data);
+        const csv = buildCsv(entries);
         downloadBlob(csv, `time-entries-${startDate}-to-${endDate}.csv`);
       } else {
-        await buildAndDownloadPdf(entriesQuery.data, startDate, endDate);
+        await buildAndDownloadPdf(entries, startDate, endDate);
       }
     } finally {
       setExporting(false);

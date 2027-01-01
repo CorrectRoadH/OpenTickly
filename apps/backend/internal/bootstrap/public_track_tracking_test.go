@@ -16,7 +16,7 @@ func TestPublicTrackRoutesServeTrackingSurface(t *testing.T) {
 	secondStart := baseStart.Add(2 * time.Hour)
 	secondStop := secondStart.Add(1 * time.Hour)
 	startDate := baseStart.Format("2006-01-02")
-	endDate := baseStart.Add(24 * time.Hour).Format("2006-01-02")
+	endDate := secondStart.Add(24 * time.Hour).Format("2006-01-02")
 	goalEndDate := baseStart.Add(7 * 24 * time.Hour).Format("2006-01-02")
 
 	app, err := NewApp(Config{

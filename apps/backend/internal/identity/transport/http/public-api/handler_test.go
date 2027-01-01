@@ -27,9 +27,9 @@ func TestGetMeReturnsCurrentUserForValidBasicAuth(t *testing.T) {
 		t.Fatalf("expected get me status 200, got %d", response.StatusCode)
 	}
 
-	body, ok := response.Body.(currentUserResponse)
+	body, ok := response.Body.(CurrentUserResponse)
 	if !ok {
-		t.Fatalf("expected get me body currentUserResponse, got %T", response.Body)
+		t.Fatalf("expected get me body CurrentUserResponse, got %T", response.Body)
 	}
 
 	if body.Email != uniqueEmail {

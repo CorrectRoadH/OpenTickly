@@ -15,7 +15,7 @@ type Response struct {
 	Body       any
 }
 
-type currentUserResponse struct {
+type CurrentUserResponse struct {
 	Id                 int64   `json:"id"`
 	Email              string  `json:"email"`
 	Fullname           string  `json:"fullname"`
@@ -187,8 +187,8 @@ func mapError(err error) Response {
 	}
 }
 
-func currentUserBody(user application.UserSnapshot) currentUserResponse {
-	return currentUserResponse{
+func currentUserBody(user application.UserSnapshot) CurrentUserResponse {
+	return CurrentUserResponse{
 		Id:                 user.ID,
 		Email:              user.Email,
 		Fullname:           user.FullName,
