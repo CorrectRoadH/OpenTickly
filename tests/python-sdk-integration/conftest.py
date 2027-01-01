@@ -8,6 +8,7 @@ so the Python SDK talks to localhost instead of api.track.toggl.com.
 """
 import json
 import os
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -83,6 +84,27 @@ def opentoggl_env():
     original_default = config_mod.IniConfigMixin.DEFAULT_CONFIG_PATH
     config_mod.IniConfigMixin.DEFAULT_CONFIG_PATH = str(config_path)
 
+    # Upstream toggl-cli integration tests format recent past dates (-2d..-9d)
+    # as 'MMM D HH:mm:ss' without a year. On Jan 1-9 UTC, pendulum.parse fills
+    # in the new year (putting Dec dates ~1 year in the future). Roll yearless
+    # timestamps that land >180 days in the future back by one year.
+    import pendulum
+    from toggl.cli import types as cli_types
+    original_dt_convert = cli_types.DateTimeType.convert
+
+    def _year_boundary_safe_convert(self, value, param, ctx):
+        parsed = original_dt_convert(self, value, param, ctx)
+        if (
+            isinstance(value, str)
+            and isinstance(parsed, pendulum.DateTime)
+            and not re.search(r"\b\d{4}\b", value)
+            and parsed > pendulum.now(parsed.tzinfo or "UTC").add(days=180)
+        ):
+            return parsed.subtract(years=1)
+        return parsed
+
+    cli_types.DateTimeType.convert = _year_boundary_safe_convert
+
     # Also make tests/configs/ resolve to our temp dir so
     # helpers.get_config('non-premium.config') works
     tests_configs_dir = _toggl_cli_root / "tests" / "configs"
@@ -96,6 +118,7 @@ def opentoggl_env():
     yield
 
     # Restore
+    cli_types.DateTimeType.convert = original_dt_convert
     config_mod.IniConfigMixin.DEFAULT_CONFIG_PATH = original_default
 
     for key, val in old_env.items():

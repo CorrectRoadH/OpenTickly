@@ -10,7 +10,9 @@ do $$
 begin
   if exists (
     select 1 from information_schema.columns
-    where table_name = 'catalog_groups' and column_name = 'workspace_id'
+    where table_schema = current_schema()
+      and table_name = 'catalog_groups'
+      and column_name = 'workspace_id'
   ) then
     alter table catalog_groups add column if not exists organization_id bigint references tenant_organizations (id) on delete cascade;
 
