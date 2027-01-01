@@ -24,7 +24,7 @@ spec:
     This template provisions everything you need in one click:
 
     - **OpenTickly** — single-image runtime that serves both the web UI and the API on port 8080
-    - **postgres** — PostgreSQL 17 for primary storage, with a persistent volume
+    - **postgres** — PostgreSQL 19 for primary storage, with a persistent volume
     - **redis** — Redis 8 for cache and the background job queue
 
     ## After deployment
@@ -70,7 +70,7 @@ spec:
           port: database
         volumes:
           - id: data
-            dir: /var/lib/postgresql/data
+            dir: /var/lib/postgresql
         env:
           POSTGRES_DB:
             default: opentoggl
@@ -203,7 +203,7 @@ localization:
       此模板將一鍵部署所需的全部服務:
 
       - **OpenTickly** — 單一映像,在 8080 連接埠同時提供 Web UI 與 API
-      - **postgres** — PostgreSQL 17 主資料庫,附持久化儲存區
+      - **postgres** — PostgreSQL 19 主資料庫,附持久化儲存區
       - **redis** — Redis 8,用於快取與背景任務佇列
 
       ## 部署完成之後
@@ -246,7 +246,7 @@ localization:
       此模板将一键部署所需的全部服务:
 
       - **OpenTickly** — 单一镜像,在 8080 端口同时提供 Web UI 与 API
-      - **postgres** — PostgreSQL 17 主数据库,附持久化存储卷
+      - **postgres** — PostgreSQL 19 主数据库,附持久化存储卷
       - **redis** — Redis 8,用于缓存与后台任务队列
 
       ## 部署完成之后
@@ -289,7 +289,7 @@ localization:
       このテンプレートは必要な構成を一括でデプロイします:
 
       - **OpenTickly** — Web UI と API の両方をポート 8080 で配信する単一イメージ
-      - **postgres** — メインストレージとなる PostgreSQL 17(永続ボリューム付き)
+      - **postgres** — メインストレージとなる PostgreSQL 19(永続ボリューム付き)
       - **redis** — キャッシュとバックグラウンドジョブキュー用の Redis 8
 
       ## デプロイ後
@@ -332,7 +332,7 @@ localization:
       Esta plantilla provisiona todo lo necesario en un clic:
 
       - **OpenTickly** — imagen única que sirve la UI web y la API en el puerto 8080
-      - **postgres** — PostgreSQL 17 como almacenamiento principal, con volumen persistente
+      - **postgres** — PostgreSQL 19 como almacenamiento principal, con volumen persistente
       - **redis** — Redis 8 para caché y la cola de trabajos en segundo plano
 
       ## Después del despliegue
@@ -375,7 +375,7 @@ localization:
       Template ini menyediakan semua yang dibutuhkan dalam satu klik:
 
       - **OpenTickly** — image tunggal yang menyajikan UI web dan API di port 8080
-      - **postgres** — PostgreSQL 17 sebagai penyimpanan utama, dengan volume persisten
+      - **postgres** — PostgreSQL 19 sebagai penyimpanan utama, dengan volume persisten
       - **redis** — Redis 8 untuk cache dan antrian background job
 
       ## Setelah deploy
