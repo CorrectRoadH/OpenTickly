@@ -65,9 +65,12 @@ func TestMeOmitsRelatedDataUnlessRequested(t *testing.T) {
 	var body map[string]json.RawMessage
 	mustDecodeJSON(t, response.Body.Bytes(), &body)
 	for _, key := range related[:5] {
-		if value, present := body[key]; !present || string(value) != "null" {
-			t.Fatalf("empty %s must be null, got %q", key, value)
+		if value, present := body[key]; present {
+			t.Fatalf("empty %s must be omitted, got %q", key, value)
 		}
+	}
+	if _, present := body["workspaces"]; !present {
+		t.Fatal("related data omitted non-empty workspaces")
 	}
 	if _, present := body["api_token"]; !present {
 		t.Fatal("related data dropped the user fields")

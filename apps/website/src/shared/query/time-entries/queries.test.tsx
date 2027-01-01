@@ -14,8 +14,8 @@ vi.mock("../../api/public/track/index.ts", async (original) => ({
 }));
 
 it.each([
-  ["2026-12-01", "2026-12-07", "2026-12-08"],
-  ["2026-12-31", "2026-12-31", "2027-01-01"],
+  ["2026-12-01", "2026-12-07", "2026-12-07T23:59:59.999999Z"],
+  ["2026-12-31", "2026-12-31", "2026-12-31T23:59:59.999999Z"],
 ])("includes the last day of %s to %s", async (startDate, endDate, requestedEnd) => {
   const client = new QueryClient();
   client.setQueryData(sessionQueryKey, { current_workspace_id: 1 });

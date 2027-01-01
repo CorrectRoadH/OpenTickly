@@ -76,7 +76,7 @@ func TestToolsUseExistingAPIWithCallerToken(t *testing.T) {
 			StartDate string `json:"start_date"`
 			EndDate   string `json:"end_date"`
 		}{"2026-12-31", "2026-12-31"},
-	}); err != nil || gotPath != "/api/v9/me/time_entries?end_date=2027-01-01&start_date=2026-12-31" {
+	}); err != nil || gotPath != "/api/v9/me/time_entries?end_date=2026-12-31T23%3A59%3A59.999999Z&start_date=2026-12-31" {
 		t.Fatalf("list entries err=%v forwarded=%s", err, gotPath)
 	}
 	result, err = session.CallTool(t.Context(), &mcp.CallToolParams{

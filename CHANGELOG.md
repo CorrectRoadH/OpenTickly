@@ -11,9 +11,11 @@ All notable changes to OpenTickly are documented here.
   internet access to the Alpine package repositories and free disk space of
   at least 1.2 times the old cluster size. Keep the old Compose file and volume
   for rollback. See the [upgrade guide](https://opentoggl.com/docs/backup-and-upgrade).
-- `GET /api/v9/me/time_entries` now matches Toggl: `end_date` and a date-only
-  `before` are exclusive, and entries are returned newest first. API clients
-  that relied on an inclusive `end_date` should request the following day.
+- `GET /api/v9/me/time_entries` now matches Toggl: date-only `end_date` and
+  `before` evaluate at `00:00:00Z` UTC (`<=` on the parsed timestamp) instead of
+  expanding to `23:59:59Z`, and entries are returned newest first. API clients
+  that relied on date-only `end_date` covering the whole end day should pass an
+  RFC3339 end-of-day timestamp or the following day.
 
 ### Features
 

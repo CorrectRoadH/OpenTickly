@@ -64,7 +64,7 @@ func addReadTools(registry *tools) {
 			if err != nil || end.Before(start) {
 				return timeEntriesOutput{}, errors.New("end_date must be YYYY-MM-DD and on or after start_date")
 			}
-			query := url.Values{"start_date": {input.StartDate}, "end_date": {end.AddDate(0, 0, 1).Format(time.DateOnly)}}
+			query := url.Values{"start_date": {input.StartDate}, "end_date": {input.EndDate + "T23:59:59.999999Z"}}
 			items, err := call[[]timeEntry](ctx, client, http.MethodGet, "/api/v9/me/time_entries?"+query.Encode(), nil)
 			for i := range items {
 				items[i] = items[i].normalized()

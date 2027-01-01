@@ -14,10 +14,10 @@ import (
 const relatedDataPageSize = 200
 
 type RelatedData struct {
-	Clients  []publictrackapi.ModelsClient `json:"clients"`
-	Projects []trackProjectResponse        `json:"projects"`
-	Tags     []publictrackapi.ModelsTag    `json:"tags"`
-	Tasks    []publictrackapi.ModelsTask   `json:"tasks"`
+	Clients  []publictrackapi.ModelsClient `json:"clients,omitempty"`
+	Projects []trackProjectResponse        `json:"projects,omitempty"`
+	Tags     []publictrackapi.ModelsTag    `json:"tags,omitempty"`
+	Tasks    []publictrackapi.ModelsTask   `json:"tasks,omitempty"`
 }
 
 func (handler *Handler) PublicTrackRelatedData(ctx *echo.Context) (RelatedData, error) {

@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-func TestTimeEntryListsAreNewestFirstAndExcludeTheEndDate(t *testing.T) {
+func TestTimeEntryListsAreNewestFirstAndMatchTogglDateBounds(t *testing.T) {
 	app := newAuditSecurityApp(t)
 	user := registerAuditUser(t, app)
 	for _, start := range []string{
@@ -25,10 +25,15 @@ func TestTimeEntryListsAreNewestFirstAndExcludeTheEndDate(t *testing.T) {
 	}
 
 	for query, want := range map[string][]string{
-		"start_date=2026-12-23&end_date=2026-12-29":                     {"2026-12-28T23:59:59Z", "2026-12-23T00:00:00Z"},
-		"start_date=2026-12-23T00:00:00Z&end_date=2026-12-29T00:00:00Z": {"2026-12-28T23:59:59Z", "2026-12-23T00:00:00Z"},
+		"start_date=2026-12-23&end_date=2026-12-29":                     {"2026-12-29T00:00:00Z", "2026-12-28T23:59:59Z", "2026-12-23T00:00:00Z"},
+		"start_date=2026-12-29&end_date=2026-12-29":                     {"2026-12-29T00:00:00Z"},
+		"start_date=2026-12-23T00:00:00Z&end_date=2026-12-29T00:00:00Z": {"2026-12-29T00:00:00Z", "2026-12-28T23:59:59Z", "2026-12-23T00:00:00Z"},
+		"start_date=2026-12-29T00:00:00Z&end_date=2026-12-29T12:00:00Z": {"2026-12-29T12:00:00Z", "2026-12-29T00:00:00Z"},
+		"start_date=2026-12-29&end_date=2026-12-29T23:59:59.999999Z":    {"2026-12-29T12:00:00Z", "2026-12-29T00:00:00Z"},
 		"start_date=2026-12-29&end_date=2026-12-30":                     {"2026-12-29T12:00:00Z", "2026-12-29T00:00:00Z"},
-		"before=2026-12-23": {"2026-12-22T23:59:59Z"},
+		"before=2026-12-23":                                             {"2026-12-23T00:00:00Z", "2026-12-22T23:59:59Z"},
+		"before=2026-12-23T00:00:00Z":                                   {"2026-12-23T00:00:00Z", "2026-12-22T23:59:59Z"},
+		"before=2026-12-22T23:59:59Z":                                   {"2026-12-22T23:59:59Z"},
 	} {
 		response := performAuthorizedJSONRequest(t, app, http.MethodGet, "/api/v9/me/time_entries?"+query, nil, user.Authorization)
 		var entries []struct {

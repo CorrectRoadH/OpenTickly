@@ -5,7 +5,6 @@ import { unwrapWebApiResult } from "../../api/web-client.ts";
 import { getCurrentTimeEntry, getTimeEntries } from "../../api/public/track/index.ts";
 import { listRecentWorkspaceTimeEntrySuggestions, updateWebSession } from "../../api/web/index.ts";
 
-import { addCalendarDays } from "../../lib/calendar-date.ts";
 import { sessionQueryKey } from "../web-shell.ts";
 import {
   timeEntriesQueryKey,
@@ -49,7 +48,7 @@ export function useTimeEntriesQuery(options: {
           unwrapWebApiResult(
             getTimeEntries({
               query: {
-                end_date: addCalendarDays(options.endDate, 1),
+                end_date: `${options.endDate}T23:59:59.999999Z`,
                 include_sharing: options?.includeSharing,
                 meta: true,
                 start_date: options?.startDate,

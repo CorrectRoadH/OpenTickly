@@ -13,8 +13,8 @@ import (
 type meWithRelatedDataResponse struct {
 	identitypublicapi.CurrentUserResponse
 	catalogpublicapi.RelatedData
-	TimeEntries []publictrackapi.GithubComTogglTogglApiInternalModelsTimeEntry `json:"time_entries"`
-	Workspaces  []publictrackapi.WorkspaceWithActiveProjectCount               `json:"workspaces"`
+	TimeEntries []publictrackapi.GithubComTogglTogglApiInternalModelsTimeEntry `json:"time_entries,omitempty"`
+	Workspaces  []publictrackapi.WorkspaceWithActiveProjectCount               `json:"workspaces,omitempty"`
 }
 
 func (server *publicTrackOpenAPIServer) getMeWithRelatedData(ctx *echo.Context) error {
