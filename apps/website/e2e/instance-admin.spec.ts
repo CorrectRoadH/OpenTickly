@@ -53,7 +53,9 @@ test("instance admin reads live dependency health, searches users and opens sett
   }
   try {
     await sso.getByRole("switch", { name: "Create accounts automatically" }).click();
-    await expect(sso.getByRole("alert")).toContainText("With no allowed email domains");
+    await expect(
+      sso.getByRole("alert").filter({ hasText: "With no allowed email domains" }),
+    ).toBeVisible();
     await expect(save).toBeDisabled();
     await confirmation.check();
     await saveProvisioning([], true);

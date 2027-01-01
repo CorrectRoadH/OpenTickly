@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vite-plus/test";
 
-const source = readFileSync(resolve(import.meta.dirname, "./ReportsProfitabilityView.tsx"), "utf8");
+const source = readFileSync(resolve(import.meta.dirname, "./profitability-data.ts"), "utf8");
 
 describe("ReportsProfitabilityView project colors", () => {
   it("supports resolving project colors from project_id lookups when report rows omit color fields", () => {

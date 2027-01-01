@@ -66,6 +66,7 @@ jobs:
           REDIS_URL: redis://127.0.0.1:6379/0
           OPENTOGGL_FILESTORE_NAMESPACE: opentoggl
           OPENTOGGL_JOBS_QUEUE_NAME: default
+          OPENTOGGL_TELEMETRY: "off"
         run: |
           /tmp/opentoggl &
           for i in {1..30}; do
