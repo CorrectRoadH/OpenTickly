@@ -6,10 +6,10 @@
     "generate": "vp exec kubb generate --no-lockfile"
   },
   "devDependencies": {
-    "@kubb/adapter-oas": "5.44.0",
-    "@kubb/cli": "5.44.0",
-    "@kubb/core": "5.44.0",
-    "@kubb/parser-ts": "5.44.0",
+    "@kubb/adapter-oas": "5.45.0",
+    "@kubb/cli": "5.45.0",
+    "@kubb/core": "5.45.0",
+    "@kubb/parser-ts": "5.45.0",
     "@kubb/plugin-client": "6.9.2",
     "@kubb/plugin-react-query": "5.14.14",
     "@kubb/plugin-ts": "6.0.15",
