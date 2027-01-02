@@ -21,6 +21,14 @@ import pytest
 _toggl_cli_root = Path(__file__).parent / "toggl-cli"
 sys.path.insert(0, str(_toggl_cli_root))
 
+# toggl-cli calls pbr.version.VersionInfo('togglCli') on import. Because the
+# submodule is imported directly via sys.path rather than installed as a
+# package, pbr falls back to git metadata starting from cwd (OpenTickly's .git)
+# and crashes whenever HEAD has both an annotated stable tag and a higher
+# lightweight nightly tag (e.g. v0.11.0 + v0.11.1-nightly.39). Pin PBR_VERSION
+# to the submodule's version so pbr never inspects OpenTickly's git history.
+os.environ.setdefault("PBR_VERSION", "4.0.1")
+
 BACKEND_BASE = os.environ.get("OPENTOGGL_CLI_TEST_BASE", "http://127.0.0.1:8080")
 API_URL = os.environ.get("OPENTOGGL_CLI_TEST_URL", f"{BACKEND_BASE}/api/v9")
 
