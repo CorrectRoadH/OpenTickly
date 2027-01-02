@@ -65,7 +65,11 @@ describe.runIf(previousDist && nextDist)("published Landing cutover", () => {
       }
       await retainPreviousLandingAssets({ current, previous });
     }
-    browser = await chromium.launch();
+    browser = await chromium.launch(
+      process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+        ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH }
+        : undefined,
+    );
   });
 
   afterAll(async () => {
@@ -82,10 +86,20 @@ describe.runIf(previousDist && nextDist)("published Landing cutover", () => {
 
   async function openFixture({ documentDist, blockEntry = false, dataFailure }, check) {
     const page = await browser.newPage();
-    const visits = { homepage: 0, docs: [], dataRequests: 0, missingAssets: [] };
+    const visits = {
+      homepage: 0,
+      docs: [],
+      dataRequests: 0,
+      missingAssets: [],
+      sentryEnvelopes: [],
+    };
     try {
       await page.route("**/*", async (route) => {
         const url = new URL(route.request().url());
+        if (url.hostname.endsWith(".sentry.io")) {
+          visits.sentryEnvelopes.push(route.request().postData() ?? "");
+          return route.fulfill({ status: 200, body: "{}" });
+        }
         if (url.origin !== origin) return route.abort();
         if (url.pathname === "/") {
           visits.homepage += 1;
@@ -144,15 +158,17 @@ describe.runIf(previousDist && nextDist)("published Landing cutover", () => {
     await openFixture({ documentDist: packagedDist }, expectHydrated);
   }, 15_000);
 
-  it("leaves the old homepage visible without reloading if assets are permanently missing", async () => {
+  it("leaves the old homepage visible without reloading or reporting to Sentry if entry.client is missing", async () => {
     await openFixture({ documentDist: previousDist, blockEntry: true }, async (page, visits) => {
       const missingAsset = page.waitForResponse(
         (response) => response.url().includes("/assets/entry.client-") && response.status() === 404,
       );
+      const entryFailure = page.waitForEvent("pageerror");
       await page.goto(origin);
-      await missingAsset;
+      await Promise.all([missingAsset, entryFailure]);
       await expectBrowser(page.getByRole("heading", { level: 1 })).toBeVisible();
       expect(visits.homepage).toBe(1);
+      expect(visits.sentryEnvelopes).toEqual([]);
     });
   }, 15_000);
 
@@ -176,12 +192,15 @@ describe.runIf(previousDist && nextDist)("published Landing cutover", () => {
     });
   }, 15_000);
 
-  it("shows the existing error when both docs data requests fail", async () => {
+  it("shows the existing error and reports to Sentry when both docs data requests fail", async () => {
     await openFixture(
       { documentDist: packagedDist, dataFailure: "persistent" },
       async (page, visits) => {
         await navigateToAIIntegration(page);
         await expectBrowser(page.getByRole("heading", { level: 1 })).toHaveText("Request failed");
+        await expect
+          .poll(() => visits.sentryEnvelopes.some((body) => body.includes('"type":"event"')))
+          .toBe(true);
         expect(visits.dataRequests).toBe(2);
         expect(visits.docs).toEqual([gettingStarted]);
       },

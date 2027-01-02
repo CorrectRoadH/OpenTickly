@@ -1,7 +1,22 @@
+import { initBrowser } from "@opentickly/monitoring/browser";
 import { startTransition, StrictMode, type ComponentProps } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { HydratedRouter } from "react-router/dom";
-import { installStaleChunkRecovery } from "./lib/client-runtime.ts";
+import { installStaleChunkRecovery, shouldInitLandingSentry } from "./lib/client-runtime.ts";
+import { officialSentryDsn } from "./lib/sentry-dsn.ts";
+
+if (
+  shouldInitLandingSentry({
+    prod: import.meta.env.PROD,
+    hostname: window.location.hostname,
+  })
+) {
+  initBrowser("landing", {
+    dsn: officialSentryDsn,
+    environment: import.meta.env.VITE_SENTRY_ENVIRONMENT || "production",
+    release: import.meta.env.VITE_SENTRY_RELEASE,
+  });
+}
 
 installStaleChunkRecovery();
 
